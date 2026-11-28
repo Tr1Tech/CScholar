@@ -1,0 +1,169 @@
+import 'dart:convert';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'package:frontend/core/constants/cscholar_constants.dart';
+import 'package:frontend/core/providers/providers.dart';
+import 'package:frontend/models/thesis.dart';
+import 'package:frontend/presentation/screens/student/saved_theses_screen.dart';
+
+class _SwitchableAuth extends AuthNotifier {
+  @override
+  AsyncValue<User?> build() => const AsyncValue.data(null);
+
+  void signIn(int id) => state = AsyncValue.data(_user(id));
+}
+
+User _user(int id) => User(
+  id: id,
+  username: 'user$id',
+  email: 'user$id@example.com',
+  passwordHash: '',
+  role: 'student',
+  isActive: true,
+  createdAt: DateTime(2026),
+  updatedAt: DateTime(2026),
+);
+
+Thesis _thesis(int id, String title) => Thesis(
+  id: id,
+  title: title,
+  abstract: 'Abstract.',
+  researchType: 'Thesis',
+  status: 'published',
+  programId: 1,
+  academicYearId: 1,
+  createdAt: DateTime(2024),
+  updatedAt: DateTime(2024),
+);
+
+Widget _host(List<HistoryItem> history) {
+  final router = GoRouter(
+    initialLocation: '/saved',
+    routes: [
+      GoRoute(path: '/saved', builder: (_, _) => const SavedThesesScreen()),
+      GoRoute(path: '/:rest(.*)', builder: (_, _) => const SavedThesesScreen()),
+    ],
+  );
+  return ProviderScope(
+    overrides: [
+      savedThesesProvider.overrideWith((ref) async => const <Thesis>[]),
+      historyThesesProvider.overrideWith((ref) async => history),
+    ],
+    child: MaterialApp.router(routerConfig: router),
+  );
+}
+
+void main() {
+  setUpAll(() => CScholarMotion.ambientEnabled = false);
+  tearDownAll(() => CScholarMotion.ambientEnabled = true);
+
+  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+
+  group('reading history store', () {
+    test(
+      'reopening moves a study to the front and refreshes its time',
+      () async {
+        final container = ProviderContainer(
+          overrides: [authProvider.overrideWith(_SwitchableAuth.new)],
+        );
+        addTearDown(container.dispose);
+        final auth = container.read(authProvider.notifier) as _SwitchableAuth;
+        auth.signIn(3);
+
+        final history = container.read(readingHistoryProvider.notifier);
+        history.record(11, at: DateTime(2026, 1, 1, 8));
+        history.record(22, at: DateTime(2026, 1, 2, 9));
+        history.record(11, at: DateTime(2026, 1, 3, 10));
+        await pumpEventQueue();
+
+        final entries = container.read(readingHistoryProvider);
+        expect(entries.map((entry) => entry.id), [11, 22]);
+        expect(entries.first.openedAt, DateTime(2026, 1, 3, 10));
+
+        final prefs = await SharedPreferences.getInstance();
+        final raw = prefs.getStringList('reading_history:u3')!;
+        expect(raw.length, 2);
+        expect(jsonDecode(raw.first)['id'], 11);
+        expect(prefs.getStringList('reading_history'), isNull);
+      },
+    );
+
+    test('legacy id-only views become undated history', () async {
+      SharedPreferences.setMockInitialValues(<String, Object>{
+        'viewed_thesis_ids:u9': ['41', '42'],
+      });
+      final container = ProviderContainer(
+        overrides: [authProvider.overrideWith(_SwitchableAuth.new)],
+      );
+      addTearDown(container.dispose);
+      final auth = container.read(authProvider.notifier) as _SwitchableAuth;
+      auth.signIn(9);
+
+      container.read(readingHistoryProvider);
+      await pumpEventQueue();
+
+      final entries = container.read(readingHistoryProvider);
+      expect(entries.map((entry) => entry.id), [41, 42]);
+      expect(entries.every((entry) => entry.openedAt == null), isTrue);
+    });
+
+    test('clearing writes an authoritative empty list', () async {
+      final container = ProviderContainer(
+        overrides: [authProvider.overrideWith(_SwitchableAuth.new)],
+      );
+      addTearDown(container.dispose);
+      final auth = container.read(authProvider.notifier) as _SwitchableAuth;
+      auth.signIn(4);
+
+      final history = container.read(readingHistoryProvider.notifier);
+      history.record(7, at: DateTime(2026, 1, 1));
+      history.clear();
+      await pumpEventQueue();
+
+      expect(container.read(readingHistoryProvider), isEmpty);
+      final prefs = await SharedPreferences.getInstance();
+      expect(prefs.getStringList('reading_history:u4'), isEmpty);
+
+      // A later restore must not resurrect the legacy tally.
+      container.invalidate(readingHistoryProvider);
+      container.read(readingHistoryProvider);
+      await pumpEventQueue();
+      expect(container.read(readingHistoryProvider), isEmpty);
+    });
+  });
+
+  testWidgets('Library switches between Saved and History', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      _host([
+        HistoryItem(
+          thesis: _thesis(54, 'Vehicle detection using YOLO v5'),
+          openedAt: DateTime.now(),
+        ),
+      ]),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Library'), findsWidgets);
+    expect(find.text('Saved'), findsOneWidget);
+    expect(find.text('History'), findsOneWidget);
+    expect(find.text('Vehicle detection using YOLO v5'), findsNothing);
+
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Vehicle detection using YOLO v5'), findsOneWidget);
+    expect(find.text('Clear history'), findsOneWidget);
+    expect(find.text('TODAY'), findsOneWidget);
+  });
+}

@@ -27,7 +27,7 @@ class _MobileStudentNavState extends State<MobileStudentNav> {
   static const _tabs = [
     (Icons.home_outlined, Icons.home, 'Home', '/student/dashboard'),
     (Icons.search_outlined, Icons.search, 'Search', '/repository'),
-    (Icons.bookmark_outline, Icons.bookmark, 'Saved', '/saved'),
+    (Icons.bookmark_outline, Icons.bookmark, 'Library', '/saved'),
     (Icons.person_outline, Icons.person, 'Profile', '/profile'),
   ];
 

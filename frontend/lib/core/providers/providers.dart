@@ -1,6 +1,7 @@
 // Riverpod 3.x state management (modern Notifier API — no code generation)
 
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:frontend/models/thesis.dart';
@@ -570,7 +571,224 @@ class ViewedThesisIdsNotifier extends Notifier<List<int>> {
     state = next.length > _cap ? next.sublist(0, _cap) : next;
     _persist(state, userId);
   }
+
+  /// Drops one study from the distinct tally, mirroring a history-row delete.
+  void remove(int id) {
+    if (!state.contains(id)) return;
+    final userId = ref.read(localStateScopeProvider);
+    _touched = true;
+    final next = [...state]..remove(id);
+    state = next;
+    _persist(next, userId);
+    ref.invalidate(recommendationsProvider);
+  }
+
+  /// Clears the tally. The Library's "Clear history" action also clears the
+  /// timestamped list; the two stay in step so the dashboard count and the
+  /// visible history never disagree.
+  void clear() {
+    final userId = ref.read(localStateScopeProvider);
+    _touched = true;
+    state = const [];
+    _persist(const [], userId);
+    ref.invalidate(recommendationsProvider);
+  }
 }
+
+/// One row of the device-local reading history.
+///
+/// [openedAt] is null for entries migrated from the old id-only list, which
+/// had no timestamps. Those render under "Earlier" instead of pretending they
+/// were opened today.
+class ReadingHistoryEntry {
+  const ReadingHistoryEntry({required this.id, this.openedAt});
+
+  final int id;
+  final DateTime? openedAt;
+
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    if (openedAt != null) 'at': openedAt!.toIso8601String(),
+  };
+
+  static ReadingHistoryEntry? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final id = (raw['id'] as num?)?.toInt();
+    if (id == null || id <= 0) return null;
+    final at = raw['at'] is String
+        ? DateTime.tryParse(raw['at'] as String)
+        : null;
+    return ReadingHistoryEntry(id: id, openedAt: at);
+  }
+}
+
+/// Studies this account opened, newest first, with timestamps.
+///
+/// Kept beside [viewedThesisIdsProvider] rather than replacing it: that
+/// provider owns the distinct "studies read" tally and the recommendation
+/// exclusion payload, both of which predate history and are asserted by
+/// existing tests. This one owns recency — reopening a study moves it to the
+/// front, which the tally deliberately does not do.
+///
+/// Device-local and per account, like every other personal surface. No table:
+/// the schema has no per-student view log.
+final readingHistoryProvider =
+    NotifierProvider<ReadingHistoryNotifier, List<ReadingHistoryEntry>>(
+      () => ReadingHistoryNotifier(),
+    );
+
+class ReadingHistoryNotifier extends Notifier<List<ReadingHistoryEntry>> {
+  static const _prefsKey = 'reading_history';
+
+  /// Same ceiling as the tally, so the two lists cannot drift in length.
+  static const int _cap = 200;
+
+  int _generation = 0;
+  bool _touched = false;
+
+  @override
+  List<ReadingHistoryEntry> build() {
+    final userId = ref.watch(localStateScopeProvider);
+    _generation++;
+    _touched = false;
+    _restore(userId, _generation);
+    return const [];
+  }
+
+  Future<void> _restore(int? userId, int generation) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final key = localStateKey(_prefsKey, userId);
+      final raw = prefs.getStringList(key);
+
+      List<ReadingHistoryEntry> entries;
+      if (raw != null) {
+        // A present key — even an empty one — is authoritative. An empty list
+        // means the reader cleared history; it must not be re-seeded from the
+        // legacy tally.
+        entries = raw
+            .map((line) {
+              try {
+                return ReadingHistoryEntry.fromJson(jsonDecode(line));
+              } on FormatException {
+                return null;
+              }
+            })
+            .whereType<ReadingHistoryEntry>()
+            .toList();
+      } else {
+        // First run after the upgrade: the old id-only list becomes history
+        // without timestamps, newest-first as it was stored.
+        final legacy =
+            prefs.getStringList(localStateKey('viewed_thesis_ids', userId)) ??
+            const <String>[];
+        entries = legacy
+            .map((id) => int.tryParse(id))
+            .whereType<int>()
+            .where((id) => id > 0)
+            .map((id) => ReadingHistoryEntry(id: id))
+            .toList();
+      }
+
+      if (!ref.mounted || generation != _generation || _touched) return;
+      state = entries;
+    } catch (_) {
+      // No prefs (tests, first run): start empty.
+    }
+  }
+
+  Future<void> _persist(List<ReadingHistoryEntry> entries, int? userId) async {
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setStringList(
+        localStateKey(_prefsKey, userId),
+        entries.map((entry) => jsonEncode(entry.toJson())).toList(),
+      );
+    } catch (_) {
+      // Losing one history row is not worth interrupting the reader.
+    }
+  }
+
+  /// Records one open. Re-opening moves the study to the front and refreshes
+  /// its timestamp; it never creates a duplicate row.
+  void record(int id, {DateTime? at}) {
+    if (id <= 0) return;
+    final userId = ref.read(localStateScopeProvider);
+    final entry = ReadingHistoryEntry(id: id, openedAt: at ?? DateTime.now());
+    _touched = true;
+    final next = <ReadingHistoryEntry>[
+      entry,
+      ...state.where((existing) => existing.id != id),
+    ];
+    state = next.length > _cap ? next.sublist(0, _cap) : next;
+    _persist(state, userId);
+  }
+
+  void remove(int id) {
+    if (!state.any((entry) => entry.id == id)) return;
+    final userId = ref.read(localStateScopeProvider);
+    _touched = true;
+    final next = state.where((entry) => entry.id != id).toList();
+    state = next;
+    _persist(next, userId);
+  }
+
+  void clear() {
+    final userId = ref.read(localStateScopeProvider);
+    _touched = true;
+    state = const [];
+    _persist(const [], userId);
+  }
+}
+
+/// A resolved history row: the current database record plus when it was read.
+///
+/// The record is re-read from the API rather than cached locally, so a title
+/// correction or a study that left the catalogue is reflected immediately
+/// (missing records are skipped, exactly like saved studies).
+class HistoryItem {
+  const HistoryItem({required this.thesis, required this.openedAt});
+
+  final Thesis thesis;
+  final DateTime? openedAt;
+}
+
+/// Resolves the timestamped history against the published catalogue.
+///
+/// One paged list request per 100 studies instead of one request per history
+/// row: the old saved provider's per-id loop is fine for a handful of
+/// bookmarks, but history can hold 200 entries, and 200 sequential GETs on a
+/// page open is not. Pages stop as soon as every wanted id is found or the
+/// catalogue is exhausted.
+final historyThesesProvider = FutureProvider.autoDispose<List<HistoryItem>>((
+  ref,
+) async {
+  final entries = ref.watch(readingHistoryProvider);
+  if (entries.isEmpty) return const <HistoryItem>[];
+
+  final api = ref.read(apiServiceProvider);
+  final wanted = {for (final entry in entries) entry.id};
+  final found = <int, Thesis>{};
+  var page = 1;
+  var pages = 1;
+
+  do {
+    final data = await api.get('/api/theses?per_page=100&page=$page');
+    final raw = data['theses'] as List<dynamic>? ?? const <dynamic>[];
+    for (final item in raw) {
+      final thesis = Thesis.fromJson(item as Map<String, dynamic>);
+      found[thesis.id] = thesis;
+    }
+    pages = (data['pages'] as num?)?.toInt() ?? 1;
+    page++;
+  } while (page <= pages && found.length < wanted.length);
+
+  return [
+    for (final entry in entries)
+      if (found[entry.id] != null)
+        HistoryItem(thesis: found[entry.id]!, openedAt: entry.openedAt),
+  ];
+});
 
 /// The study the dashboard feed is currently anchored on.
 ///
@@ -921,14 +1139,13 @@ final auditLogsProvider = FutureProvider.autoDispose
     });
 
 /// Model/index status for the admin Semantic Index card.
-final embeddingStatusProvider = FutureProvider.autoDispose<Map<String, dynamic>>(
-  (ref) async {
-    final data = await ref
-        .read(apiServiceProvider)
-        .get('/api/embeddings/bulk-status');
-    return Map<String, dynamic>.from(data as Map);
-  },
-);
+final embeddingStatusProvider =
+    FutureProvider.autoDispose<Map<String, dynamic>>((ref) async {
+      final data = await ref
+          .read(apiServiceProvider)
+          .get('/api/embeddings/bulk-status');
+      return Map<String, dynamic>.from(data as Map);
+    });
 
 final facultyStatsProvider = FutureProvider.autoDispose<Map<String, dynamic>>((
   ref,

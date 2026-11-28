@@ -14,6 +14,7 @@ import 'package:frontend/presentation/widgets/common/empty_state.dart';
 import 'package:frontend/presentation/widgets/common/loading_skeleton.dart';
 import 'package:frontend/presentation/widgets/common/motion.dart';
 import 'package:frontend/presentation/widgets/common/cscholar_footer.dart';
+import 'package:frontend/presentation/widgets/common/reading_history_view.dart';
 import 'package:frontend/presentation/widgets/mobile/mobile_student_scaffold.dart';
 import 'package:frontend/presentation/widgets/mobile/mobile_widgets.dart';
 import 'package:frontend/presentation/widgets/student_layout.dart';
@@ -28,8 +29,13 @@ class SavedThesesScreen extends ConsumerStatefulWidget {
 
 class _SavedThesesScreenState extends ConsumerState<SavedThesesScreen> {
   static const _tabs = ['All', 'Thesis', 'Capstone'];
+  static const _libraryTabs = ['Saved', 'History'];
 
   String _selectedTab = 'All';
+
+  /// Which half of the Library is showing. Saved is the default so the
+  /// existing bookmark flow is unchanged; History is one tap away.
+  String _libraryTab = 'Saved';
 
   @override
   Widget build(BuildContext context) {
@@ -57,9 +63,9 @@ class _SavedThesesScreenState extends ConsumerState<SavedThesesScreen> {
               children: [
                 // Page Header
                 PageHeader(
-                  title: 'Saved Studies',
+                  title: 'Library',
                   subtitle:
-                      'Your bookmarked research studies and reference papers',
+                      'Saved research and the studies you have opened recently',
                   action: NeumorphButton(
                     onPressed: () => context.go('/repository'),
                     icon: Icons.search,
@@ -69,237 +75,258 @@ class _SavedThesesScreenState extends ConsumerState<SavedThesesScreen> {
 
                 const SizedBox(height: 24),
 
+                // Source first, type filter second: History has no research
+                // type to filter, so the second control only exists on Saved.
                 NeumorphSegmented(
-                  labels: _tabs,
-                  selectedIndex: _tabs.indexOf(_selectedTab),
-                  onChanged: (i) => setState(() => _selectedTab = _tabs[i]),
+                  key: const ValueKey('library-source'),
+                  labels: _libraryTabs,
+                  selectedIndex: _libraryTabs.indexOf(_libraryTab),
+                  onChanged: (i) =>
+                      setState(() => _libraryTab = _libraryTabs[i]),
                 ),
 
-                const SizedBox(height: 24),
+                const SizedBox(height: 20),
 
-                // Studies Cards List
-                asyncSlot(
-                  savedTheses,
-                  skeleton: const SkeletonList(count: 3, cardHeight: 96),
-                  data: (saved) {
-                    // Filter by tab
-                    var filtered = saved;
-                    if (_selectedTab != 'All') {
-                      filtered = filtered
-                          .where(
-                            (t) =>
-                                t.researchType.toLowerCase() ==
-                                _selectedTab.toLowerCase(),
-                          )
-                          .toList();
-                    }
+                if (_libraryTab == 'Saved') ...[
+                  NeumorphSegmented(
+                    key: const ValueKey('library-type'),
+                    labels: _tabs,
+                    selectedIndex: _tabs.indexOf(_selectedTab),
+                    onChanged: (i) => setState(() => _selectedTab = _tabs[i]),
+                  ),
 
-                    if (filtered.isEmpty) {
-                      return _emptyState(
-                        mobile: false,
-                        hasSaved: saved.isNotEmpty,
-                      );
-                    }
+                  const SizedBox(height: 24),
 
-                    // Keyed on the surviving ids: removing one rebuilds the rest
-                    // fresh, so the list re-forms (result cascade replays)
-                    // instead of closing the gap instantly.
-                    return ListView.builder(
-                      key: ValueKey(filtered.map((t) => t.id).join(',')),
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      itemCount: filtered.length,
-                      itemBuilder: (context, i) {
-                        final thesis = filtered[i];
+                  // Studies Cards List
+                  asyncSlot(
+                    savedTheses,
+                    skeleton: const SkeletonList(count: 3, cardHeight: 96),
+                    data: (saved) {
+                      // Filter by tab
+                      var filtered = saved;
+                      if (_selectedTab != 'All') {
+                        filtered = filtered
+                            .where(
+                              (t) =>
+                                  t.researchType.toLowerCase() ==
+                                  _selectedTab.toLowerCase(),
+                            )
+                            .toList();
+                      }
 
-                        // Saved studies step on the result pitch, same walk as
-                        // every thesis result list.
-                        return Stagger(
-                          index: i,
-                          step: MotionPitch.result.step,
-                          max: MotionPitch.result.max,
-                          rise: MotionPitch.result.rise,
-                          child: Padding(
-                            padding: const EdgeInsets.only(bottom: 14),
-                            child: CScholarCard(
-                              padding: const EdgeInsets.all(18),
-                              child: Row(
-                                children: [
-                                  // tile-exempt: ThesisCover paints its own
-                                  // illustration, so it is not an icon tile.
-                                  // Same thesis cover as the research page: green
-                                  // gel tile with the article glyph, scaled down
-                                  // to this row's 60px slot.
-                                  ThesisCover(
-                                    seed: thesis.id,
-                                    width: 60,
-                                    height: 60,
-                                    borderRadius: 16,
-                                    iconSize: 26,
-                                  ),
-                                  const SizedBox(width: 18),
+                      if (filtered.isEmpty) {
+                        return _emptyState(
+                          mobile: false,
+                          hasSaved: saved.isNotEmpty,
+                        );
+                      }
 
-                                  // Title & Meta
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
+                      // Keyed on the surviving ids: removing one rebuilds the rest
+                      // fresh, so the list re-forms (result cascade replays)
+                      // instead of closing the gap instantly.
+                      return ListView.builder(
+                        key: ValueKey(filtered.map((t) => t.id).join(',')),
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: filtered.length,
+                        itemBuilder: (context, i) {
+                          final thesis = filtered[i];
+
+                          // Saved studies step on the result pitch, same walk as
+                          // every thesis result list.
+                          return Stagger(
+                            index: i,
+                            step: MotionPitch.result.step,
+                            max: MotionPitch.result.max,
+                            rise: MotionPitch.result.rise,
+                            child: Padding(
+                              padding: const EdgeInsets.only(bottom: 14),
+                              child: CScholarCard(
+                                padding: const EdgeInsets.all(18),
+                                child: Row(
+                                  children: [
+                                    // tile-exempt: ThesisCover paints its own
+                                    // illustration, so it is not an icon tile.
+                                    // Same thesis cover as the research page: green
+                                    // gel tile with the article glyph, scaled down
+                                    // to this row's 60px slot.
+                                    ThesisCover(
+                                      seed: thesis.id,
+                                      width: 60,
+                                      height: 60,
+                                      borderRadius: 16,
+                                      iconSize: 26,
+                                    ),
+                                    const SizedBox(width: 18),
+
+                                    // Title & Meta
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          InkWell(
+                                            onTap: () => context.go(
+                                              '/thesis/${thesis.id}',
+                                            ),
+                                            child: Text(
+                                              thesis.title,
+                                              style: CScholarTextStyles.heading(
+                                                15,
+                                                FontWeight.w700,
+                                                CScholarColors.textPrimary,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            children: [
+                                              if ((thesis.program?.name ?? '')
+                                                  .isNotEmpty)
+                                                Container(
+                                                  padding:
+                                                      const EdgeInsets.symmetric(
+                                                        horizontal: 6,
+                                                        vertical: 2,
+                                                      ),
+                                                  decoration: BoxDecoration(
+                                                    color: CScholarMaterial
+                                                        .clayDeep,
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          CScholarRadius.sm,
+                                                        ),
+                                                    border: Border.all(
+                                                      color:
+                                                          CScholarMaterial.rim,
+                                                    ),
+                                                  ),
+                                                  child: Text(
+                                                    thesis.program!.name,
+                                                    style:
+                                                        CScholarTextStyles.body(
+                                                          11,
+                                                          FontWeight.w700,
+                                                          CScholarColors
+                                                              .textSecondary,
+                                                        ),
+                                                  ),
+                                                ),
+                                              if ((thesis.program?.name ?? '')
+                                                      .isNotEmpty &&
+                                                  (thesis.academicYear?.label ??
+                                                          '')
+                                                      .isNotEmpty)
+                                                const SizedBox(width: 8),
+                                              if ((thesis.academicYear?.label ??
+                                                      '')
+                                                  .isNotEmpty)
+                                                Text(
+                                                  thesis.academicYear!.label,
+                                                  style:
+                                                      CScholarTextStyles.body(
+                                                        12,
+                                                        FontWeight.w500,
+                                                        CScholarColors
+                                                            .textMuted,
+                                                      ),
+                                                ),
+                                            ],
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+
+                                    // Right Actions: View & Save toggle. The toggle
+                                    // reads selected (everything here IS saved);
+                                    // tapping it unsaves, the row leaves, and the
+                                    // keyed list above re-forms the survivors
+                                    // instead of closing the gap instantly.
+                                    Row(
                                       children: [
-                                        InkWell(
-                                          onTap: () => context.go(
+                                        TextButton(
+                                          onPressed: () => context.go(
                                             '/thesis/${thesis.id}',
                                           ),
+                                          style: TextButton.styleFrom(
+                                            foregroundColor:
+                                                CScholarColors.primaryGreen,
+                                            backgroundColor: CScholarColors
+                                                .primaryGreenVeryLight,
+                                            padding: const EdgeInsets.symmetric(
+                                              horizontal: 16,
+                                              vertical: 8,
+                                            ),
+                                            shape: RoundedRectangleBorder(
+                                              borderRadius:
+                                                  BorderRadius.circular(
+                                                    CScholarRadius.md,
+                                                  ),
+                                            ),
+                                          ),
                                           child: Text(
-                                            thesis.title,
-                                            style: CScholarTextStyles.heading(
-                                              15,
-                                              FontWeight.w700,
-                                              CScholarColors.textPrimary,
+                                            'View',
+                                            style: CScholarTextStyles.body(
+                                              12.5,
+                                              FontWeight.w600,
+                                              CScholarColors.primaryGreen,
                                             ),
                                           ),
                                         ),
-                                        const SizedBox(height: 4),
-                                        Row(
-                                          children: [
-                                            if ((thesis.program?.name ?? '')
-                                                .isNotEmpty)
-                                              Container(
-                                                padding:
-                                                    const EdgeInsets.symmetric(
-                                                      horizontal: 6,
-                                                      vertical: 2,
-                                                    ),
-                                                decoration: BoxDecoration(
-                                                  color:
-                                                      CScholarMaterial.clayDeep,
-                                                  borderRadius:
-                                                      BorderRadius.circular(
-                                                        CScholarRadius.sm,
-                                                      ),
-                                                  border: Border.all(
-                                                    color: CScholarMaterial.rim,
+                                        const SizedBox(width: 8),
+                                        Tooltip(
+                                          message: 'Saved — tap to remove',
+                                          // The toggle already announces this.
+                                          excludeFromSemantics: true,
+                                          child: TactileToggle(
+                                            selected: true,
+                                            onChanged: () {
+                                              ref
+                                                  .read(
+                                                    savedThesisIdsProvider
+                                                        .notifier,
+                                                  )
+                                                  .toggle(thesis.id);
+                                              ScaffoldMessenger.of(
+                                                context,
+                                              ).showSnackBar(
+                                                SnackBar(
+                                                  content: Text(
+                                                    'Removed "${thesis.title}" from saved studies',
                                                   ),
                                                 ),
-                                                child: Text(
-                                                  thesis.program!.name,
-                                                  style:
-                                                      CScholarTextStyles.body(
-                                                        11,
-                                                        FontWeight.w700,
-                                                        CScholarColors
-                                                            .textSecondary,
-                                                      ),
-                                                ),
-                                              ),
-                                            if ((thesis.program?.name ?? '')
-                                                    .isNotEmpty &&
-                                                (thesis.academicYear?.label ??
-                                                        '')
-                                                    .isNotEmpty)
-                                              const SizedBox(width: 8),
-                                            if ((thesis.academicYear?.label ??
-                                                    '')
-                                                .isNotEmpty)
-                                              Text(
-                                                thesis.academicYear!.label,
-                                                style: CScholarTextStyles.body(
-                                                  12,
-                                                  FontWeight.w500,
-                                                  CScholarColors.textMuted,
-                                                ),
-                                              ),
-                                          ],
+                                              );
+                                            },
+                                            icon: Icons.bookmark_outline,
+                                            selectedIcon: Icons.bookmark,
+                                            semanticLabel:
+                                                'Saved — tap to remove',
+                                          ),
                                         ),
                                       ],
                                     ),
-                                  ),
-
-                                  // Right Actions: View & Save toggle. The toggle
-                                  // reads selected (everything here IS saved);
-                                  // tapping it unsaves, the row leaves, and the
-                                  // keyed list above re-forms the survivors
-                                  // instead of closing the gap instantly.
-                                  Row(
-                                    children: [
-                                      TextButton(
-                                        onPressed: () =>
-                                            context.go('/thesis/${thesis.id}'),
-                                        style: TextButton.styleFrom(
-                                          foregroundColor:
-                                              CScholarColors.primaryGreen,
-                                          backgroundColor: CScholarColors
-                                              .primaryGreenVeryLight,
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 16,
-                                            vertical: 8,
-                                          ),
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(
-                                              CScholarRadius.md,
-                                            ),
-                                          ),
-                                        ),
-                                        child: Text(
-                                          'View',
-                                          style: CScholarTextStyles.body(
-                                            12.5,
-                                            FontWeight.w600,
-                                            CScholarColors.primaryGreen,
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Tooltip(
-                                        message: 'Saved — tap to remove',
-                                        // The toggle already announces this.
-                                        excludeFromSemantics: true,
-                                        child: TactileToggle(
-                                          selected: true,
-                                          onChanged: () {
-                                            ref
-                                                .read(
-                                                  savedThesisIdsProvider
-                                                      .notifier,
-                                                )
-                                                .toggle(thesis.id);
-                                            ScaffoldMessenger.of(
-                                              context,
-                                            ).showSnackBar(
-                                              SnackBar(
-                                                content: Text(
-                                                  'Removed "${thesis.title}" from saved studies',
-                                                ),
-                                              ),
-                                            );
-                                          },
-                                          icon: Icons.bookmark_outline,
-                                          selectedIcon: Icons.bookmark,
-                                          semanticLabel:
-                                              'Saved — tap to remove',
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ],
+                                  ],
+                                ),
                               ),
                             ),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                  error: (err, _) => EmptyState(
-                    icon: Icons.error_outline,
-                    title: 'Unable to load saved studies',
-                    message: userFacingError(
-                      err,
-                      fallback:
-                          'Your saved studies could not be loaded. Try again.',
+                          );
+                        },
+                      );
+                    },
+                    error: (err, _) => EmptyState(
+                      icon: Icons.error_outline,
+                      title: 'Unable to load saved studies',
+                      message: userFacingError(
+                        err,
+                        fallback: 'Your saved studies could not be loaded. Try again.',
+                      ),
+                      actionLabel: 'Retry',
+                      onAction: () => ref.invalidate(savedThesesProvider),
                     ),
-                    actionLabel: 'Retry',
-                    onAction: () => ref.invalidate(savedThesesProvider),
                   ),
-                ),
+                ] else ...[
+                  ReadingHistoryView(mobile: false),
+                ],
                 const CScholarFooter(),
               ],
             ),
@@ -558,107 +585,128 @@ class _SavedThesesScreenState extends ConsumerState<SavedThesesScreen> {
         children: [
           Text('Your library', style: t.eyebrow),
           const SizedBox(height: 7),
-          Text('Saved research.', style: t.pageTitle),
-          const SizedBox(height: 7),
-          Text('Keep important work close at hand.', style: t.bodyMuted),
-          const SizedBox(height: 16),
-          // Search-page pattern: a saved count on the left, the mint Filters
-          // pill on the right, and a bottom sheet for the research type.
-          Row(
-            children: [
-              Expanded(
-                child: Text.rich(
-                  TextSpan(
-                    children: [
-                      TextSpan(
-                        text: '${savedTheses.value?.length ?? 0} ',
-                        style: t.dmSans(11, FontWeight.w700, t.ink),
-                      ),
-                      TextSpan(
-                        text: (savedTheses.value?.length ?? 0) == 1
-                            ? 'saved study'
-                            : 'saved studies',
-                        style: t.dmSans(11, FontWeight.w400, t.muted),
-                      ),
-                    ],
-                  ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-              GestureDetector(
-                onTap: () => _showMobileFilterSheet(context),
-                child: _mobileFilterPill(t),
-              ),
-            ],
+          Text(
+            _libraryTab == 'Saved' ? 'Saved research.' : 'Recently opened.',
+            style: t.pageTitle,
           ),
-          const SizedBox(height: 12),
-          asyncSlot<List<dynamic>>(
-            savedTheses,
-            skeleton: const SkeletonList(count: 3, cardHeight: 96),
-            data: (saved) {
-              var filtered = saved;
-              if (_selectedTab != 'All') {
-                filtered = filtered
-                    .where(
-                      (t) =>
-                          t.researchType.toLowerCase() ==
-                          _selectedTab.toLowerCase(),
-                    )
-                    .toList();
-              }
-              if (filtered.isEmpty) {
-                // Same panel and copy as the web Saved page — the mobile skin
-                // only swaps the material.
-                return _emptyState(mobile: true, hasSaved: saved.isNotEmpty);
-              }
-              return Column(
-                key: ValueKey(filtered.map((t) => t.id).join(',')),
-                children: [
-                  for (var i = 0; i < filtered.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 11),
-                      child: Stagger(
-                        index: i,
-                        step: MotionPitch.result.step,
-                        max: MotionPitch.result.max,
-                        rise: MotionPitch.result.rise,
-                        child: Builder(
-                          builder: (context) {
-                            final thesis = filtered[i];
-                            return MobileThesisCard(
-                              thesis: thesis,
-                              saved: true,
-                              onOpen: () => context.go('/thesis/${thesis.id}'),
-                              onSave: () {
-                                ref
-                                    .read(savedThesisIdsProvider.notifier)
-                                    .toggle(thesis.id);
-                                MobileToast.show(
-                                  context,
-                                  'Removed "${thesis.title}" from saved',
-                                );
-                              },
-                            );
-                          },
+          const SizedBox(height: 7),
+          Text(
+            _libraryTab == 'Saved'
+                ? 'Keep important work close at hand.'
+                : 'The studies you opened on this device, newest first.',
+            style: t.bodyMuted,
+          ),
+          const SizedBox(height: 14),
+          NeumorphSegmented(
+            key: const ValueKey('library-source'),
+            labels: _libraryTabs,
+            selectedIndex: _libraryTabs.indexOf(_libraryTab),
+            onChanged: (i) => setState(() => _libraryTab = _libraryTabs[i]),
+          ),
+          const SizedBox(height: 16),
+          if (_libraryTab == 'Saved') ...[
+            // Search-page pattern: a saved count on the left, the mint Filters
+            // pill on the right, and a bottom sheet for the research type.
+            Row(
+              children: [
+                Expanded(
+                  child: Text.rich(
+                    TextSpan(
+                      children: [
+                        TextSpan(
+                          text: '${savedTheses.value?.length ?? 0} ',
+                          style: t.dmSans(11, FontWeight.w700, t.ink),
+                        ),
+                        TextSpan(
+                          text: (savedTheses.value?.length ?? 0) == 1
+                              ? 'saved study'
+                              : 'saved studies',
+                          style: t.dmSans(11, FontWeight.w400, t.muted),
+                        ),
+                      ],
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                GestureDetector(
+                  onTap: () => _showMobileFilterSheet(context),
+                  child: _mobileFilterPill(t),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            asyncSlot<List<dynamic>>(
+              savedTheses,
+              skeleton: const SkeletonList(count: 3, cardHeight: 96),
+              data: (saved) {
+                var filtered = saved;
+                if (_selectedTab != 'All') {
+                  filtered = filtered
+                      .where(
+                        (t) =>
+                            t.researchType.toLowerCase() ==
+                            _selectedTab.toLowerCase(),
+                      )
+                      .toList();
+                }
+                if (filtered.isEmpty) {
+                  // Same panel and copy as the web Saved page — the mobile skin
+                  // only swaps the material.
+                  return _emptyState(mobile: true, hasSaved: saved.isNotEmpty);
+                }
+                return Column(
+                  key: ValueKey(filtered.map((t) => t.id).join(',')),
+                  children: [
+                    for (var i = 0; i < filtered.length; i++)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 11),
+                        child: Stagger(
+                          index: i,
+                          step: MotionPitch.result.step,
+                          max: MotionPitch.result.max,
+                          rise: MotionPitch.result.rise,
+                          child: Builder(
+                            builder: (context) {
+                              final thesis = filtered[i];
+                              return MobileThesisCard(
+                                thesis: thesis,
+                                saved: true,
+                                onOpen: () =>
+                                    context.go('/thesis/${thesis.id}'),
+                                onSave: () {
+                                  ref
+                                      .read(savedThesisIdsProvider.notifier)
+                                      .toggle(thesis.id);
+                                  MobileToast.show(
+                                    context,
+                                    'Removed "${thesis.title}" from saved',
+                                  );
+                                },
+                              );
+                            },
+                          ),
                         ),
                       ),
-                    ),
-                ],
-              );
-            },
-            error: (err, _) => EmptyState(
-              mobile: true,
-              icon: Icons.error_outline,
-              title: 'Unable to load saved studies',
-              message: userFacingError(
-                err,
-                fallback: 'Your saved studies could not be loaded. Try again.',
+                  ],
+                );
+              },
+              error: (err, _) => EmptyState(
+                mobile: true,
+                icon: Icons.error_outline,
+                title: 'Unable to load saved studies',
+                message: userFacingError(
+                  err,
+                  fallback:
+                      'Your saved studies could not be loaded. Try again.',
+                ),
+                actionLabel: 'Retry',
+                onAction: () => ref.invalidate(savedThesesProvider),
               ),
-              actionLabel: 'Retry',
-              onAction: () => ref.invalidate(savedThesesProvider),
             ),
-          ),
+          ] else ...[
+            ReadingHistoryView(mobile: true),
+          ],
         ],
       ),
     );

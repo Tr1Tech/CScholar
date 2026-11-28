@@ -13,10 +13,7 @@ Widget _host(Widget child, {double width = 390}) {
   return ProviderScope(
     child: MaterialApp(
       home: MediaQuery(
-        data: MediaQueryData(
-          size: Size(width, 844),
-          disableAnimations: true,
-        ),
+        data: MediaQueryData(size: Size(width, 844), disableAnimations: true),
         child: child,
       ),
     ),
@@ -26,14 +23,14 @@ Widget _host(Widget child, {double width = 390}) {
 void main() {
   setUp(() => CScholarMotion.ambientEnabled = false);
   tearDown(() => CScholarMotion.ambientEnabled = true);
-  testWidgets('narrow layout uses the mobile shell with 4 tabs',
-      (tester) async {
-    await tester.pumpWidget(_host(
-      const StudentLayout(
-        currentIndex: 0,
-        child: Text('dashboard body'),
+  testWidgets('narrow layout uses the mobile shell with 4 tabs', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const StudentLayout(currentIndex: 0, child: Text('dashboard body')),
       ),
-    ));
+    );
     await tester.pump();
 
     expect(find.byType(MobileStudentScaffold), findsOneWidget);
@@ -49,20 +46,22 @@ void main() {
     );
     expect(tester.getSize(find.byType(MobileStudentNav)).height, 78);
     expect(find.text('dashboard body'), findsOneWidget);
-    for (final tab in ['Home', 'Search', 'Saved', 'Profile']) {
+    for (final tab in ['Home', 'Search', 'Library', 'Profile']) {
       expect(find.text(tab), findsOneWidget);
     }
   });
 
   testWidgets('depth screens hide the bottom nav', (tester) async {
-    await tester.pumpWidget(_host(
-      const MobileStudentScaffold(
-        currentIndex: 1,
-        isDepth: true,
-        depthTitle: 'Thesis details',
-        child: Text('detail body'),
+    await tester.pumpWidget(
+      _host(
+        const MobileStudentScaffold(
+          currentIndex: 1,
+          isDepth: true,
+          depthTitle: 'Thesis details',
+          child: Text('detail body'),
+        ),
       ),
-    ));
+    );
     await tester.pump();
 
     expect(find.text('detail body'), findsOneWidget);
@@ -70,18 +69,21 @@ void main() {
     expect(find.byType(MobileStudentNav), findsNothing);
   });
 
-  testWidgets('StudentLayout forwards depth to the mobile shell',
-      (tester) async {
+  testWidgets('StudentLayout forwards depth to the mobile shell', (
+    tester,
+  ) async {
     // The detail screen marks itself depth through the layout, so the check
     // above must hold for the public layout entry point too.
-    await tester.pumpWidget(_host(
-      const StudentLayout(
-        currentIndex: 1,
-        isDepth: true,
-        depthTitle: 'Thesis details',
-        child: Text('detail body'),
+    await tester.pumpWidget(
+      _host(
+        const StudentLayout(
+          currentIndex: 1,
+          isDepth: true,
+          depthTitle: 'Thesis details',
+          child: Text('detail body'),
+        ),
       ),
-    ));
+    );
     await tester.pump();
 
     expect(find.text('detail body'), findsOneWidget);
@@ -91,13 +93,12 @@ void main() {
   });
 
   testWidgets('wide layout keeps the desktop shell', (tester) async {
-    await tester.pumpWidget(_host(
-      const StudentLayout(
-        currentIndex: 0,
-        child: Text('dashboard body'),
+    await tester.pumpWidget(
+      _host(
+        const StudentLayout(currentIndex: 0, child: Text('dashboard body')),
+        width: 1200,
       ),
-      width: 1200,
-    ));
+    );
     await tester.pump();
 
     expect(find.byType(MobileStudentScaffold), findsNothing);
@@ -109,28 +110,28 @@ void main() {
     // Replicates main.dart: the scope lives at the app root and is driven
     // by the provider. The toggle below must flow through the scope into
     // the layout body — the exact path every mobile screen reads.
-    await tester.pumpWidget(ProviderScope(
-      child: _ThemeRoot(
-        child: MediaQuery(
-          data: const MediaQueryData(
-            size: Size(390, 844),
-            disableAnimations: true,
-          ),
-          child: MaterialApp(
-            home: const StudentLayout(
-              currentIndex: 0,
-              child: _ThemeProbe(),
+    await tester.pumpWidget(
+      ProviderScope(
+        child: _ThemeRoot(
+          child: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(390, 844),
+              disableAnimations: true,
+            ),
+            child: MaterialApp(
+              home: const StudentLayout(currentIndex: 0, child: _ThemeProbe()),
             ),
           ),
         ),
       ),
-    ));
+    );
     await tester.pump();
 
     expect(find.text('mode=light'), findsOneWidget);
 
-    final container =
-        ProviderScope.containerOf(tester.element(find.byType(StudentLayout)));
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(StudentLayout)),
+    );
     await container.read(mobileThemeModeProvider.notifier).toggle();
     await tester.pump();
 

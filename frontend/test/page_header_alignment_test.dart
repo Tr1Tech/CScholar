@@ -16,22 +16,21 @@ import 'package:frontend/presentation/screens/repository/repository_screen.dart'
 import 'package:frontend/presentation/screens/student/saved_theses_screen.dart';
 import 'package:frontend/presentation/widgets/common/page_header.dart';
 import 'package:frontend/presentation/widgets/material/neumorph_controls.dart';
-import 'package:frontend/presentation/widgets/material/neumorph_select.dart';
 
 Widget _host(Widget child, {double textScale = 1}) => MaterialApp(
-      home: MediaQuery(
-        data: MediaQueryData(
-          disableAnimations: true,
-          textScaler: TextScaler.linear(textScale),
-        ),
-        child: Scaffold(
-          body: Align(
-            alignment: Alignment.topLeft,
-            child: Padding(padding: const EdgeInsets.all(24), child: child),
-          ),
-        ),
+  home: MediaQuery(
+    data: MediaQueryData(
+      disableAnimations: true,
+      textScaler: TextScaler.linear(textScale),
+    ),
+    child: Scaffold(
+      body: Align(
+        alignment: Alignment.topLeft,
+        child: Padding(padding: const EdgeInsets.all(24), child: child),
       ),
-    );
+    ),
+  ),
+);
 
 Widget _routerHost(Widget screen) {
   final router = GoRouter(
@@ -45,8 +44,7 @@ Widget _routerHost(Widget screen) {
     child: MaterialApp.router(
       routerConfig: router,
       builder: (context, child) => MediaQuery(
-        data: MediaQuery.of(context)
-            .copyWith(disableAnimations: true),
+        data: MediaQuery.of(context).copyWith(disableAnimations: true),
         child: child!,
       ),
     ),
@@ -77,38 +75,47 @@ void main() {
     view.resetDevicePixelRatio();
   });
 
-  testWidgets('PageHeader action is pinned to the trailing edge',
-      (tester) async {
-    await tester.pumpWidget(_host(
-      PageHeader(
-        title: 'Saved Studies',
-        subtitle: 'Your bookmarked research studies and reference papers',
-        action: NeumorphButton(
-          onPressed: () {},
-          icon: Icons.search,
-          label: 'Find More',
+  testWidgets('PageHeader action is pinned to the trailing edge', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        PageHeader(
+          title: 'Saved Studies',
+          subtitle: 'Your bookmarked research studies and reference papers',
+          action: NeumorphButton(
+            onPressed: () {},
+            icon: Icons.search,
+            label: 'Find More',
+          ),
         ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
 
     final action = _actionRect(tester);
     final header = tester.getRect(find.byType(PageHeader));
 
-    expect(action.right, moreOrLessEquals(header.right, epsilon: 0.5),
-        reason: 'the action must end at the header trailing edge, not float in '
-            'the middle of the row');
+    expect(
+      action.right,
+      moreOrLessEquals(header.right, epsilon: 0.5),
+      reason:
+          'the action must end at the header trailing edge, not float in '
+          'the middle of the row',
+    );
   });
 
   testWidgets('PageHeader title is not capped at half the row', (tester) async {
     const longTitle = 'Thesis Management Programme Archive Overview';
-    await tester.pumpWidget(_host(
-      PageHeader(
-        title: longTitle,
-        subtitle: 'Every submission in the programme, one queue.',
-        action: NeumorphButton(onPressed: () {}, label: 'Add User'),
+    await tester.pumpWidget(
+      _host(
+        PageHeader(
+          title: longTitle,
+          subtitle: 'Every submission in the programme, one queue.',
+          action: NeumorphButton(onPressed: () {}, label: 'Add User'),
+        ),
       ),
-    ));
+    );
     await tester.pumpAndSettle();
 
     final action = _actionRect(tester);
@@ -117,23 +124,29 @@ void main() {
 
     expect(action.width, lessThan(header.width / 3));
     expect(title.right, lessThan(action.left));
-    expect(title.width, greaterThan(header.width * 0.6),
-        reason: 'the title must not be capped at half the row.');
+    expect(
+      title.width,
+      greaterThan(header.width * 0.6),
+      reason: 'the title must not be capped at half the row.',
+    );
   });
 
-  testWidgets('PageHeader action shrinks instead of overflowing at 200% text',
-      (tester) async {
-    await tester.pumpWidget(_host(
-      const SizedBox(
-        width: 420,
-        child: PageHeader(
-          title: 'User Management',
-          subtitle: 'Accounts, roles, and access status.',
-          action: NeumorphButton(icon: Icons.person_add, label: 'Add User'),
+  testWidgets('PageHeader action shrinks instead of overflowing at 200% text', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(
+        const SizedBox(
+          width: 420,
+          child: PageHeader(
+            title: 'User Management',
+            subtitle: 'Accounts, roles, and access status.',
+            action: NeumorphButton(icon: Icons.person_add, label: 'Add User'),
+          ),
         ),
+        textScale: 2,
       ),
-      textScale: 2,
-    ));
+    );
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
@@ -142,8 +155,9 @@ void main() {
     expect(action.right, lessThanOrEqualTo(header.right + 0.5));
   });
 
-  testWidgets('Saved Studies "Find More" pill sits on the content edge',
-      (tester) async {
+  testWidgets('Saved Studies "Find More" pill sits on the content edge', (
+    tester,
+  ) async {
     // The reported screenshot: the pill hung around the middle of the header
     // with a dead gutter to its right, while the segmented control below it ran
     // to the content edge.
@@ -152,16 +166,25 @@ void main() {
     await tester.pumpWidget(_routerHost(const SavedThesesScreen()));
     await tester.pump(const Duration(milliseconds: 400));
 
-    final pill = tester.getRect(find.widgetWithText(NeumorphButton, 'Find More'));
-    final content = tester.getRect(find.byType(NeumorphSegmented));
+    final pill = tester.getRect(
+      find.widgetWithText(NeumorphButton, 'Find More'),
+    );
+    // The Library now stacks a source control (Saved/History) above the
+    // research-type filter; the pill aligns to the type filter row.
+    final content = tester.getRect(find.byKey(const ValueKey('library-type')));
 
-    expect(pill.right, moreOrLessEquals(content.right, epsilon: 1),
-        reason: 'the pill must line up with the content edge the segmented '
-            'control below it sits on');
+    expect(
+      pill.right,
+      moreOrLessEquals(content.right, epsilon: 1),
+      reason:
+          'the pill must line up with the content edge the segmented '
+          'control below it sits on',
+    );
   });
 
-  testWidgets('repository filter strip sits on its trailing edge',
-      (tester) async {
+  testWidgets('repository filter strip sits on its trailing edge', (
+    tester,
+  ) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     tester.view.physicalSize = const Size(1440, 1000);
     await tester.pumpWidget(_routerHost(const RepositoryScreen()));
@@ -182,16 +205,25 @@ void main() {
         .first;
     final titleRect = tester.getRect(titleColumn);
     final clusterRect = tester.getRect(cluster);
-    final stripRow = tester.getRect(find
-        .ancestor(of: find.text('Search Results'), matching: find.byType(Row))
-        .evaluate()
-        .map((e) => find.byWidget(e.widget))
-        .firstWhere((f) => tester.getRect(f).right >= clusterRect.right));
+    final stripRow = tester.getRect(
+      find
+          .ancestor(of: find.text('Search Results'), matching: find.byType(Row))
+          .evaluate()
+          .map((e) => find.byWidget(e.widget))
+          .firstWhere((f) => tester.getRect(f).right >= clusterRect.right),
+    );
 
-    expect(clusterRect.right, moreOrLessEquals(stripRow.right, epsilon: 1),
-        reason: 'the cluster ends on the strip trailing edge');
-    expect(clusterRect.left - titleRect.right, lessThan(40),
-        reason: 'the title and the cluster are separated by the designed gap, '
-            'not by the double gutter a 50/50 flex split leaves');
+    expect(
+      clusterRect.right,
+      moreOrLessEquals(stripRow.right, epsilon: 1),
+      reason: 'the cluster ends on the strip trailing edge',
+    );
+    expect(
+      clusterRect.left - titleRect.right,
+      lessThan(40),
+      reason:
+          'the title and the cluster are separated by the designed gap, '
+          'not by the double gutter a 50/50 flex split leaves',
+    );
   });
 }
