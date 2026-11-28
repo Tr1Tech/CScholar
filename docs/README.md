@@ -47,6 +47,7 @@ Capstone documentation lives here:
 | [requirements_traceability.md](requirements_traceability.md) | 20 functional requirements mapped to tables and columns | 1.1 — 2026-11-21 |
 | [DEPLOY_RENDER_NEON.md](DEPLOY_RENDER_NEON.md) | Free public deployment (Render Free + Neon Postgres/Object Storage + GitHub Pages): setup, data copy, phone use, limits | 1.0 — 2026-11-25 |
 | [DESIGN_IMPROVEMENT_PROMPT.md](DESIGN_IMPROVEMENT_PROMPT.md) | Frontend design-improvement working notes | — |
+| [system_context_imrad_ch1_5.md](system_context_imrad_ch1_5.md) | Complete system context for the IMRAD paper and Chapters 1–5: verified numbers, tables, and crosswalks | 1.0 — 2026-11-28 |
 
 ## Defense materials
 
