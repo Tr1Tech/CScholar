@@ -12,6 +12,7 @@ import 'package:frontend/presentation/widgets/common/loading_skeleton.dart';
 import 'package:frontend/presentation/widgets/common/motion.dart';
 import 'package:frontend/core/providers/providers.dart';
 import 'package:frontend/core/utils/user_facing_error.dart';
+import 'package:frontend/models/thesis.dart';
 import 'package:frontend/presentation/widgets/common/page_header.dart';
 import 'package:frontend/presentation/widgets/common/app_shell.dart';
 import 'package:frontend/presentation/widgets/common/cscholar_card.dart';
@@ -27,6 +28,11 @@ class FacultyDashboardScreen extends ConsumerWidget {
     final user = ref.watch(currentUserProvider);
     final stats = ref.watch(facultyStatsProvider);
     final recentActivity = ref.watch(facultyActivityProvider);
+    // The old PROGRAMS card counted DISTINCT program ids across the adviser's
+    // studies — almost always 1, so it repeated "1 CEIT program" forever.
+    // Publication output is the number an adviser can act on.
+    final theses = ref.watch(facultyThesesProvider);
+    final publication = _publicationSummary(theses.value ?? const <Thesis>[]);
     return CScholarShell(
       sidebar: const FacultySidebar(currentPath: '/faculty/dashboard'),
       topbar: FacultyTopbar(user: user),
@@ -76,10 +82,17 @@ class FacultyDashboardScreen extends ConsumerWidget {
                         onTap: () => context.go('/faculty/students'),
                       ),
                       (
-                        label: 'PROGRAMS',
-                        value: '${stats.value?['programs'] ?? 0}',
-                        trend: '${stats.value?['programs'] ?? 0} CEIT programs',
-                        icon: Icons.school_outlined,
+                        // Latest academic year's published output. The label
+                        // names the year so "this year" can never claim a
+                        // count from a year the corpus does not cover.
+                        label: publication.year.isEmpty
+                            ? 'PUBLISHED STUDIES'
+                            : 'PUBLISHED ${publication.year}',
+                        value: '${publication.thisYear}',
+                        trend: publication.total == 0
+                            ? 'No advised studies yet'
+                            : '${publication.published} published overall',
+                        icon: Icons.workspace_premium_outlined,
                         iconBg: CScholarColors.thesisChipBg,
                         iconColor: CScholarColors.primaryGreen,
                         onTap: () => context.go('/faculty/programs'),
@@ -184,6 +197,37 @@ class FacultyDashboardScreen extends ConsumerWidget {
     );
   }
 
+  /// What the adviser's own record set says about publication output.
+  ///
+  /// [year] is the newest academic year present in the advised studies (not
+  /// the wall clock): the corpus is historical, so "this year" must mean the
+  /// latest year the adviser actually has records for. [thisYear] counts
+  /// published studies in that year; [published] and [total] are the overall
+  /// figures the trend line reports.
+  ({String year, int thisYear, int published, int total}) _publicationSummary(
+    List<Thesis> theses,
+  ) {
+    final published = theses.where((t) => t.status == 'published').toList();
+    final years = <String>{};
+    for (final thesis in theses) {
+      final label = (thesis.academicYear?.label ?? '').trim();
+      if (label.isNotEmpty) years.add(label);
+    }
+    final sorted = years.toList()..sort();
+    final latest = sorted.isEmpty ? '' : sorted.last;
+    final thisYear = latest.isEmpty
+        ? 0
+        : published
+              .where((t) => (t.academicYear?.label ?? '').trim() == latest)
+              .length;
+    return (
+      year: latest,
+      thisYear: thisYear,
+      published: published.length,
+      total: theses.length,
+    );
+  }
+
   Widget _recentActivityPanel(
     BuildContext context,
     WidgetRef ref,
@@ -193,10 +237,12 @@ class FacultyDashboardScreen extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Same header rule as the student cards: the title takes the slack,
+          // the action stays intrinsic on the trailing edge. Two loose flex
+          // children would split the row and leave a dead gap before the pill.
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Flexible(
+              Expanded(
                 child: Text(
                   'Recent Activity',
                   maxLines: 1,
@@ -209,13 +255,11 @@ class FacultyDashboardScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 12),
-              Flexible(
-                child: NeumorphButton(
-                  onPressed: () => context.go('/faculty/theses'),
-                  label: 'View All',
-                  gel: false,
-                  icon: Icons.arrow_forward,
-                ),
+              NeumorphButton(
+                onPressed: () => context.go('/faculty/theses'),
+                label: 'View All',
+                gel: false,
+                icon: Icons.arrow_forward,
               ),
             ],
           ),

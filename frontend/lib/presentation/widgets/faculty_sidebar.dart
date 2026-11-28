@@ -98,7 +98,9 @@ class FacultySidebar extends ConsumerWidget {
       path: '/faculty/students',
     ),
     (
-      label: 'Programs',
+      // One program per adviser, so "Programs" was a list of one. This is a
+      // department view: output, years, and the advisers behind it.
+      label: 'My Program',
       icon: Icons.school_outlined,
       selectedIcon: Icons.school,
       path: '/faculty/programs',
