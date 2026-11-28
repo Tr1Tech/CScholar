@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/core/material/material_tokens.dart';
 import 'package:frontend/presentation/widgets/common/animate_x.dart';
+import 'package:frontend/presentation/widgets/common/cscholar_footer.dart';
 import 'package:frontend/presentation/widgets/common/csu_mark.dart';
 import 'package:frontend/presentation/widgets/common/motion.dart';
 import 'package:frontend/presentation/widgets/common/theme_toggle.dart';
@@ -95,31 +96,12 @@ class AuthShell extends StatelessWidget {
                       ).blurIn(context),
                     ),
                   ),
-                  const SizedBox(height: 20),
-                  Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      // Gold on canvas is decoration, so the glyph carries the
-                      // brand green rather than a separate accent colour.
-                      Icon(
-                        Icons.school,
-                        size: 14,
-                        color: CScholarColors.primaryGreen,
-                      ),
-                      const SizedBox(width: 6),
-                      Flexible(
-                        child: Text(
-                          'Caraga State University · CEIT Campus Portal',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: CScholarTextStyles.body(
-                            11.5,
-                            FontWeight.w500,
-                            CScholarColors.textMuted,
-                          ),
-                        ),
-                      ),
-                    ],
+                  const SizedBox(height: 16),
+                  // Same lockup and same sentence as every content page,
+                  // compact so it does not compete with the floating card.
+                  const Align(
+                    alignment: Alignment.center,
+                    child: CScholarFooter(compact: true),
                   ),
                 ],
               ),

@@ -399,39 +399,44 @@ void main() {
       return gesture;
     }
 
-    /// Y translation of the lifted surface. Scoped to [HoverLift] so a stray
-    /// AnimatedContainer elsewhere in the tree can't satisfy the finder.
-    double liftOf(WidgetTester tester) => tester
-        .widget<AnimatedContainer>(
+    /// The hover ring is painted by the AnimatedContainer inside [HoverLift].
+    /// It is scoped to the widget so a stray AnimatedContainer elsewhere in the
+    /// tree can't satisfy the finder.
+    AnimatedContainer surfaceOf(WidgetTester tester) =>
+        tester.widget<AnimatedContainer>(
           find.descendant(
             of: find.byType(HoverLift),
             matching: find.byType(AnimatedContainer),
           ),
-        )
-        .transform!
-        .getTranslation()
-        .y;
+        );
 
-    testWidgets('hovering raises the card and leaving sets it back', (
+    BoxDecoration? decorationOf(WidgetTester tester) =>
+        surfaceOf(tester).decoration as BoxDecoration?;
+
+    testWidgets('hovering adds a ring and leaving removes it, without moving', (
       tester,
     ) async {
       await tester.pumpWidget(
         _host(const HoverLift(child: SizedBox(width: 180, height: 60))),
       );
-      expect(liftOf(tester), 0);
+      expect(decorationOf(tester)?.boxShadow, isNull);
+      // MOT-5: hover must never translate the surface under the cursor.
+      expect(surfaceOf(tester).transform, isNull);
 
       final gesture = await hoverAt(tester, find.byType(HoverLift));
-      expect(liftOf(tester), -3);
+      expect(decorationOf(tester)?.boxShadow, isNotNull);
+      expect(surfaceOf(tester).transform, isNull);
 
       await gesture.moveTo(
         tester.getTopLeft(find.byType(HoverLift)) - const Offset(20, 20),
       );
       await tester.pumpAndSettle();
-      expect(liftOf(tester), 0);
+      expect(decorationOf(tester)?.boxShadow, isNull);
+      expect(surfaceOf(tester).transform, isNull);
       expect(tester.takeException(), isNull);
     });
 
-    testWidgets('reduced motion pins the card flat', (tester) async {
+    testWidgets('reduced motion keeps the card flat', (tester) async {
       await tester.pumpWidget(
         MaterialApp(
           home: MediaQuery(
@@ -445,10 +450,11 @@ void main() {
         ),
       );
 
-      // Hovering still happens, but the lift is skipped and the transition is
-      // zero-length, so nothing moves.
+      // Hovering still happens, but the ring is skipped and the transition is
+      // zero-length, so nothing is painted and nothing moves.
       await hoverAt(tester, find.byType(HoverLift));
-      expect(liftOf(tester), 0);
+      expect(decorationOf(tester)?.boxShadow, isNull);
+      expect(surfaceOf(tester).transform, isNull);
       expect(tester.takeException(), isNull);
     });
   });

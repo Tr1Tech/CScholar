@@ -70,6 +70,9 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
           .read(recommendationAnchorProvider.notifier)
           .setAnchor(thesisId, 'viewed');
       ref.read(viewedThesisIdsProvider.notifier).record(thesisId);
+      // The tally answers "how many distinct studies", the history answers
+      // "which ones, when" — reopening updates the latter's recency.
+      ref.read(readingHistoryProvider.notifier).record(thesisId);
     });
   }
 
@@ -148,28 +151,22 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
             : '';
 
         return SingleChildScrollView(
-          // The banner flies in as a Hero target, so it sits OUTSIDE the
-          // stagger and never fades — a hero that fades while flying is
-          // doubled. Breadcrumbs and card cascade beneath it, header-first.
+          // The cover and its breadcrumb sit outside the stagger: the banner is
+          // a Hero target (a fade would double the flight) and the crumb row is
+          // its label. The content card cascades beneath them.
           child: Column(
             children: [
-              _heroBanner(thesis),
-              StaggerColumn(
-                pitch: MotionPitch.page,
-                children: [
-                  // 1. Breadcrumbs Bar
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 32,
-                      vertical: 14,
-                    ),
-                    decoration: BoxDecoration(
-                      color: CScholarMaterial.clay,
-                      border: Border(
-                        bottom: BorderSide(color: CScholarMaterial.rim),
-                      ),
-                    ),
+              // 1. Breadcrumbs — on the canvas, aligned to the cover column.
+              Padding(
+                padding: EdgeInsets.fromLTRB(
+                  isDesktop ? 40 : 20,
+                  isDesktop ? 24 : 16,
+                  isDesktop ? 40 : 20,
+                  0,
+                ),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1120),
                     child: Row(
                       children: [
                         InkWell(
@@ -244,12 +241,31 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
                       ],
                     ),
                   ),
-
-                  // 2. Main Content Card Container
+                ),
+              ),
+              const SizedBox(height: 12),
+              // 2. Rounded cover, inset to the same 1120 column as the card.
+              // The old full-bleed square slab met a padded rounded card and
+              // left hard corners at the seam.
+              Padding(
+                padding: EdgeInsets.symmetric(horizontal: isDesktop ? 40 : 20),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 1120),
+                    child: _heroBanner(thesis),
+                  ),
+                ),
+              ),
+              StaggerColumn(
+                pitch: MotionPitch.page,
+                children: [
+                  // 3. Main Content Card Container
                   Padding(
-                    padding: EdgeInsets.symmetric(
-                      horizontal: isDesktop ? 40 : 20,
-                      vertical: 32,
+                    padding: EdgeInsets.fromLTRB(
+                      isDesktop ? 40 : 20,
+                      20,
+                      isDesktop ? 40 : 20,
+                      32,
                     ),
                     child: Center(
                       child: Container(
@@ -1102,12 +1118,17 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
   Widget _heroBanner(Thesis thesis) {
     final gradient = ThesisCard.gradientFor(thesis.id);
     final icon = ThesisCard.iconFor(thesis.id);
+    // The cover is a card, not a full-bleed slab: the same radius as the
+    // content card below it, so the cover, breadcrumb and body read as one
+    // soft unit instead of two square surfaces butting into a rounded one.
+    final radius = BorderRadius.circular(CScholarRadius.softCard);
     return Hero(
       tag: thesisBannerTag(thesis.id),
       flightShuttleBuilder:
           (flightContext, animation, direction, fromContext, toContext) =>
               Container(
                 decoration: BoxDecoration(
+                  borderRadius: radius,
                   gradient: LinearGradient(
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
@@ -1118,7 +1139,9 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
       child: Container(
         width: double.infinity,
         height: 148,
+        clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
+          borderRadius: radius,
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,

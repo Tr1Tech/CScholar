@@ -1080,11 +1080,12 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
   }
 
   /// 9 · Content cards. [CScholarCard] is the single card; it delegates to
-  /// [ClaySurface], and [HoverLift] is the opt-in lift for clickable cards.
+  /// [ClaySurface], and [HoverLift] is the opt-in hover state for clickable
+  /// cards.
   Widget _cardBoard() {
     return _section(
       title: '9 · Content cards',
-      note: 'CScholarCard delegates to ClaySurface, so screens never hand-roll card decoration. HoverLift is opt-in: a lift promises interactivity, so only clickable cards take it, and it is inert on touch and under reduced motion.',
+      note: 'CScholarCard delegates to ClaySurface, so screens never hand-roll card decoration. HoverLift is opt-in: a hover affordance promises interactivity, so only clickable cards take it, and it is inert on touch and under reduced motion.',
       child: _columns([
         Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -1116,7 +1117,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
                   children: [
                     Text('Hover me on a desktop pointer'),
                     SizedBox(height: 6),
-                    Text('Lifts 3px; shadow deepens.'),
+                    Text('Adds a soft green ring; the card does not move.'),
                   ],
                 ),
               ),

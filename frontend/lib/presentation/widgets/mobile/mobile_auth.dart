@@ -4,6 +4,7 @@ import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/core/material/cscholar_mobile_tokens.dart';
 import 'package:frontend/core/material/cscholar_palette.dart';
 import 'package:frontend/core/material/material_tokens.dart';
+import 'package:frontend/presentation/widgets/common/cscholar_footer.dart';
 import 'package:frontend/presentation/widgets/common/csu_mark.dart';
 import 'package:frontend/presentation/widgets/common/motion.dart';
 
@@ -309,22 +310,9 @@ class MobileAuthFooter extends StatelessWidget {
             ],
           ),
         const SizedBox(height: 4),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(Icons.school, size: 12, color: t.green),
-            const SizedBox(width: 5),
-            Flexible(
-              child: Text(
-                'Caraga State University · CEIT Campus Portal',
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: t.dmSans(10.5, FontWeight.w400, t.muted),
-              ),
-            ),
-          ],
-        ),
+        // One affiliation line on every surface, including the phone auth
+        // footer; the shared compact lockup owns the copy and the mark.
+        const CScholarFooter(compact: true),
       ],
     );
   }
