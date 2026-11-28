@@ -176,6 +176,65 @@ class CScholarColors {
     'draft': warningFg,
     'archived': textSecondary,
   };
+
+  /// Categorical fills for charts that compare peer categories (programs).
+  ///
+  /// Every entry is a text-safe ink, not a raw accent: a 8px bar still has to
+  /// clear 3:1 against the clay track (WCAG 1.4.11), and a light coral or mint
+  /// fill does not. The order is stable so the same category keeps its colour
+  /// across the admin and faculty screens.
+  static List<Color> get chartPalette => _p.isDark
+      ? [primaryGreen, violetInk, warningFg, info, textSecondary, _p.lilac]
+      : [
+          primaryGreen,
+          violetInk,
+          warningFg,
+          info,
+          textSecondary,
+          primaryGreenDark,
+        ];
+
+  /// The CEIT programs from `db/bootstrap.sql`, in palette-slot order. Both
+  /// the code and the full name map to the same slot because the admin chart
+  /// labels with the name while a reader may search by code.
+  static const Map<String, int> _knownChartSlots = {
+    'BSIT': 0,
+    'BACHELOR OF SCIENCE IN INFORMATION TECHNOLOGY': 0,
+    'BSEE': 1,
+    'BACHELOR OF SCIENCE IN ELECTRICAL ENGINEERING': 1,
+    'BSCPE': 2,
+    'BACHELOR OF SCIENCE IN COMPUTER ENGINEERING': 2,
+  };
+
+  /// Deterministic categorical colour for [label].
+  ///
+  /// A hash, not the row index: the admin chart sees every program while a
+  /// faculty chart sees only the adviser's subset, so index-based assignment
+  /// would paint BSIT green on one screen and coral on the other. Collisions
+  /// are possible with more categories than palette slots; the legend label
+  /// always disambiguates, and colour is never the only carrier of meaning.
+  static Color chartColorFor(String label) {
+    final key = label.trim().toUpperCase();
+    if (key.isEmpty) return textSecondary;
+    final palette = chartPalette;
+    final known = _knownChartSlots[key];
+    if (known != null) return palette[known];
+    final hash = key.codeUnits.fold<int>(
+      0,
+      (value, unit) => (value * 31 + unit) & 0x7fffffff,
+    );
+    return palette[hash % palette.length];
+  }
+
+  /// A one-hue ramp for ordered series (academic years).
+  ///
+  /// [index] runs oldest → newest, so the newest year is the deepest/strongest
+  /// step. Peers stay one hue: a year is a position on a timeline, not a
+  /// separate category competing with the program colours.
+  static Color yearColor(int index, int total) {
+    final t = total <= 1 ? 1.0 : (index / (total - 1)).clamp(0.0, 1.0);
+    return Color.lerp(_p.accentBright, _p.accent, t)!;
+  }
 }
 
 class CScholarTextStyles {

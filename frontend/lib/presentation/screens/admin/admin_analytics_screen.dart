@@ -42,8 +42,7 @@ class AdminAnalyticsScreen extends ConsumerWidget {
           children: [
             const PageHeader(
               title: 'Analytics',
-              subtitle:
-                  'Repository health, program distribution, academic years, and search demand.',
+              subtitle: 'Repository health, program distribution, academic years, and search demand.',
             ),
             const SizedBox(height: 20),
             asyncSlot<List<Thesis>?>(
@@ -85,7 +84,10 @@ class AdminAnalyticsScreen extends ConsumerWidget {
     List<AcademicYear> years,
     Map<String, dynamic> stats,
   ) {
-    final programNames = {for (final p in programs) p.id: p.code};
+    // Full names, not codes: the faculty analytics payload groups by
+    // `programs.name`, and the colour hash must see the same key on both
+    // screens or the same program would change colour per role.
+    final programNames = {for (final p in programs) p.id: p.name};
     final yearNames = {for (final y in years) y.id: y.label};
 
     final statusCounts = <String, int>{};
@@ -96,12 +98,16 @@ class AdminAnalyticsScreen extends ConsumerWidget {
       final status = thesis.status.toLowerCase();
       statusCounts[status] = (statusCounts[status] ?? 0) + 1;
       final program =
-          thesis.program?.code ?? programNames[thesis.programId] ?? 'Program';
+          thesis.program?.name ?? programNames[thesis.programId] ?? 'Program';
       programCounts[program] = (programCounts[program] ?? 0) + 1;
       final year =
-          thesis.academicYear?.label ?? yearNames[thesis.academicYearId] ?? 'Year';
+          thesis.academicYear?.label ??
+          yearNames[thesis.academicYearId] ??
+          'Year';
       yearCounts[year] = (yearCounts[year] ?? 0) + 1;
-      final type = thesis.researchType.isEmpty ? 'Unclassified' : thesis.researchType;
+      final type = thesis.researchType.isEmpty
+          ? 'Unclassified'
+          : thesis.researchType;
       typeCounts[type] = (typeCounts[type] ?? 0) + 1;
     }
 
@@ -111,7 +117,8 @@ class AdminAnalyticsScreen extends ConsumerWidget {
           ChartSlice(
             label: _title(status),
             value: statusCounts[status]!,
-            color: CScholarColors.statusFill[status] ??
+            color:
+                CScholarColors.statusFill[status] ??
                 CScholarColors.textSecondary,
           ),
     ];
@@ -130,17 +137,21 @@ class AdminAnalyticsScreen extends ConsumerWidget {
         ChartSlice(
           label: entry.key,
           value: entry.value,
-          color: CScholarColors.primaryGreen,
+          // Hash, not row index: the same program keeps its colour on the
+          // faculty chart even when the surrounding set differs.
+          color: CScholarColors.chartColorFor(entry.key),
         ),
     ]..sort((a, b) => b.value.compareTo(a.value));
+    final yearEntries = yearCounts.entries.toList()
+      ..sort((a, b) => a.key.compareTo(b.key));
     final yearSlices = [
-      for (final entry in yearCounts.entries)
+      for (var i = 0; i < yearEntries.length; i++)
         ChartSlice(
-          label: entry.key,
-          value: entry.value,
-          color: CScholarColors.info,
+          label: yearEntries[i].key,
+          value: yearEntries[i].value,
+          color: CScholarColors.yearColor(i, yearEntries.length),
         ),
-    ]..sort((a, b) => a.label.compareTo(b.label));
+    ];
 
     final total = theses.length;
     final published = statusCounts['published'] ?? 0;
@@ -151,18 +162,12 @@ class AdminAnalyticsScreen extends ConsumerWidget {
       _card(
         title: 'By Status',
         subtitle: '$total studies in the repository',
-        child: DonutChart(
-          slices: statusSlices,
-          centerLabel: 'studies',
-        ),
+        child: DonutChart(slices: statusSlices, centerLabel: 'studies'),
       ),
       _card(
         title: 'By Research Type',
         subtitle: 'Thesis vs Capstone',
-        child: DonutChart(
-          slices: typeSlices,
-          centerLabel: 'studies',
-        ),
+        child: DonutChart(slices: typeSlices, centerLabel: 'studies'),
       ),
       _card(
         title: 'By Program',
@@ -213,7 +218,11 @@ class AdminAnalyticsScreen extends ConsumerWidget {
                 extent: metricCardIntrinsicHeight,
               ),
               children: [
-                _metric('STUDIES', '$total', '${statusCounts['draft'] ?? 0} in draft'),
+                _metric(
+                  'STUDIES',
+                  '$total',
+                  '${statusCounts['draft'] ?? 0} in draft',
+                ),
                 _metric('PUBLISHED', '$published', '$total total records'),
                 _metric('PROGRAMS', '${programCounts.length}', 'with studies'),
                 _metric('SEARCHES', '$searches', 'all time'),

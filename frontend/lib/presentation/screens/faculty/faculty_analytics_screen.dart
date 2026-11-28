@@ -100,18 +100,29 @@ class FacultyAnalyticsScreen extends ConsumerWidget {
           ChartSlice(
             label: ((raw)['program'] ?? '—').toString(),
             value: (raw['count'] as num).toInt(),
-            color: CScholarColors.primaryGreen,
+            color: CScholarColors.chartColorFor(
+              ((raw)['program'] ?? '—').toString(),
+            ),
           ),
     ];
+    final yearEntries =
+        byYear
+            .where((raw) => ((raw as Map)['count'] as num?) != null)
+            .cast<Map>()
+            .toList()
+          ..sort(
+            (a, b) => ((a['year'] ?? '—').toString()).compareTo(
+              (b['year'] ?? '—').toString(),
+            ),
+          );
     final yearSlices = [
-      for (final raw in byYear)
-        if (((raw as Map)['count'] as num?) != null)
-          ChartSlice(
-            label: ((raw)['year'] ?? '—').toString(),
-            value: (raw['count'] as num).toInt(),
-            color: CScholarColors.info,
-          ),
-    ]..sort((a, b) => a.label.compareTo(b.label));
+      for (var i = 0; i < yearEntries.length; i++)
+        ChartSlice(
+          label: (yearEntries[i]['year'] ?? '—').toString(),
+          value: (yearEntries[i]['count'] as num).toInt(),
+          color: CScholarColors.yearColor(i, yearEntries.length),
+        ),
+    ];
 
     final cards = [
       _card(
