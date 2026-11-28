@@ -10,6 +10,7 @@ import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/core/providers/providers.dart';
 import 'package:frontend/models/thesis.dart';
 import 'package:frontend/presentation/screens/student/saved_theses_screen.dart';
+import 'package:frontend/presentation/widgets/mobile/mobile_widgets.dart';
 
 class _SwitchableAuth extends AuthNotifier {
   @override
@@ -62,6 +63,28 @@ Thesis _thesis(int id, String title) => Thesis(
   academicYearId: 1,
   createdAt: DateTime(2024),
   updatedAt: DateTime(2024),
+  program: Program(
+    id: 1,
+    code: 'BSIT',
+    name: 'Bachelor of Science in Information Technology',
+    createdAt: DateTime(2024),
+  ),
+  academicYear: AcademicYear(
+    id: 1,
+    label: '2022-2023',
+    startYear: 2022,
+    endYear: 2023,
+    isActive: false,
+    createdAt: DateTime(2024),
+  ),
+  authors: [
+    Author(
+      id: 1,
+      firstName: 'Edgin May',
+      lastName: 'Calalo',
+      createdAt: DateTime(2024),
+    ),
+  ],
 );
 
 Widget _host(List<HistoryItem> history) {
@@ -223,8 +246,9 @@ void main() {
     await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
 
-    // The phone skin: compact count, destructive Clear pill, timeline headers
-    // and relative-time pills — none of which the web list uses.
+    // The phone skin reuses the SAME thesis card as Saved/Research; only the
+    // timeline grouping and the swipe affordance are history-specific.
+    expect(find.byType(MobileThesisCard), findsOneWidget);
     expect(find.text('Recently opened.'), findsOneWidget);
     expect(
       find.text('1 study read on this phone', findRichText: true),
@@ -234,7 +258,11 @@ void main() {
     expect(find.text('Clear'), findsOneWidget);
     expect(find.text('TODAY'), findsOneWidget);
     expect(find.text('Vehicle detection using YOLO v5'), findsOneWidget);
-    expect(find.text('Just now'), findsOneWidget);
+    expect(
+      find.text('BACHELOR OF SCIENCE IN INFORMATION TECHNOLOGY'),
+      findsOneWidget,
+    );
+    expect(find.text('Edgin May Calalo · 2022-2023'), findsOneWidget);
   });
 
   testWidgets('mobile history removes a row with a left swipe', (tester) async {

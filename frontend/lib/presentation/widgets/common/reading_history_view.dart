@@ -13,6 +13,7 @@ import 'package:frontend/presentation/widgets/common/motion.dart';
 import 'package:frontend/presentation/widgets/material/glass_panel.dart';
 import 'package:frontend/presentation/widgets/material/neumorph_controls.dart';
 import 'package:frontend/presentation/widgets/mobile/mobile_student_scaffold.dart';
+import 'package:frontend/presentation/widgets/mobile/mobile_widgets.dart';
 import 'package:frontend/presentation/widgets/thesis_cover.dart';
 
 /// The student's device-local reading history, rendered inside the Library.
@@ -38,12 +39,13 @@ class ReadingHistoryView extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(historyThesesProvider);
     final entries = ref.watch(readingHistoryProvider);
+    final savedIds = ref.watch(savedThesisIdsProvider);
 
     return asyncSlot<List<HistoryItem>>(
       history,
       skeleton: SkeletonList(count: 3, cardHeight: mobile ? 78 : 92),
       data: (items) => mobile
-          ? _mobileContent(context, ref, items, entries.length)
+          ? _mobileContent(context, ref, items, entries.length, savedIds)
           : _desktopContent(context, ref, items, entries.length),
       error: (err, _) => EmptyState(
         mobile: mobile,
@@ -207,6 +209,7 @@ class ReadingHistoryView extends ConsumerWidget {
     WidgetRef ref,
     List<HistoryItem> items,
     int storedCount,
+    Set<int> savedIds,
   ) {
     if (items.isEmpty) {
       return EmptyState(
@@ -266,11 +269,11 @@ class ReadingHistoryView extends ConsumerWidget {
         const SizedBox(height: 16),
         for (final bucket in const ['Today', 'This week', 'Earlier'])
           if (buckets[bucket] != null) ...[
-            _bucketHeader(t, bucket, buckets[bucket]!.length),
-            const SizedBox(height: 9),
+            Text(bucket.toUpperCase(), style: t.eyebrow),
+            const SizedBox(height: 8),
             for (final item in buckets[bucket]!)
               Padding(
-                padding: const EdgeInsets.only(bottom: 9),
+                padding: const EdgeInsets.only(bottom: 11),
                 child: Dismissible(
                   key: ValueKey('history-${item.thesis.id}'),
                   direction: DismissDirection.endToStart,
@@ -282,13 +285,28 @@ class ReadingHistoryView extends ConsumerWidget {
                       MobileToast.show(context, 'Removed from reading history');
                     }
                   },
-                  child: _MobileHistoryRow(
-                    item: item,
+                  // The SAME card the Saved and Research phone lists use. A
+                  // history row is a thesis card, not a second card design.
+                  child: MobileThesisCard(
+                    thesis: item.thesis,
+                    saved: savedIds.contains(item.thesis.id),
                     onOpen: () => context.go('/thesis/${item.thesis.id}'),
+                    onSave: () {
+                      final wasSaved = savedIds.contains(item.thesis.id);
+                      ref
+                          .read(savedThesisIdsProvider.notifier)
+                          .toggle(item.thesis.id);
+                      MobileToast.show(
+                        context,
+                        wasSaved
+                            ? 'Removed from saved'
+                            : 'Saved to your library',
+                      );
+                    },
                   ),
                 ),
               ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 7),
           ],
       ],
     );
@@ -329,35 +347,6 @@ class ReadingHistoryView extends ConsumerWidget {
           ),
         ),
       ),
-    );
-  }
-
-  /// Dotted day header: a green marker, the bucket name, its count, then a
-  /// hairline that runs to the edge.
-  Widget _bucketHeader(CScholarMobileTheme t, String label, int count) {
-    return Row(
-      children: [
-        Container(
-          width: 7,
-          height: 7,
-          decoration: BoxDecoration(color: t.green, shape: BoxShape.circle),
-        ),
-        const SizedBox(width: 8),
-        Text(
-          label.toUpperCase(),
-          style: t.dmSans(
-            9.5,
-            FontWeight.w800,
-            t.muted,
-            height: 1.2,
-            letterSpacing: 1.05,
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text('$count', style: t.dmSans(9.5, FontWeight.w800, t.green)),
-        const SizedBox(width: 10),
-        Expanded(child: Container(height: 1, color: t.line)),
-      ],
     );
   }
 
@@ -533,97 +522,6 @@ class _HistoryRow extends StatelessWidget {
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-// ------------------------------------------------------------------ mobile row
-
-/// Compact phone activity row: cover, title, program/year, and a relative-time
-/// pill. No trailing delete button — the row is removed with a left swipe, and
-/// the hint above the timeline teaches that gesture.
-class _MobileHistoryRow extends StatelessWidget {
-  const _MobileHistoryRow({required this.item, required this.onOpen});
-
-  final HistoryItem item;
-  final VoidCallback onOpen;
-
-  @override
-  Widget build(BuildContext context) {
-    final t = CScholarMobileTheme.of(context);
-    final thesis = item.thesis;
-    final meta = [
-      thesis.program?.code ?? '',
-      thesis.academicYear?.label ?? '',
-    ].where((part) => part.isNotEmpty).join(' · ');
-
-    return GestureDetector(
-      behavior: HitTestBehavior.opaque,
-      onTap: onOpen,
-      child: Container(
-        padding: const EdgeInsets.all(11),
-        decoration: BoxDecoration(
-          color: t.surface,
-          borderRadius: BorderRadius.circular(CScholarMobileRadius.card),
-          border: Border.all(color: t.line),
-          boxShadow: CScholarMobileShadows.card,
-        ),
-        child: Row(
-          children: [
-            // tile-exempt: ThesisCover paints its own illustration.
-            ThesisCover(
-              seed: thesis.id,
-              width: 46,
-              height: 46,
-              borderRadius: 13,
-              iconSize: 20,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    thesis.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.manrope(13, FontWeight.w700, t.ink, height: 1.3),
-                  ),
-                  const SizedBox(height: 5),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          meta.isEmpty ? thesis.researchType : meta,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.dmSans(9.5, FontWeight.w500, t.muted),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 7,
-                          vertical: 3,
-                        ),
-                        decoration: BoxDecoration(
-                          color: t.mint,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          ReadingHistoryView._when(item),
-                          style: t.dmSans(8.5, FontWeight.w800, t.green),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
         ),
       ),
     );
