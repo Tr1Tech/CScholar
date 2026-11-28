@@ -170,9 +170,19 @@ class CScholarColors {
   static Color get adminLight => _p.coralSoft;
 
   // ---- Chart / progress fills ----
+
+  /// Chart fills for the four lifecycle states.
+  ///
+  /// These mirror `ThesisStatusStyle` one-for-one — Published green, Approved
+  /// lilac, Draft coral, Archived slate — because the same status shows up as a
+  /// badge on Theses / Capstone and as a slice in Analytics. Painting the ring
+  /// Approved green while the badge paints it lilac forces a reader to learn
+  /// two palettes for one idea (and collides with the always-green research
+  /// type chip). Every entry stays a text-safe ink so a thin arc still clears
+  /// 3:1 against the clay track.
   static Map<String, Color> get statusFill => {
     'published': primaryGreen,
-    'approved': info,
+    'approved': violetInk,
     'draft': warningFg,
     'archived': textSecondary,
   };

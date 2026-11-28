@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/presentation/widgets/common/analytics_charts.dart';
+import 'package:frontend/presentation/widgets/common/status_chips.dart';
 
 Widget _host(Widget child) => MaterialApp(
   home: MediaQuery(
@@ -43,6 +44,21 @@ void main() {
       ),
       bscpe,
     );
+  });
+
+  test('a status keeps one colour in the badge and in the chart', () {
+    // Approved was green in the analytics ring while the Theses / Capstone
+    // badge painted it lilac. Same word, two colours. This pins the chart fill
+    // to the chip foreground so the pair can never drift again.
+    const statuses = ['published', 'approved', 'draft', 'archived'];
+    for (final status in statuses) {
+      expect(
+        CScholarColors.statusFill[status],
+        ThesisStatusStyle.of(status).fg,
+        reason: '$status paints one colour as a badge and another in a chart',
+      );
+    }
+    expect(CScholarColors.statusFill['approved'], CScholarColors.violetInk);
   });
 
   test('the year ramp ends on the strongest step', () {
