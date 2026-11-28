@@ -11,9 +11,11 @@ import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/core/material/cscholar_mobile_tokens.dart';
 import 'package:frontend/core/material/cscholar_palette.dart';
 import 'package:frontend/core/providers/providers.dart';
+import 'package:frontend/core/providers/sidebar_provider.dart';
 import 'package:frontend/main.dart';
 import 'package:frontend/models/thesis.dart';
 import 'package:frontend/presentation/screens/repository/repository_screen.dart';
+import 'package:frontend/presentation/widgets/common/cscholar_footer.dart';
 import 'package:frontend/presentation/widgets/rec_rail.dart';
 
 User _user() => User(
@@ -266,6 +268,141 @@ void main() {
       expect(tester.takeException(), isNull);
     },
   );
+
+  testWidgets('the rail keeps floating after the sidebar folds', (tester) async {
+    // Reported: with the admin-style rail collapsed the AI card stopped
+    // floating, and expanding it made it float again. The fold changes the
+    // rail's width (and so its height), which is exactly the layout change a
+    // one-shot measurement misses.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host());
+    await tester.pump(const Duration(milliseconds: 800));
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(RecRail)),
+    );
+    container.read(sidebarCollapsedProvider.notifier).setCollapsed(true);
+    await tester.pumpAndSettle();
+
+    final screen = find.byType(SingleChildScrollView).first;
+    final viewportTop = tester.getRect(screen).top;
+    final railFinder = find.byType(RecRail);
+
+    await tester.dragFrom(
+      tester.getRect(screen).centerLeft + const Offset(200, 0),
+      const Offset(0, -800),
+    );
+    await tester.pump(const Duration(milliseconds: 200));
+
+    expect(
+      tester.getRect(railFinder).top,
+      moreOrLessEquals(viewportTop + 16, epsilon: 1),
+      reason: 'a folded sidebar must not un-pin the AI card',
+    );
+
+    // Folding back mid-scroll keeps it pinned too.
+    container.read(sidebarCollapsedProvider.notifier).setCollapsed(false);
+    await tester.pumpAndSettle();
+    expect(
+      tester.getRect(railFinder).top,
+      moreOrLessEquals(viewportTop + 16, epsilon: 1),
+      reason: 'expanding the sidebar again must keep the card pinned',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the recommendation card stays a compact companion', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 1000);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host(tallRail: true));
+    await tester.pump(const Duration(milliseconds: 800));
+
+    // Four two-line rows used to make a 660px slab taller than a laptop's
+    // results pane. Three compact rows read as a floating companion, still
+    // tall enough to hold the header, rows and the AI note.
+    final height = tester.getRect(find.byType(RecRail)).height;
+    expect(height, lessThan(490), reason: 'the rail card must stay compact');
+    expect(height, greaterThan(260), reason: 'not a squeezed stub');
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the card growing after results land re-measures the stop line', (
+    tester,
+  ) async {
+    // The card is built by the parent callback, so data arriving grows the
+    // rail without rebuilding its measure host: a one-shot measurement would
+    // keep the short-card stop line and let the taller card slide over the
+    // footer at the bottom of the page.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 1000);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host(tallRail: true));
+    await tester.pump(const Duration(milliseconds: 800));
+
+    // No query yet: the rail is the short placeholder card.
+    await tester.enterText(find.byType(TextField).first, 'machine learning');
+    await tester.pump(const Duration(milliseconds: 700));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final card = tester.getRect(find.byType(RecRail));
+    final footer = tester.getRect(find.byType(CScholarFooter));
+    expect(
+      card.bottom,
+      lessThanOrEqualTo(footer.top + 1),
+      reason: 'the card must stop at the results row, never ride over the footer',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('folding at the bottom keeps the card off the footer', (
+    tester,
+  ) async {
+    // The fold changes the rail's width, so an uncapped card changes height —
+    // and the stop line with it. Folding while parked at the bottom is the
+    // case where a measurement that only runs on build() leaves the card
+    // riding over the footer.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host());
+    await tester.pump(const Duration(milliseconds: 800));
+
+    final position = tester
+        .state<ScrollableState>(find.byType(Scrollable).first)
+        .position;
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(RecRail)),
+    );
+    container.read(sidebarCollapsedProvider.notifier).setCollapsed(true);
+    await tester.pumpAndSettle();
+
+    final card = tester.getRect(find.byType(RecRail));
+    final footer = tester.getRect(find.byType(CScholarFooter));
+    expect(
+      card.bottom,
+      lessThanOrEqualTo(footer.top + 1),
+      reason: 'the card must stop at the results row after a fold',
+    );
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('the rail keeps floating after a theme flip', (tester) async {
     tester.view.devicePixelRatio = 1;

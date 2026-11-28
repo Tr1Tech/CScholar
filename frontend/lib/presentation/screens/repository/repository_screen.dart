@@ -2234,14 +2234,17 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
 /// results row's bottom, so the rail never floats over the footer.
 ///
 /// A card taller than the viewport used to opt out of pinning entirely, which
-/// on a laptop (where four two-line rows plus the AI note overflow the viewport)
-/// meant the rail never floated at all. Instead the rail is handed the slot it
+/// on a laptop (where the rows plus the AI note overflow the viewport) meant
+/// the rail never floated at all. Instead the rail is handed the slot it
 /// actually has and caps its card to it, scrolling its own rows — so the card
-/// always fits and always pins, at every window height.
+/// always fits and always pins, at every window height. Nothing here may opt
+/// the rail out of floating: the results row's bottom is the only stop.
 ///
 /// Geometry is measured post-frame in scroll-content coordinates, so the
 /// per-scroll update is just a subtraction against [ScrollPosition.pixels] —
-/// no per-frame render-object walks, and no rebuilt child.
+/// no per-frame render-object walks, and no rebuilt child. A measurement that
+/// lands before the rail has a size, or one the card outgrows, is retried
+/// instead of being kept stale.
 class _StickyRail extends StatefulWidget {
   const _StickyRail({required this.rowKey, required this.builder});
 
@@ -2356,8 +2359,8 @@ class _StickyRailState extends State<_StickyRail> {
 
     // The slot the card may occupy: the viewport minus the gap above it and
     // the breathing room below. Capping the card to it is what keeps a tall
-    // card (four two-line rows plus the AI note) pinnable on a laptop, where
-    // the viewport is shorter than the card's natural height.
+    // card (the rows plus the AI note) pinnable on a laptop, where the
+    // viewport is shorter than the card's natural height.
     final slot = viewport.size.height - _topGap * 2 > _minSlot
         ? viewport.size.height - _topGap * 2
         : _minSlot;
@@ -2369,8 +2372,10 @@ class _StickyRailState extends State<_StickyRail> {
     }
 
     final railHeight = anchor.size.height;
-    final fits = railHeight <= viewport.size.height - _topGap;
-    _maxTranslation = fits ? rowBottom - railTop - railHeight : 0;
+    // The card is capped to the slot above, so it always fits and always pins.
+    // Only the results row's bottom can stop the travel — nothing here may
+    // silently opt the rail out of floating.
+    _maxTranslation = rowBottom - railTop - railHeight;
     if (_maxTranslation < 0) _maxTranslation = 0;
     _followScroll();
   }
@@ -2378,23 +2383,43 @@ class _StickyRailState extends State<_StickyRail> {
   void _followScroll() {
     final stickOffset = _stickOffset;
     final position = _position;
-    if (stickOffset == null || position == null) return;
+    if (position == null) return;
+    // A measure that ran before the rail had a size (its first frame, or while
+    // the page still showed a skeleton) must not strand the card: the first
+    // real scroll retries it instead of leaving the rail frozen in flow.
+    if (stickOffset == null) {
+      _scheduleMeasure();
+      return;
+    }
     final next = (position.pixels - stickOffset).clamp(0.0, _maxTranslation);
     if (next != _translation.value) _translation.value = next;
   }
 
   @override
   Widget build(BuildContext context) {
-    // Content height can change without a scroll event (results land, filters
-    // clear); re-measure after this frame so the stop line is never stale.
+    // Content height can change without a scroll event (results land, a query
+    // changes, the sidebar folds and the rail gets wider/shorter); re-measure
+    // after this frame so the stop line is never stale.
     _scheduleMeasure();
-    return SizedBox(
-      key: _anchorKey,
-      child: ValueListenableBuilder<double>(
-        valueListenable: _translation,
-        child: widget.builder(_slot),
-        builder: (context, dy, child) =>
-            Transform.translate(offset: Offset(0, dy), child: child),
+    return NotificationListener<SizeChangedLayoutNotification>(
+      // The rail's OWN height changes are the ones build() cannot see: the
+      // card is built by the parent callback, so a taller/shorter card (data
+      // arriving, a fold that changes the rail's width) would otherwise keep a
+      // stale slot and stop line.
+      onNotification: (_) {
+        _scheduleMeasure();
+        return false;
+      },
+      child: SizeChangedLayoutNotifier(
+        child: SizedBox(
+          key: _anchorKey,
+          child: ValueListenableBuilder<double>(
+            valueListenable: _translation,
+            child: widget.builder(_slot),
+            builder: (context, dy, child) =>
+                Transform.translate(offset: Offset(0, dy), child: child),
+          ),
+        ),
       ),
     );
   }

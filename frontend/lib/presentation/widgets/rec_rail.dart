@@ -36,7 +36,11 @@ class RecRail extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rows = query.trim().isEmpty ? _placeholder() : _results(context, ref);
+    // A compact floating card: this is a companion to the results, not a
+    // second page column, so it keeps its own tighter rhythm (16px padding,
+    // 15px title, 12px rows) instead of the page-section scale.
     final card = CScholarCard(
+      padding: const EdgeInsets.all(16),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,7 +51,7 @@ class RecRail extends ConsumerWidget {
                 child: Text(
                   'AI Recommendations',
                   style: CScholarTextStyles.heading(
-                    16,
+                    15,
                     FontWeight.w700,
                     CScholarColors.textPrimary,
                   ),
@@ -55,7 +59,7 @@ class RecRail extends ConsumerWidget {
               ),
               NeumorphIconButton(
                 icon: Icons.info_outline,
-                size: 30,
+                size: 28,
                 tooltip: 'How the AI works',
                 onPressed: () => showAiExplainer(context),
               ),
@@ -65,12 +69,12 @@ class RecRail extends ConsumerWidget {
           Text(
             'Related to your current search',
             style: CScholarTextStyles.body(
-              12,
+              11.5,
               FontWeight.w400,
               CScholarColors.textMuted,
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 10),
           // Fixed chrome above and below, one scrolling middle: a pinned rail
           // stays fully reachable instead of being cut off at the fold.
           if (maxHeight == null)
@@ -84,7 +88,7 @@ class RecRail extends ConsumerWidget {
                 child: rows,
               ),
             ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 12),
           _aiNote(context),
         ],
       ),
@@ -98,7 +102,7 @@ class RecRail extends ConsumerWidget {
 
   Widget _placeholder() {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 20, horizontal: 12),
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
       decoration: BoxDecoration(
         // Recessed well: `backgroundSoft` is the canvas, which is darker than
         // the clay card, so it read as a hole rather than an empty state.
@@ -128,7 +132,9 @@ class RecRail extends ConsumerWidget {
       // was, it is simply cross-faded instead of swapped.
       skeleton: const ClayLoader(height: 8),
       data: (results) {
-        final top = results.take(4).toList();
+        // Top three: the rail is a compact companion to the results, not a
+        // second result list — the full ranking lives on the page itself.
+        final top = results.take(3).toList();
         if (top.isEmpty) {
           return Text(
             'No related studies for this query yet',
@@ -144,7 +150,7 @@ class RecRail extends ConsumerWidget {
           // the right — one gesture per row, never competing with the page.
           children: [
             for (var i = 0; i < top.length; i++) ...[
-              if (i > 0) const Divider(height: 16),
+              if (i > 0) const Divider(height: 8),
               Stagger(
                 index: i,
                 step: MotionPitch.tight.step,
@@ -177,18 +183,18 @@ class RecRail extends ConsumerWidget {
       radius: CScholarRadius.md,
       onTap: () => context.go('/thesis/${t.id}', extra: similarity),
       child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
+        padding: const EdgeInsets.symmetric(vertical: 2),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             ThesisCover(
               seed: t.id,
-              width: 52,
-              height: 64,
-              borderRadius: 8,
-              iconSize: 22,
+              width: 40,
+              height: 48,
+              borderRadius: 6,
+              iconSize: 18,
             ),
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -198,18 +204,18 @@ class RecRail extends ConsumerWidget {
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: CScholarTextStyles.body(
-                      12.5,
+                      12,
                       FontWeight.w600,
                       CScholarColors.textPrimary,
                     ),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Row(
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 6,
-                          vertical: 2,
+                          horizontal: 5,
+                          vertical: 1.5,
                         ),
                         decoration: BoxDecoration(
                           color: isThesis
@@ -220,7 +226,7 @@ class RecRail extends ConsumerWidget {
                         child: Text(
                           isThesis ? 'Thesis' : 'Capstone',
                           style: CScholarTextStyles.body(
-                            10,
+                            9.5,
                             FontWeight.w700,
                             isThesis
                                 ? CScholarColors.thesisChipFg
@@ -235,7 +241,7 @@ class RecRail extends ConsumerWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: CScholarTextStyles.body(
-                            11,
+                            10.5,
                             FontWeight.w400,
                             CScholarColors.textMuted,
                           ),
@@ -243,11 +249,11 @@ class RecRail extends ConsumerWidget {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 3),
                   Text(
                     '$pct% match',
                     style: CScholarTextStyles.body(
-                      11,
+                      10.5,
                       FontWeight.w700,
                       CScholarColors.primaryGreen,
                     ),
@@ -255,7 +261,7 @@ class RecRail extends ConsumerWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right, size: 18, color: CScholarColors.textHint),
+            Icon(Icons.chevron_right, size: 16, color: CScholarColors.textHint),
           ],
         ),
       ),
@@ -264,7 +270,7 @@ class RecRail extends ConsumerWidget {
 
   Widget _aiNote(BuildContext context) {
     final note = Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.all(10),
       decoration: BoxDecoration(
         color: CScholarColors.primaryGreenLight,
         borderRadius: BorderRadius.circular(CScholarRadius.md),
@@ -279,10 +285,10 @@ class RecRail extends ConsumerWidget {
         children: [
           Icon(
             Icons.auto_awesome,
-            size: 18,
+            size: 16,
             color: CScholarColors.primaryGreen,
           ),
-          const SizedBox(width: 8),
+          const SizedBox(width: 7),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -290,7 +296,7 @@ class RecRail extends ConsumerWidget {
                 Text(
                   'Ranked by meaning, not keywords',
                   style: CScholarTextStyles.body(
-                    12,
+                    11.5,
                     FontWeight.w700,
                     CScholarColors.textPrimary,
                   ),
@@ -299,7 +305,7 @@ class RecRail extends ConsumerWidget {
                 Text(
                   'Semantic search compares the meaning of your query against every study.',
                   style: CScholarTextStyles.body(
-                    11.5,
+                    11,
                     FontWeight.w400,
                     CScholarColors.textMuted,
                   ),
