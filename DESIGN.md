@@ -205,6 +205,12 @@ A new screen, tab, or mobile/desktop variant is assembled from the shared
 components — never from a private copy that "looks close". A one-off card, row,
 chip, pill, dialog, sheet or header is a defect even if it renders correctly.
 
+**This is stack-agnostic.** The rule applies to the current Flutter app and to
+any stack CScholar is migrated to or extended with (React, Vue, Angular,
+Svelte, plain HTML/CSS, native iOS/Android, server templates). Use that stack's
+existing design-system component. If it has none for the pattern yet, add one
+shared component to its library — never inline a one-off.
+
 - **Web / admin / faculty:** `CScholarCard`, `ClaySurface`, `NeumorphButton`,
   `NeumorphIconButton`, `NeumorphField`, `NeumorphSelect`, `NeumorphSegmented`,
   `ClayChip`, `ThesisCard`, `ResultCard`, `RecRail`, `EmptyState`, `PageHeader`,

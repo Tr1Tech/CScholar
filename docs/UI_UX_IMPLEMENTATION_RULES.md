@@ -78,6 +78,11 @@ Final deliverable:
   mobile set (`MobileThesisCard`, `MobileToast`, `MobileFilterSheet`,
   `CScholarMobileTheme`). Never shrink a desktop card into a phone list or paste
   a phone card into a desktop page.
+  *Any stack:* this rule is not Flutter-specific. In any framework or language
+  used now or later (React, Vue, Angular, Svelte, plain HTML/CSS, native
+  iOS/Android, server templates), use that stack's existing design-system
+  component. If it has none, add one shared component to its library — never
+  inline a one-off lookalike.
 - **DS-11 (MUST)** Keep status vocabulary centralized. A status has one canonical key, one display label, one colour role, and one icon across chips, tables, filters, timelines, and notifications.
 - **DS-12 (SHOULD)** Never invent values to fill a layout. Unknown fees, dates, counts, or instructions render as “To be confirmed”, “Not available”, or are omitted — never as fake data.
 

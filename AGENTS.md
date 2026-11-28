@@ -43,6 +43,16 @@ or mobile/desktop variant MUST be assembled from those components. A one-off
 card, row, chip, pill, dialog, sheet, or header that merely looks close is a
 defect — even when it renders correctly on its own.
 
+**This rule applies to every tech stack, not just Flutter.** If the project is
+built in, migrated to, or extended with React, Vue, Angular, Svelte, plain
+HTML/CSS, native iOS/Android, server-rendered templates, or anything else, the
+same rule holds: use that stack's existing design-system component (`Button`,
+`Card`, `Modal`, `Toast`, `EmptyState`, `DataTable`, layout shell, …). Do not
+hand-roll a lookalike because it is quicker in a new file. If that stack has no
+shared component for the pattern yet, add it to that stack's component library
+ONCE — never inline a one-off. The Flutter inventory below is the current
+implementation, not the scope of the rule.
+
 - **Find the component before writing one.** Start from the widget the same
   concept already uses on another screen.
   - Web / admin / faculty / clay: `CScholarCard`, `ClaySurface`,
@@ -54,6 +64,7 @@ defect — even when it renders correctly on its own.
     `MobileFilterSheet`, `MobileStudentScaffold`, `MobileStudentNav`,
     `EmptyState(mobile: true)`, all styles from `CScholarMobileTheme`.
   - Shells: `CScholarShell`, `StudentLayout`, `CollapsibleSidebar`.
+  - Other stacks: their equivalent shared component library, used the same way.
 - **Extend, never fork.** If a shared component needs an extra optional
   affordance, add it to the shared widget once with a default that leaves every
   existing call site unchanged. Do not copy-paste a private variant into one
@@ -62,9 +73,10 @@ defect — even when it renders correctly on its own.
   phone list, and do not paste a phone card into a desktop page. Web uses the
   clay set; phone student screens use the mobile set.
 - **Consistency beats novelty.** A new private `Container` with its own
-  `BoxDecoration` for a card is exactly the mistake this rule exists to stop.
+  `BoxDecoration` for a card — or its equivalent in another stack — is exactly
+  the mistake this rule exists to stop.
 - *Done when:* a reviewer can point to the shared widget each new surface uses,
-  and no new private card/row/pill/dialog class was added.
+  and no new private card/row/pill/dialog component was added.
 
 ## Project layout
 
