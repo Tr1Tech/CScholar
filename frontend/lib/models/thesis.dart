@@ -1,9 +1,10 @@
 // Data models matching the database schema exactly
- 
+
 /// Parses an ISO-8601 timestamp from the API, tolerating missing values so a
 /// partial row from the database never breaks a screen.
 DateTime _parseDate(dynamic value) =>
-    DateTime.tryParse((value as String?) ?? '') ?? DateTime.fromMillisecondsSinceEpoch(0);
+    DateTime.tryParse((value as String?) ?? '') ??
+    DateTime.fromMillisecondsSinceEpoch(0);
 
 /// CEIT Program model
 class Program {
@@ -150,6 +151,10 @@ class Adviser {
   final String? designation;
   final DateTime createdAt;
 
+  /// Studies that name this adviser. The list endpoint supplies it so the
+  /// admin screen can show the same "in use" gate the delete route enforces.
+  final int thesisCount;
+
   const Adviser({
     required this.id,
     required this.firstName,
@@ -158,6 +163,7 @@ class Adviser {
     this.email,
     this.designation,
     required this.createdAt,
+    this.thesisCount = 0,
   });
 
   String get fullName {
@@ -177,6 +183,7 @@ class Adviser {
     email: json['email'] as String?,
     designation: json['designation'] as String?,
     createdAt: _parseDate(json['created_at']),
+    thesisCount: (json['thesis_count'] as num?)?.toInt() ?? 0,
   );
 
   Map<String, dynamic> toJson() => {
@@ -187,6 +194,7 @@ class Adviser {
     'email': email,
     'designation': designation,
     'created_at': createdAt.toIso8601String(),
+    'thesis_count': thesisCount,
   };
 }
 
@@ -309,14 +317,15 @@ class ThesisEmbedding {
     required this.createdAt,
   });
 
-  factory ThesisEmbedding.fromJson(Map<String, dynamic> json) => ThesisEmbedding(
-    id: json['id'] as int,
-    thesisId: json['thesis_id'] as int,
-    chunkText: json['chunk_text'] as String,
-    embedding: (json['embedding'] as List).cast<double>(),
-    modelName: json['model_name'] as String,
-    createdAt: DateTime.parse(json['created_at'] as String),
-  );
+  factory ThesisEmbedding.fromJson(Map<String, dynamic> json) =>
+      ThesisEmbedding(
+        id: json['id'] as int,
+        thesisId: json['thesis_id'] as int,
+        chunkText: json['chunk_text'] as String,
+        embedding: (json['embedding'] as List).cast<double>(),
+        modelName: json['model_name'] as String,
+        createdAt: DateTime.parse(json['created_at'] as String),
+      );
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -381,15 +390,16 @@ class RecommendationLog {
     required this.recommendedAt,
   });
 
-  factory RecommendationLog.fromJson(Map<String, dynamic> json) => RecommendationLog(
-    id: json['id'] as int,
-    userId: json['user_id'] as int?,
-    thesisId: json['thesis_id'] as int,
-    sourceThesisId: json['source_thesis_id'] as int,
-    sourceType: json['source_type'] as String,
-    similarityScore: (json['similarity_score'] as num?)?.toDouble(),
-    recommendedAt: DateTime.parse(json['recommended_at'] as String),
-  );
+  factory RecommendationLog.fromJson(Map<String, dynamic> json) =>
+      RecommendationLog(
+        id: json['id'] as int,
+        userId: json['user_id'] as int?,
+        thesisId: json['thesis_id'] as int,
+        sourceThesisId: json['source_thesis_id'] as int,
+        sourceType: json['source_type'] as String,
+        similarityScore: (json['similarity_score'] as num?)?.toDouble(),
+        recommendedAt: DateTime.parse(json['recommended_at'] as String),
+      );
 
   Map<String, dynamic> toJson() => {
     'id': id,
@@ -435,7 +445,9 @@ class User {
       role: json['role'] as String,
       isActive: json['is_active'] as bool? ?? false,
       createdAt: created,
-      updatedAt: json['updated_at'] == null ? created : _parseDate(json['updated_at']),
+      updatedAt: json['updated_at'] == null
+          ? created
+          : _parseDate(json['updated_at']),
     );
   }
 
@@ -585,10 +597,18 @@ class Thesis {
     academicYear: json['academic_year'] != null
         ? AcademicYear.fromJson(json['academic_year'] as Map<String, dynamic>)
         : null,
-    authors: (json['authors'] as List?)?.map((e) => Author.fromJson(e as Map<String, dynamic>)).toList(),
-    advisers: (json['advisers'] as List?)?.map((e) => Adviser.fromJson(e as Map<String, dynamic>)).toList(),
-    categories: (json['categories'] as List?)?.map((e) => Category.fromJson(e as Map<String, dynamic>)).toList(),
-    keywords: (json['keywords'] as List?)?.map((e) => Keyword.fromJson(e as Map<String, dynamic>)).toList(),
+    authors: (json['authors'] as List?)
+        ?.map((e) => Author.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    advisers: (json['advisers'] as List?)
+        ?.map((e) => Adviser.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    categories: (json['categories'] as List?)
+        ?.map((e) => Category.fromJson(e as Map<String, dynamic>))
+        .toList(),
+    keywords: (json['keywords'] as List?)
+        ?.map((e) => Keyword.fromJson(e as Map<String, dynamic>))
+        .toList(),
     file: json['file'] != null
         ? ThesisFile.fromJson(json['file'] as Map<String, dynamic>)
         : null,

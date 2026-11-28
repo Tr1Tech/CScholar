@@ -116,4 +116,57 @@ void main() {
     expect(find.text('Computer Science'), findsNothing);
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('the advisers tab exposes the guarded delete action', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 1000);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          programsProvider.overrideWith((ref) async => <Program>[]),
+          academicYearsProvider.overrideWith((ref) async => <AcademicYear>[]),
+          categoriesProvider.overrideWith((ref) async => <Category>[]),
+          advisersProvider.overrideWith(
+            (ref) async => [
+              Adviser(
+                id: 1,
+                firstName: 'Test',
+                lastName: 'Adviser',
+                createdAt: DateTime(2024),
+              ),
+              Adviser(
+                id: 2,
+                firstName: 'In',
+                lastName: 'Use',
+                createdAt: DateTime(2024),
+                thesisCount: 3,
+              ),
+            ],
+          ),
+        ],
+        child: _host(const AdminProgramsScreen()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.tap(find.text('Advisers'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+
+    // Unused advisers are deletable; used ones stay visible but the action
+    // opens the "Cannot delete" review instead of removing the record.
+    expect(find.text('Test Adviser'), findsOneWidget);
+    expect(find.byTooltip('Delete adviser'), findsOneWidget);
+    expect(find.text('3 STUDIES'), findsOneWidget);
+    expect(
+      find.byTooltip('In use by 3 studies — click to review'),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+  });
 }

@@ -1057,8 +1057,11 @@ def list_advisers(include_email=True):
     try:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id, first_name, middle_name, last_name, email, created_at "
-                "FROM advisers ORDER BY last_name, first_name"
+                "SELECT a.id, a.first_name, a.middle_name, a.last_name, "
+                "       a.email, a.created_at, "
+                "       (SELECT COUNT(*) FROM thesis_advisers ta "
+                "        WHERE ta.adviser_id = a.id) AS thesis_count "
+                "FROM advisers a ORDER BY a.last_name, a.first_name"
             )
             rows = []
             for r in cur.fetchall():
@@ -1068,6 +1071,10 @@ def list_advisers(include_email=True):
                     "middle_name": r[2],
                     "last_name": r[3],
                     "created_at": r[5].isoformat() if r[5] else None,
+                    # Same figure the delete route checks, so the admin tab can
+                    # show whether the trash icon will succeed before pressing
+                    # it — exactly like programs, years, and categories.
+                    "thesis_count": r[6] or 0,
                 }
                 if include_email:
                     row["email"] = r[4]

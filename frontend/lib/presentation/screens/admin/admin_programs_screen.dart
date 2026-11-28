@@ -338,12 +338,38 @@ class _AdminProgramsScreenState extends ConsumerState<AdminProgramsScreen>
                               ),
                             ),
                           ),
+                          _usageBadge(
+                            count: a.thesisCount,
+                            inUseHint:
+                                '${a.thesisCount} ${a.thesisCount == 1 ? 'study names' : 'studies name'} '
+                                'this adviser. Correct the name instead, or '
+                                'reassign those studies first.',
+                          ),
                           NeumorphIconButton(
                             icon: Icons.edit_outlined,
                             tooltip: 'Edit adviser / link faculty account',
                             color: CScholarColors.violetInk,
                             onPressed: () =>
                                 _showAdviserDialog(context, ref, existing: a),
+                          ),
+                          const SizedBox(width: 8),
+                          _deleteButton(
+                            count: a.thesisCount,
+                            entityLabel: 'adviser',
+                            onPressed: () => _deleteMeta(
+                              context,
+                              ref,
+                              endpoint: '/api/advisers',
+                              id: a.id,
+                              name: a.fullName,
+                              entityLabel: 'adviser',
+                              // The payload already carries the server's own
+                              // count, so no extra usage request. The name is
+                              // still a usable query for "View studies".
+                              knownUsage: a.thesisCount,
+                              query: {'q': a.fullName},
+                              refresher: () => ref.invalidate(advisersProvider),
+                            ),
                           ),
                         ],
                       ),
@@ -761,7 +787,9 @@ class _AdminProgramsScreenState extends ConsumerState<AdminProgramsScreen>
           .join('&');
       final data = await ref
           .read(apiServiceProvider)
-          .get('/api/theses?$qs&show_all=true&page=1&per_page=1&log_activity=false');
+          .get(
+            '/api/theses?$qs&show_all=true&page=1&per_page=1&log_activity=false',
+          );
       if (data is Map && data['total'] is num) {
         return (data['total'] as num).toInt();
       }
@@ -784,7 +812,9 @@ class _AdminProgramsScreenState extends ConsumerState<AdminProgramsScreen>
           .join('&');
       final data = await ref
           .read(apiServiceProvider)
-          .get('/api/theses?$qs&show_all=true&page=1&per_page=100&log_activity=false');
+          .get(
+            '/api/theses?$qs&show_all=true&page=1&per_page=100&log_activity=false',
+          );
       if (data is Map && data['theses'] is List) {
         items = data['theses'] as List;
       }
@@ -828,9 +858,11 @@ class _AdminProgramsScreenState extends ConsumerState<AdminProgramsScreen>
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      subtitle: Text(status.isEmpty
-                          ? 'Study'
-                          : status[0].toUpperCase() + status.substring(1)),
+                      subtitle: Text(
+                        status.isEmpty
+                            ? 'Study'
+                            : status[0].toUpperCase() + status.substring(1),
+                      ),
                       trailing: const Icon(Icons.chevron_right, size: 18),
                       onTap: () {
                         Navigator.pop(ctx);
@@ -863,7 +895,8 @@ class _AdminProgramsScreenState extends ConsumerState<AdminProgramsScreen>
     final subject = used == null
         ? 'This $entityLabel is still used by studies.'
         : '$used ${used == 1 ? 'study uses' : 'studies use'} this $entityLabel.';
-    final body = message ??
+    final body =
+        message ??
         '$subject Reassign them first, or keep this $entityLabel. '
             'No studies were deleted.';
     final view = await showClayDialog<bool>(
@@ -898,8 +931,12 @@ class _AdminProgramsScreenState extends ConsumerState<AdminProgramsScreen>
     required String entityLabel,
     required Map<String, String> query,
     required void Function() refresher,
+
+    /// When the list payload already carries the usage count (advisers), skip
+    /// the extra `/api/theses` round-trip. The server still enforces the rule.
+    int? knownUsage,
   }) async {
-    final used = await _usageCount(ref, query);
+    final used = knownUsage ?? await _usageCount(ref, query);
     if (!context.mounted) return;
 
     if (used != null && used > 0) {
