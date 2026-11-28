@@ -134,6 +134,12 @@ void main() {
     expect(find.byType(AuthShell), findsNothing);
     expect(find.text('Welcome back.'), findsOneWidget);
     expect(find.text('CEIT THESIS REPOSITORY'), findsOneWidget);
+    // The phone login closes on the same campus line as the web card and every
+    // student page — one footer, not a phone-specific variant.
+    expect(
+      find.text('Caraga State University · CEIT Campus Portal'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('email and password wells keep the same height', (tester) async {

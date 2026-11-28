@@ -310,9 +310,9 @@ class MobileAuthFooter extends StatelessWidget {
             ],
           ),
         const SizedBox(height: 4),
-        // One affiliation line on every surface, including the phone auth
-        // footer; the shared compact lockup owns the copy and the mark.
-        const CScholarFooter(compact: true),
+        // The same affiliation line as the web auth card and every student
+        // page; the shared footer owns the copy and the mark.
+        const CScholarFooter(margin: EdgeInsets.zero),
       ],
     );
   }

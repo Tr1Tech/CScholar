@@ -97,11 +97,12 @@ class AuthShell extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  // Same lockup and same sentence as every content page,
-                  // compact so it does not compete with the floating card.
+                  // One footer everywhere: the same lockup and sentence as the
+                  // bottom of every student page, so the flow ends on the same
+                  // affiliation it started with.
                   const Align(
                     alignment: Alignment.center,
-                    child: CScholarFooter(compact: true),
+                    child: CScholarFooter(margin: EdgeInsets.zero),
                   ),
                 ],
               ),
