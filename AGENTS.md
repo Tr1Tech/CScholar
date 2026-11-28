@@ -36,6 +36,36 @@ use the `ceit_repo.` prefix.
 Full rule: see the “Schema is locked — do not add tables” section in
 [`db/README.md`](db/README.md).
 
+## ♻️ Reuse the existing interface — never invent a second design
+
+Every surface in CScholar already has a shared component. A new screen, tab,
+or mobile/desktop variant MUST be assembled from those components. A one-off
+card, row, chip, pill, dialog, sheet, or header that merely looks close is a
+defect — even when it renders correctly on its own.
+
+- **Find the component before writing one.** Start from the widget the same
+  concept already uses on another screen.
+  - Web / admin / faculty / clay: `CScholarCard`, `ClaySurface`,
+    `NeumorphButton`, `NeumorphIconButton`, `NeumorphField`, `NeumorphSelect`,
+    `NeumorphSegmented`, `ClayChip`, `ThesisCard`, `ResultCard`, `RecRail`,
+    `EmptyState`, `PageHeader`, `KpiCard`, `ClayNavList`, `GlassDialog` +
+    `showClayDialog`, `CScholarFooter`.
+  - Phone student screens: `MobileThesisCard`, `MobileToast`,
+    `MobileFilterSheet`, `MobileStudentScaffold`, `MobileStudentNav`,
+    `EmptyState(mobile: true)`, all styles from `CScholarMobileTheme`.
+  - Shells: `CScholarShell`, `StudentLayout`, `CollapsibleSidebar`.
+- **Extend, never fork.** If a shared component needs an extra optional
+  affordance, add it to the shared widget once with a default that leaves every
+  existing call site unchanged. Do not copy-paste a private variant into one
+  screen.
+- **Keep the platform sets separate.** Do not shrink a desktop card into a
+  phone list, and do not paste a phone card into a desktop page. Web uses the
+  clay set; phone student screens use the mobile set.
+- **Consistency beats novelty.** A new private `Container` with its own
+  `BoxDecoration` for a card is exactly the mistake this rule exists to stop.
+- *Done when:* a reviewer can point to the shared widget each new surface uses,
+  and no new private card/row/pill/dialog class was added.
+
 ## Project layout
 
 ```

@@ -69,6 +69,15 @@ Final deliverable:
 - **DS-9 (SHOULD)** Prefer restrained colour. Use an accent colour for state or emphasis, not decoration. Do not add extra accent colours per screen.
 - **DS-10 (MUST)** Reuse one component per pattern (button, field, chip, card, empty state, error state, dialog, pager).
   *Done when:* the same concept looks and behaves identically on every screen.
+  *Extend, never fork:* if the shared component needs an optional trait, add it
+  to the shared widget once with a default that leaves existing call sites
+  unchanged. A new private card/row/chip/pill/dialog class in one screen is a
+  review failure, even if it only fills one gap.
+  *Platform sets:* web/admin/faculty use the clay set (`CScholarCard`,
+  `Neumorph*`, `ClayNavList`, `GlassDialog`); phone student screens use the
+  mobile set (`MobileThesisCard`, `MobileToast`, `MobileFilterSheet`,
+  `CScholarMobileTheme`). Never shrink a desktop card into a phone list or paste
+  a phone card into a desktop page.
 - **DS-11 (MUST)** Keep status vocabulary centralized. A status has one canonical key, one display label, one colour role, and one icon across chips, tables, filters, timelines, and notifications.
 - **DS-12 (SHOULD)** Never invent values to fill a layout. Unknown fees, dates, counts, or instructions render as “To be confirmed”, “Not available”, or are omitted — never as fake data.
 

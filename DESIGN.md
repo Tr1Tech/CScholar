@@ -199,3 +199,23 @@ Floating chrome / dialogs use the deeper `overlay` recipe (`0 22px 54px`). High 
 
 One language everywhere: fade + rise on `Cubic(0.16, 1, 0.3, 1)` (300–500 ms), `scale(0.96)` press feedback, `-3px` hover lift, and gated ambient loops (orbit, wash, shimmer, pulse). No side/top slides.
 
+### Component reuse (locked)
+
+A new screen, tab, or mobile/desktop variant is assembled from the shared
+components — never from a private copy that "looks close". A one-off card, row,
+chip, pill, dialog, sheet or header is a defect even if it renders correctly.
+
+- **Web / admin / faculty:** `CScholarCard`, `ClaySurface`, `NeumorphButton`,
+  `NeumorphIconButton`, `NeumorphField`, `NeumorphSelect`, `NeumorphSegmented`,
+  `ClayChip`, `ThesisCard`, `ResultCard`, `RecRail`, `EmptyState`, `PageHeader`,
+  `KpiCard`, `ClayNavList`, `showClayDialog` + `GlassDialog`, `CScholarFooter`.
+- **Phone student screens:** `MobileThesisCard`, `MobileToast`,
+  `MobileFilterSheet`, `MobileStudentScaffold`, `MobileStudentNav`,
+  `EmptyState(mobile: true)`, every style from `CScholarMobileTheme`.
+- **Shells:** `CScholarShell`, `StudentLayout`, `CollapsibleSidebar`.
+- **Extend, never fork.** Add an optional trait to the shared widget once, with
+  a default that leaves existing call sites unchanged.
+- **Never mix sets.** Do not shrink a desktop card into a phone list, and do not
+  paste a phone card into a desktop page. The phone History list, for example,
+  reuses `MobileThesisCard` — it does not define a history card.
+
