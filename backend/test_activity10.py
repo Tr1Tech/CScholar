@@ -51,19 +51,19 @@ R("H2", "GET", "/api/health")
 R("H3", "GET", "/api/db-test")
 
 # Auth
-st, body = req("POST", "/api/auth/login", {"email": "admin@csu.edu.ph", "password": "admin123"})
+st, body = req("POST", "/api/auth/login", {"email": "admin@csucc.edu.ph", "password": "admin123"})
 admin_token = body.get("token") if isinstance(body, dict) else None
-R("A1", "POST", "/api/auth/login", data={"email": "admin@csu.edu.ph", "password": "admin123"})
+R("A1", "POST", "/api/auth/login", data={"email": "admin@csucc.edu.ph", "password": "admin123"})
 R("A2", "GET", "/api/auth/me", token=admin_token)
 R("A3", "GET", "/api/users", token=admin_token)
 
 uname = "testuser_" + TS
-R("A4", "POST", "/api/auth/register", data={"username": uname, "email": uname + "@csu.edu.ph", "password": "test1234"})
-st, body = req("POST", "/api/auth/login", {"email": uname + "@csu.edu.ph", "password": "test1234"})
+R("A4", "POST", "/api/auth/register", data={"username": uname, "email": uname + "@csucc.edu.ph", "password": "test1234"})
+st, body = req("POST", "/api/auth/login", {"email": uname + "@csucc.edu.ph", "password": "test1234"})
 test_token = body.get("token") if isinstance(body, dict) else None
 
 fname = "faculty_" + TS
-R("A5", "POST", "/api/users", data={"username": fname, "email": fname + "@csu.edu.ph", "password": "secret123", "role": "faculty"}, token=admin_token)
+R("A5", "POST", "/api/users", data={"username": fname, "email": fname + "@csucc.edu.ph", "password": "secret123", "role": "faculty"}, token=admin_token)
 st, users = req("GET", "/api/users", token=admin_token)
 faculty_user = None
 if isinstance(users, list):
@@ -75,7 +75,7 @@ if faculty_user_id:
     R("A6", "PUT", f"/api/users/{faculty_user_id}", data={"role": "faculty"}, token=admin_token)
     R("A7", "PUT", f"/api/users/{faculty_user_id}/active", data={"is_active": True}, token=admin_token)
 
-st, body = req("POST", "/api/auth/login", {"email": fname + "@csu.edu.ph", "password": "secret123"})
+st, body = req("POST", "/api/auth/login", {"email": fname + "@csucc.edu.ph", "password": "secret123"})
 faculty_token = body.get("token") if isinstance(body, dict) else None
 
 # Meta GETs
@@ -94,13 +94,13 @@ author_id = authors[0]["id"] if isinstance(authors, list) and authors else 1
 adviser_id = advisers[0]["id"] if isinstance(advisers, list) and advisers else 1
 
 # Meta CRUD
-st, b = R("M8", "POST", "/api/authors", data={"first_name": "Test", "last_name": "Author", "email": "testauthor_" + TS + "@csu.edu.ph"}, token=admin_token)
+st, b = R("M8", "POST", "/api/authors", data={"first_name": "Test", "last_name": "Author", "email": "testauthor_" + TS + "@csucc.edu.ph"}, token=admin_token)
 new_author_id = b.get("id") if isinstance(b, dict) else None
 if new_author_id:
     R("M9", "PUT", f"/api/authors/{new_author_id}", data={"last_name": "AuthorUpdated"}, token=admin_token)
     R("M10", "DELETE", f"/api/authors/{new_author_id}", token=admin_token)
 
-st, b = R("M11", "POST", "/api/advisers", data={"first_name": "Test", "last_name": "Adviser", "email": "testadviser_" + TS + "@csu.edu.ph"}, token=admin_token)
+st, b = R("M11", "POST", "/api/advisers", data={"first_name": "Test", "last_name": "Adviser", "email": "testadviser_" + TS + "@csucc.edu.ph"}, token=admin_token)
 new_adv = b.get("id") if isinstance(b, dict) else None
 if new_adv:
     R("M12", "PUT", f"/api/advisers/{new_adv}", data={"last_name": "AdviserUpdated"}, token=admin_token)

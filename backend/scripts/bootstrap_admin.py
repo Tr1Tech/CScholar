@@ -7,7 +7,7 @@ its first admin through the API, which locks everyone out permanently.
 Usage (from ``backend/``):
 
     venv\\Scripts\\python scripts\\bootstrap_admin.py
-    venv\\Scripts\\python scripts\\bootstrap_admin.py --email me@csu.edu.ph --username me
+    venv\\Scripts\\python scripts\\bootstrap_admin.py --email me@csucc.edu.ph --username me
     venv\\Scripts\\python scripts\\bootstrap_admin.py --password "..." --promote
 
 Without ``--password`` the password is read from ``BOOTSTRAP_ADMIN_PASSWORD``,
@@ -28,7 +28,7 @@ from dotenv import load_dotenv
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 load_dotenv(BACKEND_DIR / ".env")
 
-DEFAULT_EMAIL = "admin@csu.edu.ph"
+DEFAULT_EMAIL = "admin@csucc.edu.ph"
 DEFAULT_USERNAME = "admin"
 
 

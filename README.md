@@ -247,7 +247,7 @@ After that it opens a Chrome window with the CScholar login screen.
 ### Sign in with the sample account
 
 ```
-Email:    admin@csu.edu.ph
+Email:    admin@csucc.edu.ph
 Password: admin123
 ```
 

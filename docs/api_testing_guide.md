@@ -22,9 +22,9 @@ Then open <http://localhost:5000/docs>.
 
 | Role | Email | Password |
 |---|---|---|
-| Admin | `admin@csu.edu.ph` | `admin123` |
-| Faculty | `faculty2@csu.edu.ph` | `secret123` |
-| Student | `demo@csu.edu.ph` | `demo1234` |
+| Admin | `admin@csucc.edu.ph` | `admin123` |
+| Faculty | `faculty2@csucc.edu.ph` | `secret123` |
+| Student | `demo@csucc.edu.ph` | `demo1234` |
 
 ### Authorize in Swagger
 
@@ -84,12 +84,12 @@ Copy-paste bodies:
 
 ```json
 // POST /api/auth/register   (UI: Register — Full name, Email, Password)
-{"username": "instructor_test", "email": "instructor.test@csu.edu.ph", "password": "test1234"}
+{"username": "instructor_test", "email": "instructor.test@csucc.edu.ph", "password": "test1234"}
 ```
 
 ```json
 // POST /api/auth/login      (UI: Sign in — Email, Password)
-{"email": "admin@csu.edu.ph", "password": "admin123"}
+{"email": "admin@csucc.edu.ph", "password": "admin123"}
 ```
 
 ```json
@@ -99,7 +99,7 @@ Copy-paste bodies:
 
 ```json
 // POST /api/users           (UI: User Management → Add user)
-{"username": "faculty_demo", "email": "faculty.demo@csu.edu.ph", "password": "secret123", "role": "faculty"}
+{"username": "faculty_demo", "email": "faculty.demo@csucc.edu.ph", "password": "secret123", "role": "faculty"}
 ```
 
 ```json
@@ -275,12 +275,12 @@ Wrong role returns `403` ("Faculty access required" or "Admin access required").
 
 ```json
 // POST /api/authors  (UI: Add author — First, Middle, Last, Email)
-{"first_name": "Juan", "middle_name": "P.", "last_name": "Dela Cruz", "email": "juan.delacruz@student.csu.edu.ph"}
+{"first_name": "Juan", "middle_name": "P.", "last_name": "Dela Cruz", "email": "juan.delacruz@student.csucc.edu.ph"}
 ```
 
 ```json
 // POST /api/advisers
-{"first_name": "Ana", "middle_name": "B.", "last_name": "Reyes", "email": "ana.reyes@ceit.csu.edu.ph"}
+{"first_name": "Ana", "middle_name": "B.", "last_name": "Reyes", "email": "ana.reyes@ceit.csucc.edu.ph"}
 ```
 
 ```json

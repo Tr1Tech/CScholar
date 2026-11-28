@@ -1,5 +1,5 @@
 -- =============================================================
--- CScholar — Phase 2: Mock seed data (SAMPLE ONLY, not real CSU)
+-- CScholar — Phase 2: Mock seed data (SAMPLE ONLY, not real CSUCC)
 -- =============================================================
 -- Run AFTER schema.sql:
 --   psql -U postgres -d cscholar -f seed.sql
@@ -21,8 +21,8 @@ INSERT INTO programs (name, code, description) VALUES
 
 -- ---- Sample users (passwords hashed with bcrypt) ----
 INSERT INTO users (username, email, password_hash, role, is_active) VALUES
-    ('admin1', 'admin@csu.edu.ph', '$2b$12$Rmhymh.tQ/fbl5K8wfDdfOuHithKtwHLBg1wkDbIGBFVYku6JZ2h.', 'admin', TRUE),
-    ('testuser2', 'student@csu.edu.ph', '$2b$12$/.IWBgqCLcdczXjFk0c7cefQKp8NMHWjeXb1A16lIRNneuQIzvoaO', 'student', TRUE);
+    ('admin1', 'admin@csucc.edu.ph', '$2b$12$Rmhymh.tQ/fbl5K8wfDdfOuHithKtwHLBg1wkDbIGBFVYku6JZ2h.', 'admin', TRUE),
+    ('testuser2', 'student@csucc.edu.ph', '$2b$12$/.IWBgqCLcdczXjFk0c7cefQKp8NMHWjeXb1A16lIRNneuQIzvoaO', 'student', TRUE);
 
 -- ---- Categories ----
 INSERT INTO categories (name, description) VALUES
@@ -38,14 +38,14 @@ INSERT INTO keywords (term) VALUES
 
 -- ---- Authors ----
 INSERT INTO authors (first_name, last_name, email) VALUES
-    ('Maria', 'Santos', 'maria.santos@student.csu.edu.ph'),
-    ('John', 'Cruz', 'john.cruz@student.csu.edu.ph'),
-    ('Anna', 'Lopez', 'anna.lopez@student.csu.edu.ph');
+    ('Maria', 'Santos', 'maria.santos@student.csucc.edu.ph'),
+    ('John', 'Cruz', 'john.cruz@student.csucc.edu.ph'),
+    ('Anna', 'Lopez', 'anna.lopez@student.csucc.edu.ph');
 
 -- ---- Advisers ----
 INSERT INTO advisers (first_name, last_name, email) VALUES
-    ('Manuel', 'Reyes', 'm.reyes@ceit.csu.edu.ph'),
-    ('Elena', 'Garcia', 'e.garcia@ceit.csu.edu.ph');
+    ('Manuel', 'Reyes', 'm.reyes@ceit.csucc.edu.ph'),
+    ('Elena', 'Garcia', 'e.garcia@ceit.csucc.edu.ph');
 
 -- ---- Theses (FICTIONAL) ----
 INSERT INTO theses (title, abstract, research_type, program_id, academic_year_id, status, creator_id) VALUES

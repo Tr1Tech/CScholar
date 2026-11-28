@@ -31,7 +31,7 @@ finishes, a Chrome window opens with the CScholar login screen.
 ### Sign in
 
 ```
-Email:    admin@csu.edu.ph
+Email:    admin@csucc.edu.ph
 Password: admin123
 ```
 

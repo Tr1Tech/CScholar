@@ -20,7 +20,7 @@ class _Base(BaseModel):
 
 class RegisterRequest(_Base):
     model_config = ConfigDict(extra="ignore", json_schema_extra={
-        "example": {"username": "demostudent", "email": "demo@csu.edu.ph", "password": "demo1234"}
+        "example": {"username": "demostudent", "email": "demo@csucc.edu.ph", "password": "demo1234"}
     })
     username: str | None = Field(default=None, description="Display name for the account")
     email: str | None = Field(default=None, description="Institutional email address")
@@ -29,7 +29,7 @@ class RegisterRequest(_Base):
 
 class LoginRequest(_Base):
     model_config = ConfigDict(extra="ignore", json_schema_extra={
-        "example": {"email": "admin@csu.edu.ph", "password": "admin123"}
+        "example": {"email": "admin@csucc.edu.ph", "password": "admin123"}
     })
     email: str | None = Field(default=None, description="Registered institutional email")
     password: str | None = Field(default=None, description="Account password")
@@ -37,7 +37,7 @@ class LoginRequest(_Base):
 
 class CreateUserRequest(_Base):
     model_config = ConfigDict(extra="ignore", json_schema_extra={
-        "example": {"username": "faculty2", "email": "faculty2@csu.edu.ph", "password": "secret123", "role": "faculty"}
+        "example": {"username": "faculty2", "email": "faculty2@csucc.edu.ph", "password": "secret123", "role": "faculty"}
     })
     username: str | None = Field(default=None, description="Display name for the account")
     email: str | None = Field(default=None, description="Institutional email address")
@@ -47,7 +47,7 @@ class CreateUserRequest(_Base):
 
 class UpdateUserRequest(_Base):
     model_config = ConfigDict(extra="ignore", json_schema_extra={
-        "example": {"username": "faculty2", "email": "faculty2@csu.edu.ph", "role": "faculty"}
+        "example": {"username": "faculty2", "email": "faculty2@csucc.edu.ph", "role": "faculty"}
     })
     username: str | None = None
     email: str | None = None
@@ -174,7 +174,7 @@ class PurgeThesisRequest(_Base):
 
 class AuthorCreateRequest(_Base):
     model_config = ConfigDict(extra="ignore", json_schema_extra={
-        "example": {"first_name": "Maria", "last_name": "Santos", "email": "maria.santos@csu.edu.ph", "middle_name": "S."}
+        "example": {"first_name": "Maria", "last_name": "Santos", "email": "maria.santos@csucc.edu.ph", "middle_name": "S."}
     })
     first_name: str | None = None
     last_name: str | None = None
@@ -188,7 +188,7 @@ class AuthorUpdateRequest(AuthorCreateRequest):
 
 class AdviserCreateRequest(_Base):
     model_config = ConfigDict(extra="ignore", json_schema_extra={
-        "example": {"first_name": "Jose", "last_name": "Rizal", "email": "jose.rizal@csu.edu.ph", "middle_name": "P."}
+        "example": {"first_name": "Jose", "last_name": "Rizal", "email": "jose.rizal@csucc.edu.ph", "middle_name": "P."}
     })
     first_name: str | None = None
     last_name: str | None = None

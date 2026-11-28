@@ -2,7 +2,7 @@
 
 Date: 2026-11-04
 Thesis: `15` (OCR-based Hybrid Image Text Summarizer, has `pdf_url` + full relations)
-User: `demo@csu.edu.ph` (student)
+User: `demo@csucc.edu.ph` (student)
 
 ## Why no code change was needed
 
@@ -58,7 +58,7 @@ def get_thesis_pdf(
 
 ## Live verification
 
-Student token obtained from `POST /api/auth/login` (`demo@csu.edu.ph` / `demo1234`),
+Student token obtained from `POST /api/auth/login` (`demo@csucc.edu.ph` / `demo1234`),
 length 233. The token itself is intentionally not committed here.
 
 | Request | Status |
