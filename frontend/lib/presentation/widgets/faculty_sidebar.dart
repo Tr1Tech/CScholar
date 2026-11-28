@@ -1,74 +1,33 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/core/providers/providers.dart';
 import 'package:frontend/presentation/widgets/common/clay_nav_list.dart';
-import 'package:frontend/presentation/widgets/common/cscholar_logo.dart';
-import 'package:frontend/presentation/widgets/material/clay_surface.dart';
+import 'package:frontend/presentation/widgets/common/collapsible_sidebar.dart';
 
-/// Shared faculty sidebar — same look as the faculty dashboard sidebar.
+/// Shared faculty sidebar — same look, same fold behaviour as the admin rail.
 class FacultySidebar extends ConsumerWidget {
   final String currentPath;
   const FacultySidebar({super.key, required this.currentPath});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Floating card: the rounding needs breathing room inside parent Rows.
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: SizedBox(
-        width: 248,
-        child: ClaySurface(
-          radius: CScholarRadius.xxl,
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              const Padding(
-                padding: EdgeInsets.fromLTRB(20, 22, 20, 6),
-                child: CScholarLogo(
-                  iconSize: 34,
-                  subtitle: 'Search • Discover • Build',
-                ),
-              ),
-              const SizedBox(height: 12),
-              _nav(context),
-              const Spacer(),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                // MaterialType.transparency supplies the ink surface the
-                // ListTile paints on. The panel around it is a DecoratedBox,
-                // which would otherwise swallow both the background and the
-                // splashes (and assert in debug).
-                child: Material(
-                  type: MaterialType.transparency,
-                  child: ListTile(
-                    leading: Icon(
-                      Icons.logout,
-                      size: 20,
-                      color: CScholarColors.textSecondary,
-                    ),
-                    title: Text(
-                      'Log Out',
-                      style: CScholarTextStyles.body(
-                        13,
-                        FontWeight.w500,
-                        CScholarColors.textSecondary,
-                      ),
-                    ),
-                    dense: true,
-                    onTap: () {
-                      ref.read(authProvider.notifier).logout();
-                      context.go('/login');
-                    },
-                  ),
-                ),
-              ),
-              const SizedBox(height: 8),
-            ],
+    return CollapsibleSidebar(
+      rail: 'faculty',
+      selectedIndex: _routes.indexWhere((route) => route.path == currentPath),
+      onLogout: () {
+        ref.read(authProvider.notifier).logout();
+        context.go('/login');
+      },
+      links: [
+        for (final route in _routes)
+          ClayNavLink(
+            label: route.label,
+            icon: route.icon,
+            selectedIcon: route.selectedIcon,
+            onTap: () => context.go(route.path),
           ),
-        ),
-      ),
+      ],
     );
   }
 
@@ -118,23 +77,4 @@ class FacultySidebar extends ConsumerWidget {
       path: '/faculty/settings',
     ),
   ];
-
-  Widget _nav(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 12),
-      child: ClayNavList(
-        rail: 'faculty',
-        selectedIndex: _routes.indexWhere((route) => route.path == currentPath),
-        links: [
-          for (final route in _routes)
-            ClayNavLink(
-              label: route.label,
-              icon: route.icon,
-              selectedIcon: route.selectedIcon,
-              onTap: () => context.go(route.path),
-            ),
-        ],
-      ),
-    );
-  }
 }

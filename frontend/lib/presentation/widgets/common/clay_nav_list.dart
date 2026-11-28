@@ -45,6 +45,7 @@ class ClayNavList extends StatefulWidget {
     required this.links,
     required this.selectedIndex,
     required this.rail,
+    this.collapsed = false,
   });
 
   final List<ClayNavLink> links;
@@ -56,6 +57,12 @@ class ClayNavList extends StatefulWidget {
 
   /// Identifies this rail, so the roles do not share a remembered row.
   final String rail;
+
+  /// Icon-only mode for a folded sidebar: the glyph is centred in the row and
+  /// the label cross-fades away. Collapsed rows carry the label as a tooltip
+  /// instead, since an unlabelled glyph is not a destination a pointer user
+  /// can identify. Row height is unchanged, so the pill never shifts.
+  final bool collapsed;
 
   /// The row each rail last landed on, kept outside the widget tree.
   ///
@@ -209,56 +216,85 @@ class _ClayNavListState extends State<ClayNavList> {
         ? CScholarColors.primaryGreen
         : CScholarColors.textSecondary;
 
-    final body = SizedBox(
-      height: height,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 14),
-        child: Row(
-          children: [
-            // Static glyph: on navigation only the pill moves. The outline <->
-            // filled morph used to fade and pop here, which read as a second,
-            // competing motion next to the travelling pill. Both glyphs share
-            // the fixed 20px box, so the instant swap cannot nudge the label.
-            Icon(
-              isSelected ? link.selectedIcon : link.icon,
-              size: 20,
-              color: foreground,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                link.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: CScholarTextStyles.body(
-                  13,
-                  isSelected ? FontWeight.w700 : FontWeight.w500,
-                  foreground,
-                ),
-              ),
-            ),
-          ],
-        ),
+    // Static glyph: on navigation only the pill moves. The outline <-> filled
+    // morph used to fade and pop here, which read as a second, competing
+    // motion next to the travelling pill. Both glyphs share the fixed 20px
+    // box, so the instant swap cannot nudge the label.
+    final glyph = Icon(
+      isSelected ? link.selectedIcon : link.icon,
+      size: 20,
+      color: foreground,
+    );
+
+    final label = Text(
+      link.label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: CScholarTextStyles.body(
+        13,
+        isSelected ? FontWeight.w700 : FontWeight.w500,
+        foreground,
       ),
     );
+
+    final body = SizedBox(
+      height: height,
+      child: AnimatedSwitcher(
+        duration: motionDuration(context, CScholarDurations.fast),
+        switchInCurve: CScholarCurves.standard,
+        switchOutCurve: CScholarCurves.exit,
+        layoutBuilder: (current, previous) => Stack(
+          alignment: Alignment.center,
+          children: [...previous, ?current],
+        ),
+        child: widget.collapsed
+            // A folded rail centres the glyph in the row; the label leaves the
+            // tree, so there is nothing to ellipsize into 84px of card.
+            ? Center(key: const ValueKey('collapsed'), child: glyph)
+            : Padding(
+                key: const ValueKey('expanded'),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
+                child: Row(
+                  children: [
+                    glyph,
+                    const SizedBox(width: 12),
+                    Expanded(child: label),
+                  ],
+                ),
+              ),
+      ),
+    );
+
+    Widget pressable = PressableSurface(
+      semanticLabel: link.label,
+      selected: isSelected,
+      radius: ClayNavList.radius,
+      // The sink is small here: a nav row that scaled much would read as a
+      // button.
+      sink: 1.5,
+      scale: 0.99,
+      onTap: () {
+        _nodes[index].requestFocus();
+        link.onTap();
+      },
+      child: body,
+    );
+
+    // An icon-only row must still name its destination on hover (and on a
+    // touch long-press). The row already carries the label as its semantics,
+    // so the tooltip must not announce it a second time.
+    if (widget.collapsed) {
+      pressable = Tooltip(
+        message: link.label,
+        excludeFromSemantics: true,
+        child: pressable,
+      );
+    }
 
     return Focus(
       focusNode: _nodes[index],
       onKeyEvent: (_, event) => _onKey(index, event),
-      child: PressableSurface(
-        semanticLabel: link.label,
-        selected: isSelected,
-        radius: ClayNavList.radius,
-        // The sink is small here: a nav row that scaled much would read as a
-        // button.
-        sink: 1.5,
-        scale: 0.99,
-        onTap: () {
-          _nodes[index].requestFocus();
-          link.onTap();
-        },
-        child: body,
-      ),
+      child: pressable,
     );
   }
 }

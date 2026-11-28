@@ -1017,13 +1017,10 @@ void main() {
       //     with swipe; Segmented is for non-swipe single-choice, so
       //     replacing it would delete behaviour for style points;
       //   * faculty_students dialog rows — ListTile as the accessible row
-      //     inside an AlertDialog, with no card surface involved;
-      //   * faculty_sidebar nav rows — ListTile for row layout + tap/focus
-      //     semantics inside already-custom active styling.
+      //     inside an AlertDialog, with no card surface involved.
       const allowed = {
         'lib/presentation/screens/admin/admin_programs_screen.dart',
         'lib/presentation/screens/faculty/faculty_students_screen.dart',
-        'lib/presentation/widgets/faculty_sidebar.dart',
       };
       final pattern = RegExp(r'(^|[^_A-Za-z])(Card|ListTile)\s*\(|TabBar\s*\(');
       final offences = <String>[];

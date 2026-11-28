@@ -5,10 +5,9 @@ import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/core/providers/providers.dart';
 import 'package:frontend/models/thesis.dart';
 import 'package:frontend/presentation/widgets/common/clay_nav_list.dart';
-import 'package:frontend/presentation/widgets/common/cscholar_logo.dart';
+import 'package:frontend/presentation/widgets/common/collapsible_sidebar.dart';
 import 'package:frontend/presentation/widgets/common/motion.dart';
 import 'package:frontend/presentation/widgets/common/topbar.dart';
-import 'package:frontend/presentation/widgets/material/clay_surface.dart';
 import 'package:frontend/presentation/widgets/mobile/mobile_student_scaffold.dart';
 
 /// V2 light student shell (new design): airy wash background, light
@@ -65,10 +64,7 @@ class StudentLayout extends ConsumerWidget {
       body: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: _sidebar(context, ref, user),
-          ),
+          _sidebar(context, ref),
           Expanded(
             // Wrapped like the shared shell, so the topbar seats once content
             // scrolls past the ScrollVeil's trigger.
@@ -87,72 +83,23 @@ class StudentLayout extends ConsumerWidget {
     );
   }
 
-  Widget _sidebar(BuildContext context, WidgetRef ref, User? user) {
-    return SizedBox(
-      width: 248,
-      child: ClaySurface(
-        radius: CScholarRadius.xxl,
-        padding: EdgeInsets.zero,
-        child: Column(
-          children: [
-            // Logo
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 22, 20, 6),
-              child: CScholarLogo(
-                iconSize: 34,
-                subtitle: 'Search • Discover • Build',
-              ),
-            ),
-            const SizedBox(height: 12),
-            // Navigation Links
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                children: [_nav(context)],
-              ),
-            ),
-            // Logout
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () {
-                  ref.read(authProvider.notifier).logout();
-                  context.go('/login');
-                },
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 10,
-                  ),
-                  child: Row(
-                    children: [
-                      Icon(
-                        Icons.logout,
-                        size: 20,
-                        color: CScholarColors.textSecondary,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          'Log out',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: CScholarTextStyles.body(
-                            13,
-                            FontWeight.w500,
-                            CScholarColors.textSecondary,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
+  Widget _sidebar(BuildContext context, WidgetRef ref) {
+    return CollapsibleSidebar(
+      rail: 'student',
+      selectedIndex: currentIndex,
+      onLogout: () {
+        ref.read(authProvider.notifier).logout();
+        context.go('/login');
+      },
+      links: [
+        for (final route in _routes)
+          ClayNavLink(
+            label: route.label,
+            icon: route.icon,
+            selectedIcon: route.selectedIcon,
+            onTap: () => context.go(route.path),
+          ),
+      ],
     );
   }
 
@@ -190,22 +137,6 @@ class StudentLayout extends ConsumerWidget {
       path: '/profile',
     ),
   ];
-
-  Widget _nav(BuildContext context) {
-    return ClayNavList(
-      rail: 'student',
-      selectedIndex: currentIndex,
-      links: [
-        for (final route in _routes)
-          ClayNavLink(
-            label: route.label,
-            icon: route.icon,
-            selectedIcon: route.selectedIcon,
-            onTap: () => context.go(route.path),
-          ),
-      ],
-    );
-  }
 
   Widget _topBar(BuildContext context, WidgetRef ref, User? user) {
     return Topbar(
