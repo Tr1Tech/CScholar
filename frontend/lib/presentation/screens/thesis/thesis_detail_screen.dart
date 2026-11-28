@@ -1657,7 +1657,8 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
   }
 
   /// APA-style citation for the repository (Phase 2 addition).
-  /// "Last, F., & Last2, F. (Year). Title. Program, CSU CEIT Repository."
+  /// "Last, F., & Last2, F. (Year). Title. Program, Caraga State University
+  /// Cabadbaran Campus Repository."
   String _citation(Thesis thesis) {
     final authors = thesis.authors ?? [];
     String names;
@@ -1681,7 +1682,8 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
     }
     final year = thesis.academicYear?.endYear ?? thesis.createdAt.year;
     final program = thesis.program?.name ?? 'CEIT';
-    return '$names ($year). ${thesis.title}. $program, Caraga State University Repository.';
+    return '$names ($year). ${thesis.title}. $program, '
+        'Caraga State University Cabadbaran Campus Repository.';
   }
 
   /// Stored abstracts often contain hard line-breaks (PDF extraction /

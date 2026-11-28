@@ -63,7 +63,7 @@ addresses. Until an adviser is linked, that faculty member's **My Theses**,
 
 1. Open **Programs & Tags → Advisers**.
 2. Find the adviser and click the edit (pencil) button.
-3. Enter the adviser's **CSU email — the same email they use to sign in**.
+3. Enter the adviser's **CSUCC email — the same email they use to sign in**.
 4. Save. The row changes from **NO ACCOUNT** to **LINKED**, and their faculty
    pages fill in on the next load.
 

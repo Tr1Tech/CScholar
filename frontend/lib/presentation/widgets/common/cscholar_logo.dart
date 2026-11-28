@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/presentation/widgets/common/csu_mark.dart';
 
-/// CScholar Brand Logo: unified CSU mark + wordmark.
+/// CScholar Brand Logo: unified CSUCC mark + wordmark.
 /// The emblem is always the green rounded square with white mortarboard.
 class CScholarLogo extends StatelessWidget {
   final double iconSize;

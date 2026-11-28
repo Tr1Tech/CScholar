@@ -56,7 +56,7 @@ Also confirm before presenting:
 
 ### 0:00 — Opening (30 s)
 
-> "CScholar is the CEIT thesis and capstone repository for CSU Cabadbaran. It
+> "CScholar is the CEIT thesis and capstone repository for CSUCC. It
 > replaces the shared-drive folder with a searchable, role-aware system. Two
 > things make it more than a database: semantic search over the manuscript
 > text, and publishing controls that keep drafts out of the public view."

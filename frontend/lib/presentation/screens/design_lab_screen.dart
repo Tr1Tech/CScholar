@@ -948,9 +948,9 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     NeumorphField(
-                      label: 'CSU email',
-                      hintText: 'you@csu.edu.ph',
-                      errorText: 'Enter a valid CSU email',
+                      label: 'CSUCC email',
+                      hintText: 'you@csucc.edu.ph',
+                      errorText: 'Enter a valid CSUCC email',
                     ),
                     const SizedBox(height: 8),
                     Text(
@@ -1582,7 +1582,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
                         style: SwapStyle.swap,
                         child: Text(
                           swapError
-                              ? 'Enter a valid CSU email'
+                              ? 'Enter a valid CSUCC email'
                               : 'Type to preview',
                           key: ValueKey(swapError),
                           style: CScholarTextStyles.body(

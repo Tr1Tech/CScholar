@@ -7,6 +7,10 @@ import 'package:frontend/core/constants/cscholar_constants.dart';
 /// student page render this exact widget, so the affiliation can never say two
 /// different things at the two ends of the same flow.
 ///
+/// The campus is CSUCC — Caraga State University Cabadbaran Campus — not the
+/// main CSU campus. The acronym is used here because the full campus name does
+/// not fit on one line next to the mark at phone widths.
+///
 /// The lockup is deliberately the compact one that sits under the login card —
 /// a 14px brand-green mortarboard and the campus line. An earlier full variant
 /// repeated the university name above a second, longer sentence and drew a top
@@ -19,8 +23,7 @@ class CScholarFooter extends StatelessWidget {
 
   const CScholarFooter({super.key, this.margin});
 
-  static const String _affiliation =
-      'Caraga State University · CEIT Campus Portal';
+  static const String _affiliation = 'CSUCC · CEIT Campus Portal';
 
   @override
   Widget build(BuildContext context) {

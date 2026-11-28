@@ -202,7 +202,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             ),
             const SizedBox(height: 6),
             Text(
-              'Register using your CSU institutional credentials',
+              'Register using your CSUCC institutional credentials',
               textAlign: TextAlign.center,
               style: CScholarTextStyles.body(
                 13.5,
@@ -675,7 +675,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ),
         const SizedBox(height: 7),
         Text(
-          "Use your CSU email — it's what you'll sign in with.",
+          "Use your CSUCC email — it's what you'll sign in with.",
           style: t.bodyMuted,
         ),
         if ((_error ?? '').isNotEmpty) ...[

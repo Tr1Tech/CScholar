@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/presentation/widgets/common/cscholar_footer.dart';
 
-const _copy = 'Caraga State University · CEIT Campus Portal';
+const _copy = 'CSUCC · CEIT Campus Portal';
 
 Widget _host(Widget child, {double width = 900}) => MaterialApp(
   home: Scaffold(

@@ -241,7 +241,7 @@ class _AdminProgramsScreenState extends ConsumerState<AdminProgramsScreen>
               compact: true,
               title: 'No advisers yet',
               message:
-                  'Add an adviser, then set their CSU email to link their '
+                  'Add an adviser, then set their CSUCC email to link their '
                   'faculty account and their theses.',
             ),
           );
@@ -255,7 +255,7 @@ class _AdminProgramsScreenState extends ConsumerState<AdminProgramsScreen>
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Text(
-                "Set an adviser's CSU email to match their CScholar login. "
+                "Set an adviser's CSUCC email to match their CScholar login. "
                 'Their My Theses, My Students, and Analytics pages then fill '
                 'in automatically. Advisers imported from a spreadsheet start '
                 'without an email.',
@@ -1354,7 +1354,7 @@ class _AdminProgramsScreenState extends ConsumerState<AdminProgramsScreen>
                 const SizedBox(height: 12),
                 NeumorphField(
                   controller: emailCtrl,
-                  label: 'CSU email (faculty login)',
+                  label: 'CSUCC email (faculty login)',
                   keyboardType: TextInputType.emailAddress,
                 ),
               ],

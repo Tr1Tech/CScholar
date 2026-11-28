@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/constants/cscholar_constants.dart';
 
-/// The single CSU brand mark (matches the identity block):
+/// The single CSUCC brand mark (matches the identity block):
 /// solid green rounded square with a white mortarboard.
 /// All brand/identity instances use this — never ad-hoc icon boxes.
 class CSUMark extends StatelessWidget {
