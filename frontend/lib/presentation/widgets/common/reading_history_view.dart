@@ -23,6 +23,10 @@ import 'package:frontend/presentation/widgets/thesis_cover.dart';
 /// showing a dead row. Grouping is by recency — Today / This week / Earlier —
 /// because a flat list of 200 ids is not history, it is a dump.
 ///
+/// The study-type filter lives in the Library header ([researchType]) so the
+/// one filter bar can serve both halves of the page; this view only applies
+/// it, and offers the way back when the type matches nothing.
+///
 /// Desktop and phone are deliberately two layouts, not one shrunk layout:
 ///
 ///   * **desktop** is a clay card list with a labelled "Clear history" button;
@@ -31,22 +35,64 @@ import 'package:frontend/presentation/widgets/thesis_cover.dart';
 ///     swipe is the one thing a phone can do that the web cannot, and it keeps
 ///     a 44px delete target off every row.
 class ReadingHistoryView extends ConsumerWidget {
-  const ReadingHistoryView({super.key, required this.mobile});
+  const ReadingHistoryView({
+    super.key,
+    required this.mobile,
+    this.researchType,
+    this.onClearTypeFilter,
+  });
 
   final bool mobile;
+
+  /// The study type the Library header has selected (`null` or `'All'` for
+  /// every type). The header owns the control so both halves of the Library
+  /// share one filter bar; this view only applies it to the rows it shows.
+  final String? researchType;
+
+  /// Clears that filter from the filtered-empty panel. Null when the caller
+  /// has no type control to reset (the phone opens its own filter sheet).
+  final VoidCallback? onClearTypeFilter;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final history = ref.watch(historyThesesProvider);
     final entries = ref.watch(readingHistoryProvider);
     final savedIds = ref.watch(savedThesisIdsProvider);
+    final type = researchType;
+    final filtering = type != null && type != 'All';
 
     return asyncSlot<List<HistoryItem>>(
       history,
       skeleton: SkeletonList(count: 3, cardHeight: mobile ? 78 : 92),
-      data: (items) => mobile
-          ? _mobileContent(context, ref, items, entries.length, savedIds)
-          : _desktopContent(context, ref, items, entries.length),
+      data: (all) {
+        final items = filtering
+            ? all
+                  .where(
+                    (item) =>
+                        item.thesis.researchType.toLowerCase() ==
+                        type.toLowerCase(),
+                  )
+                  .toList()
+            : all;
+        return mobile
+            ? _mobileContent(
+                context,
+                ref,
+                items,
+                entries.length,
+                savedIds,
+                filtered: filtering,
+                hasHistory: all.isNotEmpty,
+              )
+            : _desktopContent(
+                context,
+                ref,
+                items,
+                entries.length,
+                filtered: filtering,
+                hasHistory: all.isNotEmpty,
+              );
+      },
       error: (err, _) => EmptyState(
         mobile: mobile,
         icon: Icons.error_outline,
@@ -58,6 +104,23 @@ class ReadingHistoryView extends ConsumerWidget {
         actionLabel: 'Retry',
         onAction: () => ref.invalidate(historyThesesProvider),
       ),
+    );
+  }
+
+  /// The list is filtered to a type the reader has opened nothing of: offer
+  /// the way back instead of implying the device has no history at all.
+  Widget _emptyForFilter({required bool mobile, required String? type}) {
+    return EmptyState(
+      mobile: mobile,
+      icon: Icons.filter_list_off,
+      title: switch (type) {
+        'Thesis' => 'No theses in your history',
+        'Capstone' => 'No capstones in your history',
+        _ => 'No studies in your history',
+      },
+      message: 'Nothing you opened on this device matches that study type.',
+      actionLabel: 'Show all types',
+      onAction: onClearTypeFilter,
     );
   }
 
@@ -102,9 +165,14 @@ class ReadingHistoryView extends ConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     List<HistoryItem> items,
-    int storedCount,
-  ) {
+    int storedCount, {
+    required bool filtered,
+    required bool hasHistory,
+  }) {
     if (items.isEmpty) {
+      if (filtered && hasHistory) {
+        return _emptyForFilter(mobile: false, type: researchType);
+      }
       return EmptyState(
         mobile: false,
         icon: Icons.history,
@@ -118,6 +186,16 @@ class ReadingHistoryView extends ConsumerWidget {
     }
 
     final buckets = _group(items);
+    // A filtered list must not claim the whole device tally: say how much of
+    // it is on screen.
+    final String tally;
+    if (filtered && items.length != storedCount) {
+      tally = '${items.length} of $storedCount studies opened on this device';
+    } else {
+      tally = storedCount == 1
+          ? '1 study opened on this device'
+          : '$storedCount studies opened on this device';
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -126,9 +204,7 @@ class ReadingHistoryView extends ConsumerWidget {
           children: [
             Expanded(
               child: Text(
-                storedCount == 1
-                    ? '1 study opened on this device'
-                    : '$storedCount studies opened on this device',
+                tally,
                 style: CScholarTextStyles.body(
                   12,
                   FontWeight.w500,
@@ -209,9 +285,14 @@ class ReadingHistoryView extends ConsumerWidget {
     WidgetRef ref,
     List<HistoryItem> items,
     int storedCount,
-    Set<int> savedIds,
-  ) {
+    Set<int> savedIds, {
+    required bool filtered,
+    required bool hasHistory,
+  }) {
     if (items.isEmpty) {
+      if (filtered && hasHistory) {
+        return _emptyForFilter(mobile: true, type: researchType);
+      }
       return EmptyState(
         mobile: true,
         icon: Icons.history,
@@ -237,7 +318,9 @@ class ReadingHistoryView extends ConsumerWidget {
                 TextSpan(
                   children: [
                     TextSpan(
-                      text: '$storedCount ',
+                      text: filtered && items.length != storedCount
+                          ? '${items.length} of $storedCount '
+                          : '$storedCount ',
                       style: t.dmSans(14, FontWeight.w800, t.ink),
                     ),
                     TextSpan(

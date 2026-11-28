@@ -75,28 +75,34 @@ class _SavedThesesScreenState extends ConsumerState<SavedThesesScreen> {
 
                 const SizedBox(height: 24),
 
-                // Source first, type filter second: History has no research
-                // type to filter, so the second control only exists on Saved.
-                NeumorphSegmented(
-                  key: const ValueKey('library-source'),
-                  labels: _libraryTabs,
-                  selectedIndex: _libraryTabs.indexOf(_libraryTab),
-                  onChanged: (i) =>
-                      setState(() => _libraryTab = _libraryTabs[i]),
+                // One filter bar, the User Management / Thesis Management
+                // pattern: the source keeps the sliding-pill track, the study
+                // type folds into a compact recessed select on its right. Two
+                // stacked tracks read as one control repeated, not as two
+                // different questions.
+                Row(
+                  children: [
+                    Expanded(
+                      child: NeumorphSegmented(
+                        key: const ValueKey('library-source'),
+                        labels: _libraryTabs,
+                        selectedIndex: _libraryTabs.indexOf(_libraryTab),
+                        onChanged: (i) =>
+                            setState(() => _libraryTab = _libraryTabs[i]),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    SizedBox(
+                      width: 214,
+                      key: const ValueKey('library-type'),
+                      child: _typeSelect(),
+                    ),
+                  ],
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 24),
 
                 if (_libraryTab == 'Saved') ...[
-                  NeumorphSegmented(
-                    key: const ValueKey('library-type'),
-                    labels: _tabs,
-                    selectedIndex: _tabs.indexOf(_selectedTab),
-                    onChanged: (i) => setState(() => _selectedTab = _tabs[i]),
-                  ),
-
-                  const SizedBox(height: 24),
-
                   // Studies Cards List
                   asyncSlot(
                     savedTheses,
@@ -325,7 +331,12 @@ class _SavedThesesScreenState extends ConsumerState<SavedThesesScreen> {
                     ),
                   ),
                 ] else ...[
-                  ReadingHistoryView(mobile: false),
+                  ReadingHistoryView(
+                    mobile: false,
+                    researchType: _selectedTab,
+                    onClearTypeFilter: () =>
+                        setState(() => _selectedTab = 'All'),
+                  ),
                 ],
                 const CScholarFooter(),
               ],
@@ -335,6 +346,38 @@ class _SavedThesesScreenState extends ConsumerState<SavedThesesScreen> {
       ),
     );
   }
+
+  /// Study-type filter, folded into the same compact recessed well the User
+  /// Management and Thesis Management rows use for their secondary filter, so
+  /// the Library header stays one bar instead of two stacked tracks.
+  NeumorphSelectField<String> _typeSelect() => NeumorphSelectField<String>(
+    value: _selectedTab,
+    items: _typeItems,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+    onChanged: (type) {
+      if (type == null) return;
+      setState(() => _selectedTab = type);
+    },
+  );
+
+  /// A closed face shows only the chosen value, where "All" would say nothing
+  /// about what it filters: "All types".
+  List<DropdownMenuItem<String>> get _typeItems => [
+    for (final type in _tabs)
+      DropdownMenuItem<String>(
+        value: type,
+        child: Text(
+          type == 'All' ? 'All types' : type,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: CScholarTextStyles.body(
+            13,
+            FontWeight.w600,
+            CScholarColors.textPrimary,
+          ),
+        ),
+      ),
+  ];
 
   /// Selectable pill for the mobile filter sheet — same geometry as the
   /// repository sheet, so both filters read as one system.

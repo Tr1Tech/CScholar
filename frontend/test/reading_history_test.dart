@@ -224,6 +224,70 @@ void main() {
     expect(find.text('TODAY'), findsOneWidget);
   });
 
+  testWidgets('Library keeps one filter bar instead of two stacked tracks', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_host(const []));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final source = tester.getRect(find.byKey(const ValueKey('library-source')));
+    final type = tester.getRect(find.byKey(const ValueKey('library-type')));
+
+    // Peers in one bar, exactly like User/ Thesis Management: the source
+    // track takes the row, the study type is the compact control on its right.
+    expect(type.center.dy, moreOrLessEquals(source.center.dy, epsilon: 1));
+    expect(type.left, greaterThan(source.right));
+    expect(type.width, moreOrLessEquals(214, epsilon: 0.5));
+    // Same bar means the same height, not a control floating in a taller row.
+    expect(type.height, moreOrLessEquals(source.height, epsilon: 1));
+
+    // A closed face only shows the choice, so "All" has to name the filter.
+    expect(find.text('All types'), findsOneWidget);
+    expect(find.text('Thesis'), findsNothing);
+  });
+
+  testWidgets('the study-type filter narrows History as well', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      _host([
+        HistoryItem(
+          thesis: _thesis(54, 'Vehicle detection using YOLO v5'),
+          openedAt: DateTime.now(),
+        ),
+      ]),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vehicle detection using YOLO v5'), findsOneWidget);
+
+    await tester.tap(find.byType(DropdownButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Capstone').last);
+    await tester.pumpAndSettle();
+
+    // The one header filter applies to the history rows too, and the empty
+    // panel offers the way back instead of claiming there is no history.
+    expect(find.text('Vehicle detection using YOLO v5'), findsNothing);
+    expect(find.text('No capstones in your history'), findsOneWidget);
+
+    await tester.tap(find.text('Show all types'));
+    await tester.pumpAndSettle();
+    expect(find.text('Vehicle detection using YOLO v5'), findsOneWidget);
+  });
+
   testWidgets('mobile history is a phone timeline, not the web card list', (
     tester,
   ) async {
