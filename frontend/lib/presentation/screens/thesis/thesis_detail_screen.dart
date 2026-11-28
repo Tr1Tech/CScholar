@@ -1122,7 +1122,10 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
   /// Every thesis now opens on the same brand green; the per-record identity
   /// stays in the glyph watermark, which cannot be mistaken for a category.
   Widget _heroBanner(Thesis thesis) {
-    final cover = CScholarColors.primaryGreen;
+    // The solid-FILL green, never the accent ink. In dark mode the accent is a
+    // text-safe mint, which read as a washed-out slab under the white badge.
+    // primaryFill is the deep green that carries white copy in BOTH modes.
+    final cover = CScholarColors.primaryFill;
     final icon = ThesisCard.iconFor(thesis.id);
     // The cover is a card, not a full-bleed slab: the same radius as the
     // content card below it, so the cover, breadcrumb and body read as one

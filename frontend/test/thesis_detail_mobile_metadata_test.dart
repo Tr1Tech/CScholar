@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:frontend/core/constants/cscholar_constants.dart';
+import 'package:frontend/core/material/cscholar_palette.dart';
 import 'package:frontend/core/providers/providers.dart';
 import 'package:frontend/models/thesis.dart';
 import 'package:frontend/presentation/screens/thesis/thesis_detail_screen.dart';
@@ -157,6 +158,43 @@ void main() {
       isNull,
       reason: 'the detail cover is one colour, not per-record cover art',
     );
-    expect(decoration.color, CScholarColors.primaryGreen);
+    expect(decoration.color, CScholarColors.primaryFill);
+  });
+
+  testWidgets('the cover stays a solid fill in dark mode, never the mint ink', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    CScholarPalette.activate(true);
+    addTearDown(() => CScholarPalette.activate(false));
+
+    await tester.pumpWidget(_host());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final hero = find.byWidgetPredicate(
+      (widget) => widget is Hero && widget.tag == thesisBannerTag(1),
+    );
+    final cover = tester.widget<Container>(
+      find.descendant(of: hero, matching: find.byType(Container)).first,
+    );
+    final decoration = cover.decoration! as BoxDecoration;
+    expect(decoration.gradient, isNull);
+    expect(
+      decoration.color,
+      CScholarColors.primaryFill,
+      reason:
+          'the cover carries white copy, so it must use the solid-fill role',
+    );
+    expect(
+      decoration.color,
+      isNot(CScholarColors.primaryGreen),
+      reason:
+          'dark primaryGreen is a text-safe mint; using it as a fill is the '
+          'washed-out slab this test locks out',
+    );
   });
 }
