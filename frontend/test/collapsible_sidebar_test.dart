@@ -69,6 +69,9 @@ void main() {
 
     expect(_railWidth(tester), CollapsibleSidebar.expandedWidth);
     expect(find.text('Dashboard'), findsOneWidget);
+    // One-line brand: no caption under the wordmark, so the header stays thin.
+    expect(find.text('SEARCH • DISCOVER • BUILD'), findsNothing);
+    expect(find.byIcon(Icons.keyboard_double_arrow_left), findsOneWidget);
     // A labelled row needs no tooltip; it would only repeat the text.
     expect(find.byTooltip('Dashboard'), findsNothing);
     expect(find.byTooltip('Collapse sidebar'), findsOneWidget);
@@ -90,6 +93,7 @@ void main() {
     expect(find.byTooltip('Analytics'), findsOneWidget);
     expect(find.byTooltip('Expand sidebar'), findsOneWidget);
     expect(find.byTooltip('Log Out'), findsOneWidget);
+    expect(find.byIcon(Icons.keyboard_double_arrow_right), findsOneWidget);
 
     await tester.tap(find.byTooltip('Expand sidebar'));
     await tester.pumpAndSettle();

@@ -10,12 +10,17 @@ class CScholarLogo extends StatelessWidget {
   final bool isDark;
   final String? subtitle;
 
+  /// Render the small caption under the wordmark. Sidebars turn it off so the
+  /// brand block stays one line high while the fold control shares the row.
+  final bool showSubtitle;
+
   const CScholarLogo({
     super.key,
     this.iconSize = 36,
     this.showText = true,
     this.isDark = false,
     this.subtitle,
+    this.showSubtitle = true,
   });
 
   @override
@@ -41,18 +46,19 @@ class CScholarLogo extends StatelessWidget {
                   height: 1.1,
                 ),
               ),
-              Text(
-                (subtitle ?? 'CEIT REPOSITORY').toUpperCase(),
-                style: CScholarTextStyles.body(
-                  iconSize * 0.26,
-                  FontWeight.w700,
-                  isDark
-                      ? CScholarColors.gold.withValues(alpha: 0.9)
-                      : CScholarColors.textMuted,
-                  letterSpacing: 1.1,
-                  height: 1.2,
+              if (showSubtitle)
+                Text(
+                  (subtitle ?? 'CEIT REPOSITORY').toUpperCase(),
+                  style: CScholarTextStyles.body(
+                    iconSize * 0.26,
+                    FontWeight.w700,
+                    isDark
+                        ? CScholarColors.gold.withValues(alpha: 0.9)
+                        : CScholarColors.textMuted,
+                    letterSpacing: 1.1,
+                    height: 1.2,
+                  ),
                 ),
-              ),
             ],
           ),
         ],

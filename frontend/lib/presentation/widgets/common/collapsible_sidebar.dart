@@ -33,7 +33,6 @@ class CollapsibleSidebar extends ConsumerWidget {
     required this.selectedIndex,
     required this.links,
     required this.onLogout,
-    this.subtitle = 'Search • Discover • Build',
   });
 
   /// Open width, in px.
@@ -50,7 +49,6 @@ class CollapsibleSidebar extends ConsumerWidget {
 
   final List<ClayNavLink> links;
   final VoidCallback onLogout;
-  final String subtitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -69,18 +67,18 @@ class CollapsibleSidebar extends ConsumerWidget {
           padding: EdgeInsets.zero,
           child: Column(
             children: [
-              // Brand block: the full lock-up with the fold control beside it
-              // while open; the mark alone with the control beneath it when
-              // folded, so the rail still has a way back without hiding the
-              // toggle behind hover.
+              // Brand block: one line, with the fold control beside the
+              // wordmark while open; the mark alone with the control beneath
+              // it when folded, so the rail still has a way back without
+              // hiding the toggle behind hover.
               AnimatedPadding(
                 duration: duration,
                 curve: CScholarCurves.standard,
                 padding: EdgeInsets.fromLTRB(
                   collapsed ? 8 : 20,
-                  22,
+                  18,
                   collapsed ? 8 : 12,
-                  6,
+                  4,
                 ),
                 child: collapsed
                     ? Column(
@@ -99,10 +97,10 @@ class CollapsibleSidebar extends ConsumerWidget {
                       )
                     : Row(
                         children: [
-                          Expanded(
+                          const Expanded(
                             child: CScholarLogo(
                               iconSize: 34,
-                              subtitle: subtitle,
+                              showSubtitle: false,
                             ),
                           ),
                           _FoldButton(
@@ -115,7 +113,7 @@ class CollapsibleSidebar extends ConsumerWidget {
                         ],
                       ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Expanded(
                 child: ListView(
                   padding: EdgeInsets.symmetric(horizontal: collapsed ? 8 : 12),
@@ -235,7 +233,11 @@ class _FoldButtonState extends State<_FoldButton> {
                 ),
                 child: Center(
                   child: Icon(
-                    Icons.view_sidebar_outlined,
+                    // The agreed fold glyph: a double chevron pointing the
+                    // way the rail will travel.
+                    widget.expanded
+                        ? Icons.keyboard_double_arrow_left
+                        : Icons.keyboard_double_arrow_right,
                     size: 22,
                     color: color,
                   ),
