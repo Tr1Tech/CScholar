@@ -217,6 +217,15 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             LayoutBuilder(
               builder: (context, constraints) {
                 final paired = constraints.maxWidth > 420;
+                // Student ID leads: the institutional number is what identifies
+                // a student, so it is the first field on the form.
+                final idField = NeumorphField(
+                  controller: _studentIdController,
+                  label: 'Student ID',
+                  hintText: 'e.g. 2021-00001',
+                  prefixIcon: Icons.badge_outlined,
+                  textInputAction: TextInputAction.next,
+                );
                 final nameField = NeumorphField(
                   controller: _nameController,
                   label: 'Full Name',
@@ -228,27 +237,20 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   validator: (v) =>
                       (v == null || v.isEmpty) ? 'Enter your full name' : null,
                 );
-                final idField = NeumorphField(
-                  controller: _studentIdController,
-                  label: 'Student ID',
-                  hintText: 'e.g. 2021-00001',
-                  prefixIcon: Icons.badge_outlined,
-                  textInputAction: TextInputAction.next,
-                );
                 if (paired) {
                   // Top-align: if only one field shows a validation message the
                   // other must not float downward.
                   return Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(child: nameField),
-                      const SizedBox(width: 14),
                       Expanded(child: idField),
+                      const SizedBox(width: 14),
+                      Expanded(child: nameField),
                     ],
                   );
                 }
                 return Column(
-                  children: [nameField, const SizedBox(height: 16), idField],
+                  children: [idField, const SizedBox(height: 16), nameField],
                 );
               },
             ),
@@ -581,7 +583,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ),
         const SizedBox(height: 7),
         Text(
-          'Your name and student number, as they appear in CEIT records.',
+          'Your student number and name, as they appear in CEIT records.',
           style: t.bodyMuted,
         ),
         const SizedBox(height: 18),
@@ -591,6 +593,16 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                // Student number first: it is the primary identifier, so it
+                // leads the form on both shells.
+                MobileAuthField(
+                  controller: _studentIdController,
+                  label: 'Student ID',
+                  hint: 'e.g. 2021-00001',
+                  icon: Icons.badge_outlined,
+                  textInputAction: TextInputAction.next,
+                ),
+                const SizedBox(height: 16),
                 MobileAuthField(
                   controller: _nameController,
                   label: 'Full name',
@@ -602,14 +614,6 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
                   validator: (v) => (v == null || v.trim().isEmpty)
                       ? 'Enter your full name'
                       : null,
-                ),
-                const SizedBox(height: 16),
-                MobileAuthField(
-                  controller: _studentIdController,
-                  label: 'Student ID',
-                  hint: 'e.g. 2021-00001',
-                  icon: Icons.badge_outlined,
-                  textInputAction: TextInputAction.next,
                 ),
                 const SizedBox(height: 16),
                 programs.when(

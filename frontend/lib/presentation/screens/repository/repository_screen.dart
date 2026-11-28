@@ -1288,12 +1288,12 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
               flex: 5,
               child: _StickyRail(
                 rowKey: _resultsRowKey,
-                child: Stagger(
+                builder: (maxHeight) => Stagger(
                   index: 0,
                   step: MotionPitch.page.step,
                   max: MotionPitch.page.max,
                   rise: MotionPitch.page.rise,
-                  child: RecRail(query: _query),
+                  child: RecRail(query: _query, maxHeight: maxHeight),
                 ),
               ),
             ),
@@ -2231,17 +2231,25 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
 /// scroll view with the results (no nested scrollables — see [_resultsColumn]).
 /// So the rail keeps its layout slot and is translated down by exactly the
 /// distance that slot has travelled past the pin. The translation stops at the
-/// results row's bottom, so the rail never floats over the footer, and it is
-/// disabled when the card is taller than the viewport (pinning it would hide
-/// the rest of the card instead of making it easier to read).
+/// results row's bottom, so the rail never floats over the footer.
+///
+/// A card taller than the viewport used to opt out of pinning entirely, which
+/// on a laptop (where four two-line rows plus the AI note overflow the viewport)
+/// meant the rail never floated at all. Instead the rail is handed the slot it
+/// actually has and caps its card to it, scrolling its own rows — so the card
+/// always fits and always pins, at every window height.
 ///
 /// Geometry is measured post-frame in scroll-content coordinates, so the
 /// per-scroll update is just a subtraction against [ScrollPosition.pixels] —
 /// no per-frame render-object walks, and no rebuilt child.
 class _StickyRail extends StatefulWidget {
-  const _StickyRail({required this.child, required this.rowKey});
+  const _StickyRail({required this.rowKey, required this.builder});
 
-  final Widget child;
+  /// Builds the rail for the slot it has. [maxHeight] is the tallest the rail
+  /// may be and still pin (viewport height minus its top and bottom gaps); the
+  /// builder caps its card to it instead of letting a tall card opt out of
+  /// floating entirely.
+  final Widget Function(double? maxHeight) builder;
 
   /// The results row that owns the rail; its bottom is the stop line.
   final GlobalKey rowKey;
@@ -2253,9 +2261,19 @@ class _StickyRail extends StatefulWidget {
 class _StickyRailState extends State<_StickyRail> {
   /// Breathing room between the scroll viewport's top and the pinned card.
   static const double _topGap = 16;
+
+  /// Smallest slot the card is capped to. Under this its own header and AI
+  /// note would be squeezed out, so the slot floors here and the card is
+  /// allowed to overflow a genuinely tiny window rather than collapse.
+  static const double _minSlot = 220;
+
   final GlobalKey _anchorKey = GlobalKey();
   final ValueNotifier<double> _translation = ValueNotifier<double>(0);
   ScrollableState? _scrollable;
+
+  /// Height the rail may occupy and still pin. Null until the first measure
+  /// resolves the scroll viewport.
+  double? _slot;
 
   /// The scroll position this rail is listening to.
   ///
@@ -2335,8 +2353,24 @@ class _StickyRailState extends State<_StickyRail> {
         pixels;
 
     _stickOffset = railTop - _topGap;
-    final fits = anchor.size.height <= viewport.size.height - _topGap;
-    _maxTranslation = fits ? rowBottom - railTop - anchor.size.height : 0;
+
+    // The slot the card may occupy: the viewport minus the gap above it and
+    // the breathing room below. Capping the card to it is what keeps a tall
+    // card (four two-line rows plus the AI note) pinnable on a laptop, where
+    // the viewport is shorter than the card's natural height.
+    final slot = viewport.size.height - _topGap * 2 > _minSlot
+        ? viewport.size.height - _topGap * 2
+        : _minSlot;
+    if (_slot == null || (slot - _slot!).abs() > 0.5) {
+      // Own rebuild, not the parent's: the builder hands the new slot to the
+      // rail, which caps its card on the next frame. The re-measure scheduled
+      // by that build finds the slot unchanged and stops.
+      setState(() => _slot = slot);
+    }
+
+    final railHeight = anchor.size.height;
+    final fits = railHeight <= viewport.size.height - _topGap;
+    _maxTranslation = fits ? rowBottom - railTop - railHeight : 0;
     if (_maxTranslation < 0) _maxTranslation = 0;
     _followScroll();
   }
@@ -2358,7 +2392,7 @@ class _StickyRailState extends State<_StickyRail> {
       key: _anchorKey,
       child: ValueListenableBuilder<double>(
         valueListenable: _translation,
-        child: widget.child,
+        child: widget.builder(_slot),
         builder: (context, dy, child) =>
             Transform.translate(offset: Offset(0, dy), child: child),
       ),

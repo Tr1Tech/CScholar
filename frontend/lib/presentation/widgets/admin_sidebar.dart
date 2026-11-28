@@ -137,8 +137,10 @@ class AdminSidebar extends ConsumerWidget {
     ),
     (
       label: 'Analytics',
-      icon: Icons.insights_outlined,
-      selectedIcon: Icons.insights,
+      // Same glyph as the faculty rail: "Analytics" must not point at two
+      // different symbols depending on who is signed in.
+      icon: Icons.analytics_outlined,
+      selectedIcon: Icons.analytics,
       path: '/admin/analytics',
     ),
     (

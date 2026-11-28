@@ -862,8 +862,9 @@ class _StudentDashboardScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Same header rule as the recommendation card above: the title takes
+          // the slack, the action stays intrinsic on the trailing edge.
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Text(
@@ -878,13 +879,11 @@ class _StudentDashboardScreenState
                 ),
               ),
               const SizedBox(width: 12),
-              Flexible(
-                child: NeumorphButton(
-                  onPressed: () => context.go('/repository'),
-                  label: 'View All',
-                  gel: false,
-                  icon: Icons.arrow_forward,
-                ),
+              NeumorphButton(
+                onPressed: () => context.go('/repository'),
+                label: 'View All',
+                gel: false,
+                icon: Icons.arrow_forward,
               ),
             ],
           ),
@@ -1043,8 +1042,12 @@ class _StudentDashboardScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Title takes the slack, the controls stay intrinsic and packed on
+          // the trailing edge. Neither trailing control may be Flexible: a
+          // loose flex child leaves its unused share behind, and `spaceBetween`
+          // then spreads that slack BETWEEN the buttons — which is what opened
+          // a dead gap between the info button and "View All".
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
                 child: Text(
@@ -1066,13 +1069,11 @@ class _StudentDashboardScreenState
                 onPressed: () => showAiExplainer(context),
               ),
               const SizedBox(width: 8),
-              Flexible(
-                child: NeumorphButton(
-                  onPressed: () => context.go('/repository'),
-                  label: 'View All',
-                  gel: false,
-                  icon: Icons.arrow_forward,
-                ),
+              NeumorphButton(
+                onPressed: () => context.go('/repository'),
+                label: 'View All',
+                gel: false,
+                icon: Icons.arrow_forward,
               ),
             ],
           ),

@@ -93,9 +93,10 @@ Future<void> _pumpMobile(
 }
 
 Future<void> _fillStepOne(WidgetTester tester) async {
+  // Student ID leads the form, then full name.
   final fields = find.byType(TextField);
-  await tester.enterText(fields.at(0), 'Maria Santos');
-  await tester.enterText(fields.at(1), '2021-00001');
+  await tester.enterText(fields.at(0), '2021-00001');
+  await tester.enterText(fields.at(1), 'Maria Santos');
   await tester.tap(find.text('Select your degree program'));
   await tester.pumpAndSettle();
   await tester.tap(find.text('BS Computer Science'));
@@ -253,7 +254,9 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Tell us who you are.'), findsOneWidget);
-    final name = tester.widget<TextField>(find.byType(TextField).at(0));
+    final studentId = tester.widget<TextField>(find.byType(TextField).at(0));
+    expect(studentId.controller?.text, '2021-00001');
+    final name = tester.widget<TextField>(find.byType(TextField).at(1));
     expect(name.controller?.text, 'Maria Santos');
     // The program survives too — the picker never re-asks.
     expect(find.text('BS Computer Science'), findsOneWidget);

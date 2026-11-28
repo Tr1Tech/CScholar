@@ -39,12 +39,38 @@ Thesis _thesis(int id) => Thesis(
   updatedAt: DateTime(2024),
 );
 
-Widget _host() {
+/// A recommendation title that wraps to two lines in the rail, which is what
+/// makes the card taller than a laptop viewport.
+Thesis _longThesis(int id) => Thesis(
+  id: 100 + id,
+  title:
+      'A Semantic Search Model for the CEIT Thesis Repository with a Descriptive '
+      'Title That Wraps to Two Lines $id',
+  abstract: 'Abstract.',
+  researchType: id.isEven ? 'Thesis' : 'Capstone',
+  status: 'published',
+  programId: 1,
+  academicYearId: 1,
+  createdAt: DateTime(2024),
+  updatedAt: DateTime(2024),
+);
+
+Widget _host({bool tallRail = false}) {
   final router = GoRouter(
     initialLocation: '/screen',
     routes: [
-      GoRoute(path: '/screen', builder: (_, _) => const RepositoryScreen()),
-      GoRoute(path: '/:rest(.*)', builder: (_, _) => const RepositoryScreen()),
+      GoRoute(
+        path: '/screen',
+        builder: (_, _) => RepositoryScreen(
+          initialQuery: tallRail ? 'machine learning' : null,
+        ),
+      ),
+      GoRoute(
+        path: '/:rest(.*)',
+        builder: (_, _) => RepositoryScreen(
+          initialQuery: tallRail ? 'machine learning' : null,
+        ),
+      ),
     ],
   );
   return ProviderScope(
@@ -60,6 +86,16 @@ Widget _host() {
           pageSize: 30,
         ),
       ),
+      if (tallRail)
+        semanticSearchProvider.overrideWith(
+          (ref, query) async => [
+            for (var i = 1; i <= 4; i++)
+              SemanticResult(
+                thesis: _longThesis(i),
+                similarity: 0.9 - i * 0.05,
+              ),
+          ],
+        ),
     ],
     child: MaterialApp.router(
       routerConfig: router,
@@ -189,6 +225,47 @@ void main() {
     expect(pinnedTop, lessThan(restingTop));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets(
+    'the rail still floats when its card is taller than the viewport',
+    (tester) async {
+      // A laptop window: the four two-line recommendation rows plus the AI note
+      // are taller than the viewport, which used to opt the rail out of floating
+      // entirely — the card simply scrolled away with the results.
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(1366, 700);
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(_host(tallRail: true));
+      await tester.pump(const Duration(milliseconds: 800));
+
+      final screen = find.byType(SingleChildScrollView).first;
+      final viewport = tester.getRect(screen);
+      final railFinder = find.byType(RecRail);
+      expect(railFinder, findsOneWidget);
+
+      // The cap keeps the card inside its slot instead of letting it hang below
+      // the fold, so every row stays reachable while it is pinned.
+      expect(
+        tester.getRect(railFinder).height,
+        lessThanOrEqualTo(viewport.height - 32),
+        reason: 'a pinned card must fit the slot it pins into',
+      );
+
+      await tester.dragFrom(
+        viewport.centerLeft + const Offset(200, 0),
+        const Offset(0, -1000),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(
+        tester.getRect(railFinder).top,
+        moreOrLessEquals(viewport.top + 16, epsilon: 1),
+        reason: 'a tall recommendation card must pin, not scroll away',
+      );
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('the rail keeps floating after a theme flip', (tester) async {
     tester.view.devicePixelRatio = 1;

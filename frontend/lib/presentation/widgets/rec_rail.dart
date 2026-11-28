@@ -18,12 +18,27 @@ import 'package:frontend/presentation/widgets/material/neumorph_controls.dart';
 /// for the current query — never fabricated, never interest-tracked.
 class RecRail extends ConsumerWidget {
   final String query;
-  const RecRail({super.key, required this.query});
+
+  /// Hard cap on the card's height, in logical pixels — the slot the pinned
+  /// rail actually has on screen (viewport height minus its top and bottom
+  /// gaps). Null means "no cap", for places that render the rail in normal
+  /// flow (the design lab).
+  ///
+  /// A card taller than the viewport cannot float: pinning it would strand its
+  /// lower rows below the fold. So when a cap is given, the rows become the
+  /// card's ONE scrolling region — the header and the AI note stay put — and
+  /// the card always fits its slot, which is what lets it pin at every window
+  /// height.
+  final double? maxHeight;
+
+  const RecRail({super.key, required this.query, this.maxHeight});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return CScholarCard(
+    final rows = query.trim().isEmpty ? _placeholder() : _results(context, ref);
+    final card = CScholarCard(
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
@@ -56,11 +71,28 @@ class RecRail extends ConsumerWidget {
             ),
           ),
           const SizedBox(height: 14),
-          if (query.trim().isEmpty) _placeholder() else _results(context, ref),
+          // Fixed chrome above and below, one scrolling middle: a pinned rail
+          // stays fully reachable instead of being cut off at the fold.
+          if (maxHeight == null)
+            rows
+          else
+            Flexible(
+              child: SingleChildScrollView(
+                // The page already owns the wheel gesture; the rail only
+                // absorbs it when its own rows actually overflow.
+                physics: const ClampingScrollPhysics(),
+                child: rows,
+              ),
+            ),
           const SizedBox(height: 14),
           _aiNote(context),
         ],
       ),
+    );
+    if (maxHeight == null) return card;
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxHeight: maxHeight!),
+      child: card,
     );
   }
 
@@ -223,11 +255,7 @@ class RecRail extends ConsumerWidget {
                 ],
               ),
             ),
-            Icon(
-              Icons.chevron_right,
-              size: 18,
-              color: CScholarColors.textHint,
-            ),
+            Icon(Icons.chevron_right, size: 18, color: CScholarColors.textHint),
           ],
         ),
       ),

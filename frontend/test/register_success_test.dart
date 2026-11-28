@@ -56,9 +56,10 @@ Widget _harness() {
 }
 
 Future<void> _fillForm(WidgetTester tester, {required String email}) async {
+  // Student ID is the first field, then full name (see the form order).
   final fields = find.byType(TextField);
-  await tester.enterText(fields.at(0), 'Maria Santos');
-  await tester.enterText(fields.at(1), '2021-00001');
+  await tester.enterText(fields.at(0), '2021-00001');
+  await tester.enterText(fields.at(1), 'Maria Santos');
   await tester.enterText(fields.at(2), email);
   await tester.enterText(fields.at(3), 'pass1234');
   await tester.enterText(fields.at(4), 'pass1234');
