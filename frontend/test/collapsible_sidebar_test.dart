@@ -71,13 +71,20 @@ void main() {
     expect(find.text('Dashboard'), findsOneWidget);
     // A labelled row needs no tooltip; it would only repeat the text.
     expect(find.byTooltip('Dashboard'), findsNothing);
+    expect(find.byTooltip('Collapse sidebar'), findsOneWidget);
 
-    await tester.tap(find.text('Collapse'));
+    // The control lives in the brand row, above the nav — not in the footer.
+    expect(
+      tester.getCenter(find.byKey(const ValueKey('sidebar-collapse'))).dy,
+      lessThan(tester.getCenter(find.byType(ClayNavList)).dy),
+      reason: 'the fold control must sit beside the brand name',
+    );
+
+    await tester.tap(find.byTooltip('Collapse sidebar'));
     await tester.pumpAndSettle();
 
     expect(_railWidth(tester), CollapsibleSidebar.collapsedWidth);
     expect(find.text('Dashboard'), findsNothing);
-    expect(find.text('Collapse'), findsNothing);
     // Icon-only rows name themselves on hover.
     expect(find.byTooltip('Dashboard'), findsOneWidget);
     expect(find.byTooltip('Analytics'), findsOneWidget);
@@ -89,13 +96,13 @@ void main() {
 
     expect(_railWidth(tester), CollapsibleSidebar.expandedWidth);
     expect(find.text('Dashboard'), findsOneWidget);
-    expect(find.text('Collapse'), findsOneWidget);
+    expect(find.byTooltip('Collapse sidebar'), findsOneWidget);
   });
 
   testWidgets('the fold choice is remembered on the device', (tester) async {
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Collapse'));
+    await tester.tap(find.byTooltip('Collapse sidebar'));
     await tester.pumpAndSettle();
 
     final prefs = await SharedPreferences.getInstance();
@@ -121,7 +128,7 @@ void main() {
     await tester.pump();
     expect(_railWidth(tester), CollapsibleSidebar.expandedWidth);
 
-    await tester.tap(find.text('Collapse'));
+    await tester.tap(find.byTooltip('Collapse sidebar'));
     await tester.pump();
 
     // No 250ms frame budget: the first frame after the tap is already 84px.
@@ -177,7 +184,7 @@ void main() {
     final semantics = tester.ensureSemantics();
     await tester.pumpWidget(_host());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Collapse'));
+    await tester.tap(find.byTooltip('Collapse sidebar'));
     await tester.pumpAndSettle();
 
     // The visible label is gone from the tree, so the pressable surface's

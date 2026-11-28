@@ -69,37 +69,51 @@ class CollapsibleSidebar extends ConsumerWidget {
           padding: EdgeInsets.zero,
           child: Column(
             children: [
-              // Brand block: the full lock-up while open, the mark alone when
-              // folded. FittedBox inside CScholarLogo keeps the wordmark from
-              // overflowing while the card narrows.
+              // Brand block: the full lock-up with the fold control beside it
+              // while open; the mark alone with the control beneath it when
+              // folded, so the rail still has a way back without hiding the
+              // toggle behind hover.
               AnimatedPadding(
                 duration: duration,
                 curve: CScholarCurves.standard,
                 padding: EdgeInsets.fromLTRB(
-                  collapsed ? 14 : 20,
+                  collapsed ? 8 : 20,
                   22,
-                  collapsed ? 14 : 20,
+                  collapsed ? 8 : 12,
                   6,
                 ),
-                child: AnimatedSwitcher(
-                  duration: motionDuration(context, CScholarDurations.fast),
-                  switchInCurve: CScholarCurves.standard,
-                  switchOutCurve: CScholarCurves.exit,
-                  layoutBuilder: (current, previous) => Stack(
-                    alignment: Alignment.center,
-                    children: [...previous, ?current],
-                  ),
-                  child: collapsed
-                      ? const Center(
-                          key: ValueKey('mark'),
-                          child: CScholarLogo(iconSize: 34, showText: false),
-                        )
-                      : CScholarLogo(
-                          key: const ValueKey('lockup'),
-                          iconSize: 34,
-                          subtitle: subtitle,
-                        ),
-                ),
+                child: collapsed
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const CScholarLogo(iconSize: 34, showText: false),
+                          const SizedBox(height: 2),
+                          _FoldButton(
+                            key: const ValueKey('sidebar-collapse'),
+                            expanded: false,
+                            onTap: () => ref
+                                .read(sidebarCollapsedProvider.notifier)
+                                .toggle(),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        children: [
+                          Expanded(
+                            child: CScholarLogo(
+                              iconSize: 34,
+                              subtitle: subtitle,
+                            ),
+                          ),
+                          _FoldButton(
+                            key: const ValueKey('sidebar-collapse'),
+                            expanded: true,
+                            onTap: () => ref
+                                .read(sidebarCollapsedProvider.notifier)
+                                .toggle(),
+                          ),
+                        ],
+                      ),
               ),
               const SizedBox(height: 12),
               Expanded(
@@ -115,8 +129,8 @@ class CollapsibleSidebar extends ConsumerWidget {
                   ],
                 ),
               ),
-              // Footer: fold control then sign-out, on the same hairline the
-              // rail has always used to separate its actions from its routes.
+              // Footer: the sign-out row on the same hairline the rail has
+              // always used to separate its actions from its routes.
               Container(
                 padding: EdgeInsets.fromLTRB(
                   collapsed ? 8 : 12,
@@ -129,35 +143,105 @@ class CollapsibleSidebar extends ConsumerWidget {
                     top: BorderSide(color: CScholarMaterial.rim, width: 1),
                   ),
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _SidebarAction(
-                      key: const ValueKey('sidebar-collapse'),
-                      icon: collapsed
-                          ? Icons.keyboard_double_arrow_right
-                          : Icons.keyboard_double_arrow_left,
-                      label: collapsed ? 'Expand' : 'Collapse',
-                      tooltip: collapsed
-                          ? 'Expand sidebar'
-                          : 'Collapse sidebar',
-                      collapsed: collapsed,
-                      onTap: () =>
-                          ref.read(sidebarCollapsedProvider.notifier).toggle(),
-                    ),
-                    const SizedBox(height: 2),
-                    _SidebarAction(
-                      key: const ValueKey('sidebar-logout'),
-                      icon: Icons.logout,
-                      label: 'Log Out',
-                      tooltip: 'Log Out',
-                      collapsed: collapsed,
-                      onTap: onLogout,
-                    ),
-                  ],
+                child: _SidebarAction(
+                  key: const ValueKey('sidebar-logout'),
+                  icon: Icons.logout,
+                  label: 'Log Out',
+                  tooltip: 'Log Out',
+                  collapsed: collapsed,
+                  onTap: onLogout,
                 ),
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Icon-only fold control that sits in the brand row (and under the mark when
+/// folded). Bare glyph at rest, a soft wash on hover — no fill plate, no shift.
+class _FoldButton extends StatefulWidget {
+  const _FoldButton({super.key, required this.expanded, required this.onTap});
+
+  /// True while the rail is open: flips the tooltip and the accessible name.
+  final bool expanded;
+  final VoidCallback onTap;
+
+  @override
+  State<_FoldButton> createState() => _FoldButtonState();
+}
+
+class _FoldButtonState extends State<_FoldButton> {
+  final FocusNode _node = FocusNode();
+  bool _hover = false;
+
+  @override
+  void dispose() {
+    _node.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (key == LogicalKeyboardKey.enter || key == LogicalKeyboardKey.space) {
+      widget.onTap();
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final tooltip = widget.expanded ? 'Collapse sidebar' : 'Expand sidebar';
+    final color = _hover
+        ? CScholarColors.primaryGreen
+        : CScholarColors.textSecondary;
+
+    return Tooltip(
+      message: tooltip,
+      excludeFromSemantics: true,
+      child: Focus(
+        focusNode: _node,
+        onKeyEvent: _onKey,
+        child: Semantics(
+          button: true,
+          label: tooltip,
+          excludeSemantics: true,
+          child: MouseRegion(
+            cursor: SystemMouseCursors.click,
+            onEnter: (_) => setState(() => _hover = true),
+            onExit: (_) => setState(() => _hover = false),
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () {
+                _node.requestFocus();
+                widget.onTap();
+              },
+              child: AnimatedContainer(
+                duration: motionDuration(context, CScholarDurations.fast),
+                curve: CScholarCurves.standard,
+                width: CScholarTapTarget.minimum,
+                height: CScholarTapTarget.minimum,
+                decoration: BoxDecoration(
+                  // Hover answers with a colour wash only: the control must
+                  // not move under the pointer (MOT-5).
+                  color: _hover
+                      ? CScholarColors.primaryGreenVeryLight
+                      : Colors.transparent,
+                  borderRadius: BorderRadius.circular(ClayNavList.radius),
+                ),
+                child: Center(
+                  child: Icon(
+                    Icons.view_sidebar_outlined,
+                    size: 22,
+                    color: color,
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       ),
