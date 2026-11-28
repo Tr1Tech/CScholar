@@ -8,6 +8,7 @@ import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/core/providers/providers.dart';
 import 'package:frontend/models/thesis.dart';
 import 'package:frontend/presentation/screens/thesis/thesis_detail_screen.dart';
+import 'package:frontend/presentation/widgets/common/motion.dart';
 
 Thesis _thesis() => Thesis(
   id: 1,
@@ -129,4 +130,33 @@ void main() {
       expect(find.text('library, automation'), findsOneWidget);
     },
   );
+
+  testWidgets('the top cover is one solid brand green, not a gradient', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_host());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    final hero = find.byWidgetPredicate(
+      (widget) => widget is Hero && widget.tag == thesisBannerTag(1),
+    );
+    expect(hero, findsOneWidget);
+
+    final cover = tester.widget<Container>(
+      find.descendant(of: hero, matching: find.byType(Container)).first,
+    );
+    final decoration = cover.decoration! as BoxDecoration;
+    expect(
+      decoration.gradient,
+      isNull,
+      reason: 'the detail cover is one colour, not per-record cover art',
+    );
+    expect(decoration.color, CScholarColors.primaryGreen);
+  });
 }

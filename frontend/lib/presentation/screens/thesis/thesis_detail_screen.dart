@@ -1115,8 +1115,14 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
   /// pill text: flying a text block produces smeared, illegible type
   /// mid-flight. The match badge deliberately gets no hero (a second flying
   /// pill would read as a competing motion).
+  ///
+  /// One colour, not a per-record gradient. The cover is the page's anchor, and
+  /// the rotating lilac/coral/ink cover art made two records of the same
+  /// collection look like two different products the moment you opened one.
+  /// Every thesis now opens on the same brand green; the per-record identity
+  /// stays in the glyph watermark, which cannot be mistaken for a category.
   Widget _heroBanner(Thesis thesis) {
-    final gradient = ThesisCard.gradientFor(thesis.id);
+    final cover = CScholarColors.primaryGreen;
     final icon = ThesisCard.iconFor(thesis.id);
     // The cover is a card, not a full-bleed slab: the same radius as the
     // content card below it, so the cover, breadcrumb and body read as one
@@ -1127,27 +1133,13 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
       flightShuttleBuilder:
           (flightContext, animation, direction, fromContext, toContext) =>
               Container(
-                decoration: BoxDecoration(
-                  borderRadius: radius,
-                  gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: gradient,
-                  ),
-                ),
+                decoration: BoxDecoration(borderRadius: radius, color: cover),
               ),
       child: Container(
         width: double.infinity,
         height: 148,
         clipBehavior: Clip.antiAlias,
-        decoration: BoxDecoration(
-          borderRadius: radius,
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: gradient,
-          ),
-        ),
+        decoration: BoxDecoration(borderRadius: radius, color: cover),
         child: Stack(
           children: [
             Positioned(
