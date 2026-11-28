@@ -6,7 +6,10 @@ import 'package:url_launcher/url_launcher.dart';
 import 'package:frontend/core/config.dart';
 import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/core/material/cscholar_mobile_tokens.dart';
+import 'package:frontend/core/material/cscholar_palette.dart';
 import 'package:frontend/core/material/material_tokens.dart';
+import 'package:frontend/presentation/widgets/admin_topbar.dart';
+import 'package:frontend/presentation/widgets/faculty_topbar.dart';
 import 'package:frontend/presentation/widgets/material/clay_objects.dart';
 import 'package:frontend/presentation/widgets/material/neumorph_controls.dart';
 import 'package:frontend/presentation/widgets/common/loading_skeleton.dart';
@@ -675,9 +678,25 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
     return Scaffold(
       backgroundColor: CScholarMaterial.canvas,
       body: Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           sidebar,
-          Expanded(child: content),
+          Expanded(
+            // The staff shell's top block (theme switch + identity pill) was
+            // missing here: this route owns its own Scaffold instead of using
+            // CScholarShell, so it has to seat the same bar itself. Same
+            // ScrollVeil wrapper as the shared shell so the bar behaves
+            // identically when the page scrolls.
+            child: ScrollVeil(
+              child: Column(
+                children: [
+                  isAdmin ? const AdminTopbar() : FacultyTopbar(user: user),
+                  Expanded(child: content),
+                ],
+              ),
+              builder: (context, pane, seated) => pane,
+            ),
+          ),
         ],
       ),
     );
@@ -1126,6 +1145,10 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
     // text-safe mint, which read as a washed-out slab under the white badge.
     // primaryFill is the deep green that carries white copy in BOTH modes.
     final cover = CScholarColors.primaryFill;
+    // On the dark cover a solid white tag is a glaring chip; a frosted tag
+    // (translucent fill + white ink) keeps the type readable without the
+    // paper-white block.
+    final dark = CScholarPalette.of(context).isDark;
     final icon = ThesisCard.iconFor(thesis.id);
     // The cover is a card, not a full-bleed slab: the same radius as the
     // content card below it, so the cover, breadcrumb and body read as one
@@ -1169,15 +1192,26 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                 decoration: BoxDecoration(
-                  color: CScholarMaterial.shadowLight,
+                  color: dark
+                      ? CScholarMaterial.shadowLight.withValues(alpha: 0.16)
+                      : CScholarMaterial.shadowLight,
                   borderRadius: BorderRadius.circular(CScholarRadius.sm),
+                  border: dark
+                      ? Border.all(
+                          color: CScholarMaterial.shadowLight.withValues(
+                            alpha: 0.35,
+                          ),
+                        )
+                      : null,
                 ),
                 child: Text(
                   thesis.researchType.toUpperCase(),
                   style: CScholarTextStyles.body(
                     10,
                     FontWeight.w700,
-                    CScholarMaterial.textPrimary,
+                    dark
+                        ? CScholarMaterial.shadowLight
+                        : CScholarMaterial.textPrimary,
                     letterSpacing: 0.5,
                   ),
                 ),

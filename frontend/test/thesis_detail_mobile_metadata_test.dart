@@ -6,10 +6,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/core/material/cscholar_palette.dart';
+import 'package:frontend/core/material/material_tokens.dart';
 import 'package:frontend/core/providers/providers.dart';
 import 'package:frontend/models/thesis.dart';
 import 'package:frontend/presentation/screens/thesis/thesis_detail_screen.dart';
 import 'package:frontend/presentation/widgets/common/motion.dart';
+import 'package:frontend/presentation/widgets/common/theme_toggle.dart';
+import 'package:frontend/presentation/widgets/common/topbar.dart';
 
 Thesis _thesis() => Thesis(
   id: 1,
@@ -60,7 +63,7 @@ Thesis _thesis() => Thesis(
   ],
 );
 
-Widget _host() {
+Widget _host({User? user}) {
   final router = GoRouter(
     initialLocation: '/thesis/1',
     routes: [
@@ -77,10 +80,22 @@ Widget _host() {
       recommendedThesesProvider.overrideWith(
         (ref, id) async => const <SemanticResult>[],
       ),
+      if (user != null) currentUserProvider.overrideWithValue(user),
     ],
     child: MaterialApp.router(routerConfig: router),
   );
 }
+
+User _staff(String role) => User(
+  id: role == 'admin' ? 2 : 3,
+  username: role == 'admin' ? 'admin1' : 'faculty1',
+  email: '$role@csucc.edu.ph',
+  passwordHash: '',
+  role: role,
+  isActive: true,
+  createdAt: DateTime(2024),
+  updatedAt: DateTime(2024),
+);
 
 void main() {
   setUpAll(() {
@@ -197,4 +212,62 @@ void main() {
           'washed-out slab this test locks out',
     );
   });
+
+  testWidgets('dark mode frosts the cover type tag instead of flashing white', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    CScholarPalette.activate(true);
+    addTearDown(() => CScholarPalette.activate(false));
+
+    await tester.pumpWidget(_host());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // The cover tag is the type label inside the hero banner.
+    final hero = find.byWidgetPredicate(
+      (widget) => widget is Hero && widget.tag == thesisBannerTag(1),
+    );
+    final tagLabel = find.descendant(of: hero, matching: find.text('THESIS'));
+    final tagText = tester.widget<Text>(tagLabel);
+    final tag = tester.widget<Container>(
+      find.ancestor(of: tagLabel, matching: find.byType(Container)).first,
+    );
+    final decoration = tag.decoration! as BoxDecoration;
+
+    expect(
+      decoration.color!.a,
+      lessThan(1.0),
+      reason: 'a solid white tag is a glare block on the dark cover',
+    );
+    expect(decoration.border, isNotNull);
+    expect(tagText.style!.color, CScholarMaterial.shadowLight);
+  });
+
+  for (final role in ['admin', 'faculty']) {
+    testWidgets('$role thesis detail keeps the staff top block', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_host(user: _staff(role)));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // This route builds its own Scaffold instead of CScholarShell, so the
+      // theme switch and identity pill have to be seated here explicitly.
+      expect(find.byType(Topbar), findsOneWidget);
+      expect(find.byType(ThemeModeButton), findsOneWidget);
+      expect(
+        find.text(role == 'admin' ? 'Administrator' : 'Faculty'),
+        findsOneWidget,
+      );
+    });
+  }
 }
