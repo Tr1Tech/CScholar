@@ -286,10 +286,13 @@ class ReadingHistoryView extends ConsumerWidget {
                     }
                   },
                   // The SAME card the Saved and Research phone lists use. A
-                  // history row is a thesis card, not a second card design.
+                  // history row is a thesis card, not a second card design;
+                  // the minimal form drops the keyword chips and the extra
+                  // title lines so the timeline stays a scannable list.
                   child: MobileThesisCard(
                     thesis: item.thesis,
                     saved: savedIds.contains(item.thesis.id),
+                    minimal: true,
                     onOpen: () => context.go('/thesis/${item.thesis.id}'),
                     onSave: () {
                       final wasSaved = savedIds.contains(item.thesis.id);

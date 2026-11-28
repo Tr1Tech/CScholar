@@ -20,6 +20,12 @@ class MobileThesisCard extends StatelessWidget {
   /// no score to show.
   final int? matchPercent;
 
+  /// The card's minimal form for dense, secondary lists such as reading
+  /// history: program code instead of the full degree, a two-line title, no
+  /// keyword chips, and a flat surface. Off by default, so every existing
+  /// list keeps the full card unchanged.
+  final bool minimal;
+
   const MobileThesisCard({
     super.key,
     required this.thesis,
@@ -27,6 +33,7 @@ class MobileThesisCard extends StatelessWidget {
     required this.onOpen,
     required this.onSave,
     this.matchPercent,
+    this.minimal = false,
   });
 
   @override
@@ -41,12 +48,13 @@ class MobileThesisCard extends StatelessWidget {
         GestureDetector(
           onTap: onOpen,
           child: Container(
-            padding: const EdgeInsets.all(15),
+            padding: EdgeInsets.all(minimal ? 13 : 15),
             decoration: BoxDecoration(
               color: t.surface,
               borderRadius: BorderRadius.circular(CScholarMobileRadius.card),
               border: Border.all(color: t.line),
-              boxShadow: CScholarMobileShadows.card,
+              // Dense history rows read as a list: hairline only, no lift.
+              boxShadow: minimal ? const [] : CScholarMobileShadows.card,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -62,11 +70,17 @@ class MobileThesisCard extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          (thesis.program?.name ?? '').toUpperCase(),
-                          // Long program names ("...Information Technology")
-                          // do not fit one 9px tracked line on a phone: wrap to
-                          // a second line instead of clipping the degree.
-                          maxLines: 2,
+                          (minimal
+                                  ? (thesis.program?.code ??
+                                        thesis.program?.name ??
+                                        '')
+                                  : (thesis.program?.name ?? ''))
+                              .toUpperCase(),
+                          // Long program names ("...Information Technology") do
+                          // not fit one 9px tracked line on a phone: wrap to a
+                          // second line instead of clipping the degree. The
+                          // minimal card uses the code, so one line is enough.
+                          maxLines: minimal ? 1 : 2,
                           overflow: TextOverflow.ellipsis,
                           style: t.dmSans(
                             9,
@@ -113,41 +127,43 @@ class MobileThesisCard extends StatelessWidget {
                   padding: const EdgeInsets.only(right: 40),
                   child: Text(
                     thesis.title,
-                    maxLines: 3,
+                    maxLines: minimal ? 2 : 3,
                     overflow: TextOverflow.ellipsis,
                     style: t.cardTitle,
                   ),
                 ),
-                const SizedBox(height: 6),
+                SizedBox(height: minimal ? 4 : 6),
                 Text(
                   '${thesis.authorsString} · ${thesis.academicYear?.label ?? ''}',
-                  maxLines: 2,
+                  maxLines: minimal ? 1 : 2,
                   overflow: TextOverflow.ellipsis,
                   style: t.dmSans(10, FontWeight.w400, t.muted),
                 ),
-                const SizedBox(height: 11),
-                Wrap(
-                  spacing: 5,
-                  runSpacing: 5,
-                  children: [
-                    for (final tag
-                        in (thesis.keywords ?? []).take(2).map((k) => k.term))
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 5,
+                if (!minimal) ...[
+                  const SizedBox(height: 11),
+                  Wrap(
+                    spacing: 5,
+                    runSpacing: 5,
+                    children: [
+                      for (final tag
+                          in (thesis.keywords ?? []).take(2).map((k) => k.term))
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: t.surfaceSoft,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            tag,
+                            style: t.dmSans(8, FontWeight.w600, t.muted),
+                          ),
                         ),
-                        decoration: BoxDecoration(
-                          color: t.surfaceSoft,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          tag,
-                          style: t.dmSans(8, FontWeight.w600, t.muted),
-                        ),
-                      ),
-                  ],
-                ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),

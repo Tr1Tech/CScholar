@@ -249,6 +249,10 @@ void main() {
     // The phone skin reuses the SAME thesis card as Saved/Research; only the
     // timeline grouping and the swipe affordance are history-specific.
     expect(find.byType(MobileThesisCard), findsOneWidget);
+    expect(
+      tester.widget<MobileThesisCard>(find.byType(MobileThesisCard)).minimal,
+      isTrue,
+    );
     expect(find.text('Recently opened.'), findsOneWidget);
     expect(
       find.text('1 study read on this phone', findRichText: true),
@@ -258,10 +262,8 @@ void main() {
     expect(find.text('Clear'), findsOneWidget);
     expect(find.text('TODAY'), findsOneWidget);
     expect(find.text('Vehicle detection using YOLO v5'), findsOneWidget);
-    expect(
-      find.text('BACHELOR OF SCIENCE IN INFORMATION TECHNOLOGY'),
-      findsOneWidget,
-    );
+    // Minimal form: program code, not the full degree.
+    expect(find.text('BSIT'), findsOneWidget);
     expect(find.text('Edgin May Calalo · 2022-2023'), findsOneWidget);
   });
 
