@@ -18,6 +18,29 @@ class _SwitchableAuth extends AuthNotifier {
   void signIn(int id) => state = AsyncValue.data(_user(id));
 }
 
+/// In-memory history store for widget tests: the production notifier restores
+/// from SharedPreferences asynchronously, but the view needs a reactive list so
+/// a swipe or clear can drop the row immediately.
+class _FakeHistory extends ReadingHistoryNotifier {
+  _FakeHistory(this.items);
+
+  final List<HistoryItem> items;
+
+  @override
+  List<ReadingHistoryEntry> build() => [
+    for (final item in items)
+      ReadingHistoryEntry(id: item.thesis.id, openedAt: item.openedAt),
+  ];
+
+  @override
+  void remove(int id) {
+    state = [...state]..removeWhere((entry) => entry.id == id);
+  }
+
+  @override
+  void clear() => state = const [];
+}
+
 User _user(int id) => User(
   id: id,
   username: 'user$id',
@@ -52,7 +75,18 @@ Widget _host(List<HistoryItem> history) {
   return ProviderScope(
     overrides: [
       savedThesesProvider.overrideWith((ref) async => const <Thesis>[]),
-      historyThesesProvider.overrideWith((ref) async => history),
+      readingHistoryProvider.overrideWith(() => _FakeHistory(history)),
+      historyThesesProvider.overrideWith((ref) async {
+        // Mirror production: the resolved list follows the stored ids, so a
+        // removal drops the row instead of leaving a dead card.
+        final ids = {
+          for (final entry in ref.watch(readingHistoryProvider)) entry.id,
+        };
+        return [
+          for (final item in history)
+            if (ids.contains(item.thesis.id)) item,
+        ];
+      }),
     ],
     child: MaterialApp.router(routerConfig: router),
   );
@@ -165,5 +199,105 @@ void main() {
     expect(find.text('Vehicle detection using YOLO v5'), findsOneWidget);
     expect(find.text('Clear history'), findsOneWidget);
     expect(find.text('TODAY'), findsOneWidget);
+  });
+
+  testWidgets('mobile history is a phone timeline, not the web card list', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      _host([
+        HistoryItem(
+          thesis: _thesis(54, 'Vehicle detection using YOLO v5'),
+          openedAt: DateTime.now(),
+        ),
+      ]),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    // The phone skin: compact count, destructive Clear pill, timeline headers
+    // and relative-time pills — none of which the web list uses.
+    expect(find.text('Recently opened.'), findsOneWidget);
+    expect(
+      find.text('1 study read on this phone', findRichText: true),
+      findsOneWidget,
+    );
+    expect(find.text('Swipe a study left to remove it'), findsOneWidget);
+    expect(find.text('Clear'), findsOneWidget);
+    expect(find.text('TODAY'), findsOneWidget);
+    expect(find.text('Vehicle detection using YOLO v5'), findsOneWidget);
+    expect(find.text('Just now'), findsOneWidget);
+  });
+
+  testWidgets('mobile history removes a row with a left swipe', (tester) async {
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      _host([
+        HistoryItem(
+          thesis: _thesis(54, 'Vehicle detection using YOLO v5'),
+          openedAt: DateTime.now(),
+        ),
+      ]),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    await tester.drag(
+      find.text('Vehicle detection using YOLO v5'),
+      const Offset(-400, 0),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Vehicle detection using YOLO v5'), findsNothing);
+    expect(find.text('Removed from reading history'), findsOneWidget);
+  });
+
+  testWidgets('mobile clear history confirms in a bottom sheet', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(400, 860);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      _host([
+        HistoryItem(
+          thesis: _thesis(54, 'Vehicle detection using YOLO v5'),
+          openedAt: DateTime.now(),
+        ),
+      ]),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.tap(find.text('History'));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Clear'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Start with a clean shelf?'), findsOneWidget);
+    expect(find.text('Clear history'), findsOneWidget);
+    expect(find.text('Keep my history'), findsOneWidget);
+
+    await tester.tap(find.text('Keep my history'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Start with a clean shelf?'), findsNothing);
+    expect(find.text('Vehicle detection using YOLO v5'), findsOneWidget);
   });
 }
