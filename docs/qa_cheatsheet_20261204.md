@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Use | Spoken answers for the 3-minute Q&A (and any mid-demo question) |
-| Build | P0 demo build, frozen 2026-12-01 |
+| Build | P0 demo build, frozen 2026-11-29 |
 | Corpus | 19 published CEIT theses/capstones |
-| Last verified | 2026-11-21 (preflight 11/11, restore drill, live keyword logging) |
+| Last verified | 2026-11-29 (preflight 11/11, 592 tests, deployed web + APK verified) |
 
 Say the answers in your own words. The numbers and the "don't say" list are the
 parts to keep exact.
@@ -24,6 +24,7 @@ parts to keep exact.
 | Semantic retrieval | hit@1 8/10, hit@3 9/10, MRR 0.85, ~32 ms |
 | Semantic-only wins | 3 of 10 queries; keyword-only wins: 0 |
 | Build status | frozen 2026-11-29; 592 tests; 75 locked operations |
+| Branding | CScholar green mortarboard icon on the browser tab, the installed app and the APK; the tab reads "CScholar" |
 
 ## 1. Database and ERD
 
