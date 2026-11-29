@@ -1,9 +1,9 @@
 {
   "title": "CScholar API",
   "version": "1.0.0",
-  "locked_on": "2026-11-27",
+  "locked_on": "2026-11-29",
   "note": "Frozen API surface. The Swagger UI is final: do not add endpoints. Regenerate only with explicit owner approval.",
-  "operation_count": 64,
+  "operation_count": 75,
   "operations": [
     {
       "method": "DELETE",
@@ -58,6 +58,51 @@
       "roles": [
         "admin"
       ],
+      "auth": true
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/me/history",
+      "tags": [
+        "Account"
+      ],
+      "roles": [],
+      "auth": true
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/me/history/{thesis_id}",
+      "tags": [
+        "Account"
+      ],
+      "roles": [],
+      "auth": true
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/me/recent-searches",
+      "tags": [
+        "Account"
+      ],
+      "roles": [],
+      "auth": true
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/me/saved-theses",
+      "tags": [
+        "Account"
+      ],
+      "roles": [],
+      "auth": true
+    },
+    {
+      "method": "DELETE",
+      "path": "/api/me/saved-theses/{thesis_id}",
+      "tags": [
+        "Account"
+      ],
+      "roles": [],
       "auth": true
     },
     {
@@ -287,6 +332,33 @@
     },
     {
       "method": "GET",
+      "path": "/api/me/history",
+      "tags": [
+        "Account"
+      ],
+      "roles": [],
+      "auth": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/recent-searches",
+      "tags": [
+        "Account"
+      ],
+      "roles": [],
+      "auth": true
+    },
+    {
+      "method": "GET",
+      "path": "/api/me/saved-theses",
+      "tags": [
+        "Account"
+      ],
+      "roles": [],
+      "auth": true
+    },
+    {
+      "method": "GET",
       "path": "/api/programs",
       "tags": [
         "Metadata"
@@ -482,6 +554,33 @@
       "roles": [
         "admin"
       ],
+      "auth": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/me/history/{thesis_id}",
+      "tags": [
+        "Account"
+      ],
+      "roles": [],
+      "auth": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/me/saved-theses/{thesis_id}",
+      "tags": [
+        "Account"
+      ],
+      "roles": [],
+      "auth": true
+    },
+    {
+      "method": "POST",
+      "path": "/api/me/state/import",
+      "tags": [
+        "Account"
+      ],
+      "roles": [],
       "auth": true
     },
     {

@@ -253,14 +253,24 @@ def recommendations(
 ):
     """Personalized feed for the signed-in student.
 
-    The profile is built from thesis ids the client already holds on the
-    device (`saved_ids` weighted x2, `viewed_ids` x1). Nothing about the
-    student's history is stored here; only the resulting impressions are
-    written to `recommendation_logs` (FR-17). No new table is involved.
+    The anchor is the account's last action, read from `saved_theses` /
+    `thesis_views` (owner-approved account state, 2026-11-29). The client id
+    lists are only a fallback for a device that has not synced yet, so a
+    freshly signed-in browser gets the same feed as the one the student saved
+    on. Only the resulting impressions are written to `recommendation_logs`
+    (FR-17).
     """
     user = request.state.current_user
-    saved = _clean_ids(payload.saved_ids if payload else None)
-    viewed = _clean_ids(payload.viewed_ids if payload else None)
+    # One anchor, not a profile: the last study opened or saved. The account is
+    # the source of truth; the payload is consulted only when the account has
+    # no rows at all (first run before the one-time import finishes).
+    anchor = db.latest_activity_anchor(user["id"])
+    if anchor:
+        saved = [anchor["id"]] if anchor["kind"] == "saved" else []
+        viewed = [anchor["id"]] if anchor["kind"] == "viewed" else []
+    else:
+        saved = _clean_ids(payload.saved_ids if payload else None)
+        viewed = _clean_ids(payload.viewed_ids if payload else None)
     raw_limit = payload.limit if payload and payload.limit else 4
     try:
         limit = max(1, min(10, int(raw_limit)))

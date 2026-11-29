@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | Document | CScholar — Requirements and Requirements-to-Tables Traceability Matrix |
-| Version | 1.1 |
-| Date | 2026-11-21 |
+| Version | 1.2 |
+| Date | 2026-11-29 |
 | Source of truth | `README.md` development phases + `db/schema.sql` |
-| Totals | **20 functional requirements → 16/16 domain tables traced (100%); 3 operational tables documented separately** |
+| Totals | **21 functional requirements → 18/18 domain tables traced (100%); 3 operational tables documented separately** |
 
 ## 1. Functional requirements
 
@@ -32,6 +32,7 @@
 | FR-18 | The system shall support normal search with filters and log search activity. | 11 |
 | FR-19 | The system shall record the creating user and creation/update timestamps. | all |
 | FR-20 | The data model shall cover the CEIT college only (no multi-college structure). | scope |
+| FR-21 | The system shall keep a student's saved studies and reading history on the account, so the library follows the student to another device. | 15 |
 
 ## 2. Traceability matrix (requirement → tables → columns)
 
@@ -57,16 +58,17 @@
 | FR-18 | search_logs | query, filters, result_count, user_id | JSONB filters; nullable user_id (anonymous ok) |
 | FR-19 | theses, users + audit columns | creator_id; created_at, updated_at | `creator_id → users` + timestamp columns on 11 tables |
 | FR-20 | programs | (no colleges table) | colleges table intentionally omitted — see `db/schema.sql` line 5 comment |
+| FR-21 | saved_theses, thesis_views, search_logs | user_id, thesis_id, saved_at, last_viewed_at; user_id, query, created_at | one row per (user, thesis); `ON DELETE CASCADE` both sides; recent searches read from the existing `search_logs` |
 
 ## 3. Coverage summary
 
 | Metric | Value |
 |---|---|
-| Functional requirements defined | 20 |
-| Requirements traced to ≥ 1 table | 20 (100%) |
-| Database tables traced | 16 of 16 domain tables |
+| Functional requirements defined | 21 |
+| Requirements traced to ≥ 1 table | 21 (100%) |
+| Database tables traced | 18 of 18 domain tables |
 | Operational tables (not requirement-derived) | 3 (`thesis_reviews`, `import_jobs`, `security_audit_log`) |
-| Requirements with a column-level constraint implementing them | 12 |
+| Requirements with a column-level constraint implementing them | 13 |
 | Untraced tables | 0 |
 
 The three operational tables are infrastructure, not domain entities.
@@ -74,8 +76,8 @@ The three operational tables are infrastructure, not domain entities.
 `import_jobs` keeps bulk-import job state for the admin import path that
 creates FR-06 entries, and `security_audit_log` keeps the sign-in/account/
 taxonomy trail for FR-19. No functional requirement is implemented by their
-columns alone, so they are excluded from the 16/16 domain total.
+columns alone, so they are excluded from the 18/18 domain total.
 
 ## 4. Requirement ↔ normalized ERD linkage
 
-Every requirement above maps to entities in the final ERD (see `ERD.md`). The four many-to-many requirements (FR-11 to FR-14) correspond exactly to the four junction tables verified at 3NF/BCNF (see `normalization.md`); attribute-level meanings are defined in `data_dictionary.md` (85 attributes: 84 domain + `theses.accession_no`). The three operational tables are documented in the ERD's operational-tables section and in `data_dictionary.md` §17–§19.
+Every requirement above maps to entities in the final ERD (see `ERD.md`). The four many-to-many requirements (FR-11 to FR-14) correspond exactly to the four junction tables verified at 3NF/BCNF (see `normalization.md`); attribute-level meanings are defined in `data_dictionary.md` (93 attributes: 92 domain + `theses.accession_no`). The three operational tables are documented in the ERD's operational-tables section and in `data_dictionary.md` §17–§19.

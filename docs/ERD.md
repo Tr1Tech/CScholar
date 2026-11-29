@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | Document | CScholar — Final ERD (CEIT Scope) |
-| Version | 1.3 |
-| Date | 2026-11-27 |
-| Status | Approved for Lab Activity 4 submission |
-| Source of truth | `db/schema.sql` (19 physical tables = 16 domain + 3 operational; 22 foreign keys) |
+| Version | 1.4 |
+| Date | 2026-11-29 |
+| Status | Approved; account-state extension applied |
+| Source of truth | `db/schema.sql` (21 physical tables = 18 domain + 3 operational; 26 foreign keys) |
 | Tool / notation | Crow's Foot, Mermaid `erDiagram` |
 
 ## ERD
@@ -146,6 +146,20 @@ erDiagram
         timestamp created_at
     }
 
+    saved_theses {
+        int       user_id   PK, FK
+        int       thesis_id PK, FK
+        timestamp saved_at
+    }
+
+    thesis_views {
+        int       user_id         PK, FK
+        int       thesis_id       PK, FK
+        int       view_count
+        timestamp first_viewed_at
+        timestamp last_viewed_at
+    }
+
     thesis_reviews {
         int         id          PK
         int         thesis_id   FK
@@ -189,6 +203,10 @@ erDiagram
     users            ||--o{ thesis_files         : "uploads"
     theses           ||--o{ thesis_embeddings    : "has"
     users            ||--o{ search_logs          : "performs"
+    users            ||--o{ saved_theses         : "bookmarks"
+    theses           ||--o{ saved_theses         : "saved as"
+    users            ||--o{ thesis_views         : "reads"
+    theses           ||--o{ thesis_views         : "read as"
     users            ||--o{ recommendation_logs  : "receives"
     theses           ||--o{ recommendation_logs  : "source of"
     theses           ||--o{ recommendation_logs  : "recommended in"
@@ -234,9 +252,9 @@ erDiagram
 
 ## Operational tables (outside the domain model)
 
-These two tables support system workflows. They are not domain entities and are
-deliberately excluded from the 16-relation count, so the ERD stays a model of
-the CEIT thesis corpus.
+These three tables support system workflows. They are not domain entities and
+are deliberately excluded from the domain-relation count, so the ERD stays a
+model of the CEIT thesis corpus.
 
 | Table | Purpose | Key / FKs | Retention |
 |---|---|---|---|
@@ -246,13 +264,13 @@ the CEIT thesis corpus.
 
 ## Statistics
 
-- Domain entities: **16** (12 regular + 4 junction)
+- Domain entities: **18** (14 regular + 4 junction)
 - Operational tables: **3** (`thesis_reviews`, `import_jobs`, `security_audit_log`)
-- Total physical tables: **19** (16 domain + 3 operational)
-- Foreign keys: **22** (18 domain + 4 operational)
+- Total physical tables: **21** (18 domain + 3 operational)
+- Foreign keys: **26** (22 domain + 4 operational)
 - Unique constraints: 7 (domain only)
 - CHECK constraints: 5 (3 domain + 2 operational)
-- Indexes: 11 (6 domain + 5 operational)
+- Indexes: 13 (8 domain + 5 operational)
 
 ## Change log
 
@@ -262,3 +280,4 @@ the CEIT thesis corpus.
 | 1.1 | 2026-11-19 | Added `theses.accession_no` (nullable UNIQUE) for library accession numbers |
 | 1.2 | 2026-11-21 | Documented the two operational tables (`thesis_reviews`, `import_jobs`); totals now 18 physical = 16 domain + 2 operational |
 | 1.3 | 2026-11-27 | Owner-approved `security_audit_log`; totals now 19 physical = 16 domain + 3 operational, 22 FKs |
+| 1.4 | 2026-11-29 | Owner-approved per-account state (`saved_theses`, `thesis_views`); totals now 21 physical = 18 domain + 3 operational, 26 FKs |

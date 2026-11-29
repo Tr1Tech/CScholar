@@ -123,7 +123,7 @@ class StudentLayout extends ConsumerWidget {
       path: '/repository',
     ),
     (
-      // Saved bookmarks + device-local reading history live behind one
+      // Saved bookmarks + account reading history live behind one
       // Library surface; the label says so instead of naming only half of it.
       label: 'Library',
       icon: Icons.bookmark_outline,

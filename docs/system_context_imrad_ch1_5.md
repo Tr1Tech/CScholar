@@ -31,7 +31,7 @@ and provides two retrieval modes:
    embeddings (`all-MiniLM-L6-v2`) and cosine similarity inside PostgreSQL with
    pgvector.
 
-It also provides related-research recommendations, device-local saved studies,
+It also provides related-research recommendations, per-account saved studies,
 role-based dashboards, a controlled publishing workflow
 (`draft → approved → published → archived`), bulk CSV/PDF import, taxonomy and
 user management, and an append-only security audit trail.
@@ -159,7 +159,7 @@ recommendations.
 - Three roles: student (read-only corpus), faculty (create/edit own drafts,
   view advisees), admin (review, publish, archive, manage taxonomy and users).
 - Keyword and semantic search; related research; recommendations; saved studies
-  stored on the device.
+  and reading history stored on the account.
 - A pilot corpus of 19 published records with PDFs and 462 embedding chunks.
 - Web and mobile clients from one Flutter codebase.
 - Free-tier deployment: Render (API), Neon (PostgreSQL + object storage),
@@ -175,7 +175,6 @@ recommendations.
 - Learned user-interest profiles; recommendations are content similarity based
   on one anchor study, not a trained model of the user.
 - Scholar profiles with bios, photos, citation counts, or h-index.
-- Cross-device synchronization of saved studies.
 - People/adviser directory pages and semantic search inside the faculty/admin
   shells (planned for the capstone phase).
 - Scheduled cleanup of abandoned bulk-import staging folders.
@@ -492,7 +491,7 @@ The system implements **20 functional requirements**:
 ┌───────────────▼───────────────┐   ┌───────────▼──────────────┐
 │ PostgreSQL 18 + pgvector      │   │ Embedding runtime        │
 │ schema: ceit_repo             │   │ all-MiniLM-L6-v2 (384-d) │
-│ 19 tables · 22 FKs · HNSW     │   │ torch or ONNX/fastembed  │
+│ 21 tables · 26 FKs · HNSW     │   │ torch or ONNX/fastembed  │
 └───────────────────────────────┘   └──────────────────────────┘
                 │
 ┌───────────────▼──────────────────────────────────────────────┐
@@ -516,8 +515,8 @@ The system implements **20 functional requirements**:
 ### 3.4 Data Model
 
 **Schema:** `ceit_repo`
-**Physical tables:** 19 = **16 domain + 3 operational**
-**Foreign keys:** 22
+**Physical tables:** 21 = **18 domain + 3 operational**
+**Foreign keys:** 26
 **Embedding dimension:** 384
 
 **Domain tables (16)**
@@ -552,9 +551,11 @@ The system implements **20 functional requirements**:
 
 **Normalization**
 
-All 16 domain relations satisfy 1NF, 2NF, 3NF, and BCNF. The four junction
-tables resolve the many-to-many relationships. The three operational tables were
-verified separately and also satisfy 1NF–BCNF. Details: `docs/normalization.md`.
+All 18 domain relations satisfy 1NF, 2NF, 3NF, and BCNF. The four junction
+tables resolve the many-to-many relationships, and the two per-account relations
+(`saved_theses`, `thesis_views`) use a composite key. The three operational
+tables were verified separately and also satisfy 1NF-BCNF. Details:
+`docs/normalization.md`.
 
 **Integrity rules**
 
@@ -602,13 +603,15 @@ Only `status = 'published'` is searchable through this endpoint.
 - Related research on a detail page uses the source thesis's **lead chunk**
   (lowest embedding id), excludes the source, and returns the nearest published
   studies.
-- The student dashboard sends one anchor id: the last study the student viewed
-  or saved. The anchor is stored on the device (`SharedPreferences`); the server
-  receives one id.
+- The student dashboard anchors on one row: the last study the student viewed or
+  saved. The anchor is stored on the **account** (`thesis_views` /
+  `saved_theses`), so it follows the student to another device; the client sends
+  no history.
 - A similarity floor of **0.35** is applied; remaining slots are filled with the
   newest published studies and labelled "New."
 - Each displayed recommendation writes one `recommendation_logs` row.
-- No learned user profile and no per-user table.
+- No learned user profile. The only per-student state is the bookmark row and
+  the view row.
 
 #### 3.5.4 Keyword search
 
@@ -770,9 +773,9 @@ The system is implemented end to end:
 
 - Flutter web and mobile client with three role shells (student, faculty,
   admin), light/dark mode, responsive layouts.
-- FastAPI backend with **64 documented operations** under a frozen contract.
-- PostgreSQL database with **19 tables** (16 domain + 3 operational),
-  **22 foreign keys**, and an HNSW vector index.
+- FastAPI backend with **75 documented operations** under a frozen contract.
+- PostgreSQL database with **21 tables** (18 domain + 3 operational),
+  **26 foreign keys**, and an HNSW vector index.
 - 19 published records, 462 embedding chunks, 19 PDFs.
 - Bulk import, lifecycle review, audit logging, analytics, and security
   controls.
@@ -831,8 +834,8 @@ The system is implemented end to end:
 
 ### 4.3 Database Implementation Results
 
-- 19 physical tables; 16 domain, 3 operational.
-- 22 foreign keys.
+- 21 physical tables; 18 domain, 3 operational.
+- 26 foreign keys.
 - 4 junction tables for the many-to-many relationships.
 - 7 unique constraints.
 - HNSW index on `thesis_embeddings.embedding` using `vector_cosine_ops`.
@@ -987,8 +990,8 @@ the system's behavior inspectable.
 **On limitations.** The current corpus is all capstones from two academic years,
 mostly BSIT, so the Thesis/Capstone and multi-program features are implemented
 but not yet demonstrated at scale. The acceptability survey is prepared but not
-yet administered. People pages, faculty/admin semantic search UI, embedding-based
-near-duplicate detection, and cross-device saved studies remain capstone work.
+yet administered. People pages, faculty/admin semantic search UI, and embedding-based
+near-duplicate detection remain capstone work.
 
 ---
 
@@ -1004,9 +1007,10 @@ retrieval modes.
 
 Specifically:
 
-1. **Data model.** A normalized PostgreSQL schema with 16 domain tables and 3
-   operational tables, 22 foreign keys, and four junction tables stores the
-   corpus without redundancy and with referential integrity.
+1. **Data model.** A normalized PostgreSQL schema with 18 domain tables and 3
+   operational tables, 26 foreign keys, and four junction tables stores the
+   corpus without redundancy and with referential integrity. Two of the domain
+   tables hold the student's own bookmarks and reading history.
 2. **Role-based workflow.** Students, faculty, and administrators receive
    distinct capabilities enforced by the API. Faculty submissions and admin
    additions start as drafts; only administrators approve, publish, or archive.
@@ -1050,8 +1054,7 @@ accuracy.
 3. Add embedding-based near-duplicate detection on the review screen (warn, do
    not block).
 4. Add scheduled cleanup of abandoned bulk-import staging folders.
-5. Evaluate cross-device saved studies; today they are device-local.
-6. Consider a reranker or hybrid scoring (keyword + vector) if the corpus grows
+5. Consider a reranker or hybrid scoring (keyword + vector) if the corpus grows
    enough to justify the complexity.
 7. Harden deployment: persistent job queue, external rate-limit store, backup
    automation, and monitoring.
@@ -1062,8 +1065,8 @@ accuracy.
 2. Compare `all-MiniLM-L6-v2` with larger or domain-tuned embedding models.
 3. Study user trust in semantic retrieval, especially how users interpret
    similarity percentages.
-4. Investigate privacy-preserving personalization that does not require a
-   per-user profile table.
+4. Investigate privacy-preserving personalization that keeps personal state to
+   the minimum (today: one bookmark row and one view row per study).
 
 ---
 
@@ -1086,7 +1089,7 @@ accuracy.
    pgvector + `all-MiniLM-L6-v2`; 19-record pilot; 10-query retrieval test;
    ISO 25010 acceptability instrument.
 4. Results: 19 records, 462 chunks; semantic hit@3 9/10 vs keyword 6/10; MRR
-   0.85 vs 0.60; 536 tests passing; 64-operation locked API.
+   0.85 vs 0.60; 592 tests passing; 75-operation locked API.
 5. Conclusion: the system meets its objective at pilot scale; corpus growth and
    blind evaluation are the next steps.
 
@@ -1096,12 +1099,12 @@ accuracy.
 
 | Fact | Value |
 |---|---|
-| Physical tables | **19 = 16 domain + 3 operational** |
+| Physical tables | **21 = 18 domain + 3 operational** |
 | Operational tables | `thesis_reviews`, `import_jobs`, `security_audit_log` |
-| Foreign keys | **22** |
-| Domain columns (actual `schema.sql` count) | **88** |
+| Foreign keys | **26** |
+| Domain columns (actual `schema.sql` count) | **96** |
 | Operational columns | **34** (6 + 16 + 12) |
-| API operations | **64** (frozen contract) |
+| API operations | **75** (frozen contract) |
 | Published records | **19** |
 | Authors / advisers / users | **58 / 10 / 26** |
 | Embedding chunks | **462** |
@@ -1133,8 +1136,8 @@ accuracy.
   exercised.
 - **Two academic years.** Most records are 2022–2023.
 - **Recommendations are not a learned profile.** They are content similarity
-  anchored on the last action, stored per device.
-- **Saved studies are device-local**, not synced across devices.
+  anchored on the last action, stored on the account.
+- **Saved studies and reading history are per account**, not per device.
 - **No people pages** or scholar metrics.
 - **Duplicate detection is exact-title only**; embedding-based near-duplicate
   detection is future work.
@@ -1149,7 +1152,7 @@ accuracy.
 | "99% accurate" | "hit@3 9/10 on ten labeled queries, 19 records" |
 | "The AI understands and recommends" | "Semantic similarity ranks the nearest published studies" |
 | "Personalized to your interests" | "Anchored on your last viewed or saved study" |
-| "We have 16 tables" | "16 domain + 3 operational = 19" |
+| "We have 16 tables" | "18 domain + 3 operational = 21" |
 | "Students can upload" | "Faculty and admins create; students are read-only" |
 | "Add Thesis publishes immediately" | "It saves a draft; an admin approves and publishes" |
 | "Production-ready" | "Pilot build with a 19-record corpus" |

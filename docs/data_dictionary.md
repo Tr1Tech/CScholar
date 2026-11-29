@@ -3,10 +3,10 @@
 | Field | Value |
 |---|---|
 | Document | CScholar — Data Dictionary |
-| Version | 1.2 |
-| Date | 2026-11-27 |
+| Version | 1.3 |
+| Date | 2026-11-29 |
 | Source of truth | `db/schema.sql` (schema: `ceit_repo`) |
-| Totals | **16 domain tables, 84 attributes (+ `theses.accession_no` = 85); 3 operational tables** |
+| Totals | **18 domain tables, 92 attributes (+ `theses.accession_no` = 93); 3 operational tables** |
 
 Legend — Key: PK = primary key, FK = foreign key, UK = unique key. Null = column accepts NULL.
 
@@ -241,6 +241,42 @@ its target. Column numbers use `S`.
 | S11 | user_agent | VARCHAR(255) | — | Yes | — | Truncated client agent |
 | S12 | created_at | TIMESTAMPTZ | — | No | DEFAULT NOW() | Event time |
 
+## 20. saved_theses (3 attributes) — per-account bookmarks
+
+Owner-approved domain addition (2026-11-29). One row per (student, study):
+saving is idempotent and unsaving deletes the row, so this is a set, not a log.
+Replaces the device-local `SharedPreferences` bookmark list, which did not
+follow the student to another machine. ON DELETE CASCADE means a purged study
+cannot strand a bookmark.
+
+| # | Column | Type | Key | Null | Default / Constraint | Description |
+|---|---|---|---|---|---|---|
+| 86 | user_id | INTEGER | PK, FK | No | REFERENCES users(id) ON DELETE CASCADE | Account that saved the study |
+| 87 | thesis_id | INTEGER | PK, FK | No | REFERENCES theses(id) ON DELETE CASCADE | Saved study |
+| 88 | saved_at | TIMESTAMPTZ | — | No | DEFAULT NOW() | Last save time (orders the Library) |
+
+## 21. thesis_views (5 attributes) — per-account reading history
+
+Owner-approved domain addition (2026-11-29). One row per (student, study), so
+reopening a study moves it to the front and bumps `view_count` instead of
+appending a duplicate. Replaces the device-local reading history. There is no
+endpoint that lists another student's rows.
+
+| # | Column | Type | Key | Null | Default / Constraint | Description |
+|---|---|---|---|---|---|---|
+| 89 | user_id | INTEGER | PK, FK | No | REFERENCES users(id) ON DELETE CASCADE | Reading account |
+| 90 | thesis_id | INTEGER | PK, FK | No | REFERENCES theses(id) ON DELETE CASCADE | Study that was opened |
+| 91 | view_count | INTEGER | — | No | DEFAULT 1 | Times this account opened it |
+| 92 | first_viewed_at | TIMESTAMPTZ | — | No | DEFAULT NOW() | First open |
+| 93 | last_viewed_at | TIMESTAMPTZ | — | No | DEFAULT NOW() | Most recent open (orders the Library and anchors the feed) |
+
+> **Addendum 2026-11-29:** `saved_theses` and `thesis_views` were added with
+> owner approval to move bookmarks and reading history from the device to the
+> account. No existing table or column changed; `db/account_state.sql` brings
+> an existing database forward. Recent searches needed no table: the search
+> endpoints already write `search_logs` (§15) with `user_id`, `query` and
+> `created_at`.
+
 ## Attribute count by table
 
 | Table | Attributes | | Table | Attributes |
@@ -253,11 +289,12 @@ its target. Column numbers use `S`.
 | thesis_authors | 3 | | thesis_files | 8 |
 | advisers | 6 | | thesis_embeddings | 6 |
 | search_logs | 6 | | recommendation_logs | 6 |
-| **Domain total** | **84** | | | |
+| saved_theses | 3 | | thesis_views | 5 |
+| **Domain total** | **92** | | | |
 | thesis_reviews (operational) | 6 | | import_jobs (operational) | 16 |
 | security_audit_log (operational) | 12 | | | |
 | **Operational total** | **34** | | | |
 
-The 84 domain attributes plus `theses.accession_no` give 85 domain columns.
-The 34 operational columns are excluded from that total, so 16 domain tables
-and 3 operational tables account for all 19 physical tables.
+The 92 domain attributes plus `theses.accession_no` give 93 domain columns.
+The 34 operational columns are excluded from that total, so 18 domain tables
+and 3 operational tables account for all 21 physical tables.

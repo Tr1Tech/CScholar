@@ -250,10 +250,12 @@ class SemanticSearchRequest(_Base):
 
 
 class RecommendationRequest(_Base):
-    """The student's on-device history, sent to be ranked.
+    """Optional client history for the personalized feed.
 
-    The history itself is not stored server-side; only the resulting
-    impressions are logged in `recommendation_logs`.
+    Since the owner-approved account-state change (2026-11-29), the server
+    ranks against the account's OWN rows in `saved_theses` / `thesis_views`.
+    The id lists are kept for backward compatibility and are only consulted
+    when the account has no rows yet.
     """
     model_config = ConfigDict(extra="ignore", json_schema_extra={
         "example": {
@@ -269,3 +271,39 @@ class RecommendationRequest(_Base):
         default=None, description="Recently opened thesis ids, newest first"
     )
     limit: int | None = Field(default=None, description="1-10 rows")
+
+
+class AccountHistoryEntry(_Base):
+    """One device-history row offered by a client during the one-time import."""
+
+    model_config = ConfigDict(extra="ignore", json_schema_extra={
+        "example": {"thesis_id": 19, "opened_at": "2026-11-28T09:12:00Z"}
+    })
+    thesis_id: int = Field(description="Study that was opened")
+    opened_at: str | None = Field(
+        default=None, description="ISO-8601 timestamp, null when unknown"
+    )
+
+
+class AccountStateImportRequest(_Base):
+    """The legacy device lists, merged into the account once.
+
+    Idempotent: importing twice cannot duplicate a bookmark or overwrite a
+    newer history timestamp.
+    """
+
+    model_config = ConfigDict(extra="ignore", json_schema_extra={
+        "example": {
+            "saved_ids": [7, 19],
+            "history": [
+                {"thesis_id": 19, "opened_at": "2026-11-28T09:12:00Z"},
+                {"thesis_id": 7, "opened_at": None},
+            ],
+        }
+    })
+    saved_ids: list[int] | None = Field(
+        default=None, description="Legacy device bookmarks (ids only)"
+    )
+    history: list[AccountHistoryEntry] | None = Field(
+        default=None, description="Legacy device history, newest first"
+    )

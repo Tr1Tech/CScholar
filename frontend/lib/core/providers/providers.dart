@@ -68,6 +68,13 @@ class AuthNotifier extends Notifier<AsyncValue<User?>> {
             DateTime.now(),
         updatedAt: DateTime.now(),
       );
+      // Merge this device's pre-account bookmarks/history before the account
+      // scope flips, so the first server read already sees them.
+      await runLegacyAccountStateImport(
+        ref,
+        user.id,
+        ref.read(apiServiceProvider),
+      );
       state = AsyncValue.data(user);
       return true;
     } catch (e, st) {
@@ -153,6 +160,13 @@ class AuthNotifier extends Notifier<AsyncValue<User?>> {
               DateTime.now(),
           updatedAt: DateTime.now(),
         );
+        // Restoring a session is the other moment the account scope flips, so
+        // the legacy device lists get their one-time merge here too.
+        await runLegacyAccountStateImport(
+          ref,
+          user.id,
+          ref.read(apiServiceProvider),
+        );
         state = AsyncValue.data(user);
       } catch (_) {
         await prefs.remove('auth_token');
@@ -191,6 +205,97 @@ String localStateKey(String base, int? userId) =>
 final localStateScopeProvider = Provider<int?>((ref) {
   return ref.watch(authProvider.select((state) => state.value?.id));
 });
+
+/// Marks the device's pre-account lists as merged into the account.
+///
+/// The one-time import runs before the account scope flips (see
+/// [runLegacyAccountStateImport]), so the first server read already sees the
+/// imported rows. The flag makes it a once-per-account event; a failed import
+/// leaves it unset and retries on the next sign-in.
+const String _accountStateImportedKey = 'account_state_imported';
+
+/// Whether this device's pre-account lists have already been merged into the
+/// account. Until they have, a server response that is empty must not wipe the
+/// local cache: the import simply has not reached the server yet.
+Future<bool> legacyAccountStateImported(int userId) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getString(localStateKey(_accountStateImportedKey, userId)) !=
+        null;
+  } catch (_) {
+    return false;
+  }
+}
+
+/// Merge the device's pre-account lists into the signed-in account, once.
+///
+/// Owner-approved 2026-11-29: state moved from `SharedPreferences` to
+/// `saved_theses` / `thesis_views`. Existing readers must not lose what they
+/// saved, so the legacy keys are posted to `/api/me/state/import` (idempotent
+/// and visibility-filtered server-side) before the app treats the server as
+/// authoritative.
+Future<void> runLegacyAccountStateImport(
+  Ref ref,
+  int userId,
+  ApiService api,
+) async {
+  try {
+    final prefs = await SharedPreferences.getInstance();
+    final flagKey = localStateKey(_accountStateImportedKey, userId);
+    if (prefs.getString(flagKey) != null) return;
+
+    final savedIds =
+        (prefs.getStringList(localStateKey('saved_thesis_ids', userId)) ??
+                const <String>[])
+            .map(int.tryParse)
+            .whereType<int>()
+            .where((id) => id > 0)
+            .toList();
+
+    final rawHistory = prefs.getStringList(
+      localStateKey('reading_history', userId),
+    );
+    final history = <Map<String, dynamic>>[];
+    if (rawHistory != null) {
+      for (final line in rawHistory) {
+        try {
+          final row = jsonDecode(line);
+          if (row is! Map) continue;
+          final id = (row['id'] as num?)?.toInt();
+          if (id == null || id <= 0) continue;
+          history.add({
+            'thesis_id': id,
+            if (row['at'] is String) 'opened_at': row['at'] as String,
+          });
+        } on FormatException {
+          // A corrupt cache line is not worth failing the whole import.
+        }
+      }
+    } else {
+      // Pre-history installs only kept the id tally, newest first.
+      for (final id
+          in (prefs.getStringList(localStateKey('viewed_thesis_ids', userId)) ??
+                  const <String>[])
+              .map(int.tryParse)
+              .whereType<int>()) {
+        history.add({'thesis_id': id});
+      }
+    }
+
+    if (savedIds.isEmpty && history.isEmpty) {
+      await prefs.setString(flagKey, DateTime.now().toIso8601String());
+      return;
+    }
+    await api.post('/api/me/state/import', {
+      'saved_ids': savedIds,
+      'history': history,
+    });
+    await prefs.setString(flagKey, DateTime.now().toIso8601String());
+  } catch (_) {
+    // Offline or an older server: leave the flag unset so the next sign-in
+    // retries instead of silently dropping the reader's saved studies.
+  }
+}
 
 // Thesis list params
 class ThesisListParams {
@@ -416,10 +521,12 @@ final thesisDetailProvider = thesisProvider;
 
 // Saved thesis IDs as a simple Set<int> — easy to check membership.
 //
-// Persisted on the device, not the server: the recommender receives these
-// ids with each request, so no per-student row is stored in the database.
-// The stored list is namespaced by account (see [localStateKey]) so a new
-// account never inherits the previous reader's bookmarks.
+// The account is the source of truth since the owner-approved account-state
+// change (2026-11-29): the set is hydrated from `/api/me/saved-theses` and
+// every toggle writes through to the server. SharedPreferences keeps only a
+// read-through cache, so the bookmark shows instantly on load and still works
+// offline. Namespaced by account (see [localStateKey]) so a new account never
+// inherits the previous reader's bookmarks.
 final savedThesisIdsProvider =
     NotifierProvider<SavedThesisIdsNotifier, Set<int>>(
       () => SavedThesisIdsNotifier(),
@@ -428,12 +535,12 @@ final savedThesisIdsProvider =
 class SavedThesisIdsNotifier extends Notifier<Set<int>> {
   static const _prefsKey = 'saved_thesis_ids';
 
-  /// Bumped on every account change. A prefs read started for the previous
-  /// account must not land on the new one.
+  /// Bumped on every account change. A cache or server read started for the
+  /// previous account must not land on the new one.
   int _generation = 0;
 
-  /// Set as soon as the reader changes a bookmark. A slow prefs read must not
-  /// overwrite a newer local action with the disk copy.
+  /// Set as soon as the reader changes a bookmark. A slow read must not
+  /// overwrite a newer local action.
   bool _touched = false;
 
   @override
@@ -441,24 +548,50 @@ class SavedThesisIdsNotifier extends Notifier<Set<int>> {
     final userId = ref.watch(localStateScopeProvider);
     _generation++;
     _touched = false;
-    _restore(userId, _generation);
+    _sync(userId, _generation);
     return {};
   }
 
-  Future<void> _restore(int? userId, int generation) async {
+  Future<Set<int>> _readCache(int? userId) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw =
-          prefs.getStringList(localStateKey(_prefsKey, userId)) ??
-          const <String>[];
-      final ids = raw.map(int.tryParse).whereType<int>().toSet();
-      if (!ref.mounted || generation != _generation || _touched) return;
-      if (ids.isNotEmpty) {
-        state = ids;
-        ref.invalidate(recommendationsProvider);
-      }
+      return (prefs.getStringList(localStateKey(_prefsKey, userId)) ??
+              const <String>[])
+          .map(int.tryParse)
+          .whereType<int>()
+          .toSet();
     } catch (_) {
       // No prefs available (tests, first run): start empty.
+      return {};
+    }
+  }
+
+  Future<void> _sync(int? userId, int generation) async {
+    final cached = await _readCache(userId);
+    if (!ref.mounted || generation != _generation) return;
+    if (!_touched && cached.isNotEmpty) state = cached;
+    // Signed out (pre-login browsing): the cache is all there is.
+    if (userId == null) return;
+    try {
+      final data = await ref
+          .read(apiServiceProvider)
+          .get('/api/me/saved-theses');
+      final ids = ((data as Map)['ids'] as List<dynamic>? ?? const <dynamic>[])
+          .map((id) => (id as num).toInt())
+          .toSet();
+      if (!ref.mounted || generation != _generation || _touched) return;
+      if (ids.isEmpty && cached.isNotEmpty) {
+        // The account has no rows yet and this device still holds pre-account
+        // bookmarks: the one-time import has not reached the server. Keep the
+        // cached list instead of erasing what the reader saved.
+        if (!await legacyAccountStateImported(userId)) return;
+        if (!ref.mounted || generation != _generation || _touched) return;
+      }
+      state = ids;
+      await _persist(ids, userId);
+      ref.invalidate(recommendationsProvider);
+    } catch (_) {
+      // Offline or signed out: the cached bookmarks stay usable.
     }
   }
 
@@ -470,7 +603,7 @@ class SavedThesisIdsNotifier extends Notifier<Set<int>> {
         ids.map((id) => id.toString()).toList(),
       );
     } catch (_) {
-      // Losing a bookmark write is not worth surfacing to the reader.
+      // Losing a cache write is not worth surfacing to the reader.
     }
   }
 
@@ -478,128 +611,89 @@ class SavedThesisIdsNotifier extends Notifier<Set<int>> {
     final userId = ref.read(localStateScopeProvider);
     _touched = true;
     final wasSaved = state.contains(id);
+    final previous = state;
     final next = wasSaved ? ({...state}..remove(id)) : {...state, id};
     state = next;
     _persist(next, userId);
-    if (!wasSaved) {
-      // Saving is an action: the feed re-anchors on this study.
-      ref.read(recommendationAnchorProvider.notifier).setAnchor(id, 'saved');
-    } else {
-      ref.invalidate(recommendationsProvider);
+    _write(userId, id, wasSaved: wasSaved, previous: previous);
+  }
+
+  Future<void> _write(
+    int? userId,
+    int id, {
+    required bool wasSaved,
+    required Set<int> previous,
+  }) async {
+    // Signed out: nothing to write to, but the local feed still re-anchors on
+    // a save the reader just made on this device.
+    if (userId == null) {
+      if (wasSaved) {
+        ref.invalidate(recommendationsProvider);
+      } else {
+        ref.read(recommendationAnchorProvider.notifier).setAnchor(id, 'saved');
+      }
+      return;
+    }
+    try {
+      final api = ref.read(apiServiceProvider);
+      if (wasSaved) {
+        await api.delete('/api/me/saved-theses/$id');
+      } else {
+        await api.post('/api/me/saved-theses/$id', const <String, dynamic>{});
+      }
+      if (!ref.mounted) return;
+      if (wasSaved) {
+        ref.invalidate(recommendationsProvider);
+      } else {
+        // Saving is an action: the feed re-anchors on this study, after the
+        // server has the row, so the request cannot race the write.
+        ref.read(recommendationAnchorProvider.notifier).setAnchor(id, 'saved');
+      }
+    } catch (_) {
+      // The server refused the change: put the bookmark back instead of
+      // showing a saved state that would vanish on the next sync.
+      if (!ref.mounted) return;
+      state = previous;
+      await _persist(previous, userId);
     }
   }
 
   void clear() {
     final userId = ref.read(localStateScopeProvider);
     _touched = true;
+    final previous = state;
     state = {};
     _persist({}, userId);
-    ref.invalidate(recommendationsProvider);
+    _clearRemote(userId, previous);
+  }
+
+  Future<void> _clearRemote(int? userId, Set<int> previous) async {
+    if (userId == null) return;
+    try {
+      await ref.read(apiServiceProvider).delete('/api/me/saved-theses');
+      if (ref.mounted) ref.invalidate(recommendationsProvider);
+    } catch (_) {
+      if (!ref.mounted) return;
+      state = previous;
+      await _persist(previous, userId);
+    }
   }
 }
 
-// Studies this account has opened, newest first.
+// Studies this account has opened, newest first — the distinct tally.
 //
-// The schema has no per-student view table, so history stays on the device
-// like the saved set. Only the count is surfaced (the dashboard strip); the
-// ids themselves never leave the phone.
-//
-// Namespaced by account (see [localStateKey]): a freshly registered account
-// must start at zero instead of inheriting the previous reader's history.
-final viewedThesisIdsProvider =
-    NotifierProvider<ViewedThesisIdsNotifier, List<int>>(
-      () => ViewedThesisIdsNotifier(),
-    );
+// Derived from [readingHistoryProvider]: the server stores one row per
+// (account, study), so the history list already IS a distinct tally. A second
+// device-local list would only create a way for the two to disagree.
+final viewedThesisIdsProvider = Provider<List<int>>((ref) {
+  return [for (final entry in ref.watch(readingHistoryProvider)) entry.id];
+});
 
-class ViewedThesisIdsNotifier extends Notifier<List<int>> {
-  static const _prefsKey = 'viewed_thesis_ids';
-
-  /// The strip counts distinct studies, so the list is a tally, not an
-  /// archive. Cap it so prefs cannot grow without bound.
-  static const int _cap = 200;
-
-  /// Bumped on every account change, so a slow prefs read for the previous
-  /// account cannot land on this one.
-  int _generation = 0;
-
-  /// Set as soon as a view is recorded. A slow prefs read must not overwrite
-  /// a newer local write with the disk copy.
-  bool _touched = false;
-
-  @override
-  List<int> build() {
-    final userId = ref.watch(localStateScopeProvider);
-    _generation++;
-    _touched = false;
-    _restore(userId, _generation);
-    return const [];
-  }
-
-  Future<void> _restore(int? userId, int generation) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      final raw =
-          prefs.getStringList(localStateKey(_prefsKey, userId)) ??
-          const <String>[];
-      final ids = raw.map(int.tryParse).whereType<int>().toList();
-      if (!ref.mounted || generation != _generation || _touched) return;
-      if (ids.isNotEmpty) state = ids;
-    } catch (_) {
-      // No prefs available (tests, first run): start empty.
-    }
-  }
-
-  Future<void> _persist(List<int> ids, int? userId) async {
-    try {
-      final prefs = await SharedPreferences.getInstance();
-      await prefs.setStringList(
-        localStateKey(_prefsKey, userId),
-        ids.map((id) => id.toString()).toList(),
-      );
-    } catch (_) {
-      // Losing a view count is not worth surfacing to the reader.
-    }
-  }
-
-  /// Records one open. Re-opening a study that is already counted is a no-op,
-  /// so the number means "distinct studies this account has read".
-  void record(int id) {
-    if (id <= 0 || state.contains(id)) return;
-    final userId = ref.read(localStateScopeProvider);
-    _touched = true;
-    final next = <int>[id, ...state];
-    state = next.length > _cap ? next.sublist(0, _cap) : next;
-    _persist(state, userId);
-  }
-
-  /// Drops one study from the distinct tally, mirroring a history-row delete.
-  void remove(int id) {
-    if (!state.contains(id)) return;
-    final userId = ref.read(localStateScopeProvider);
-    _touched = true;
-    final next = [...state]..remove(id);
-    state = next;
-    _persist(next, userId);
-    ref.invalidate(recommendationsProvider);
-  }
-
-  /// Clears the tally. The Library's "Clear history" action also clears the
-  /// timestamped list; the two stay in step so the dashboard count and the
-  /// visible history never disagree.
-  void clear() {
-    final userId = ref.read(localStateScopeProvider);
-    _touched = true;
-    state = const [];
-    _persist(const [], userId);
-    ref.invalidate(recommendationsProvider);
-  }
-}
-
-/// One row of the device-local reading history.
+/// One row of this account's reading history.
 ///
-/// [openedAt] is null for entries migrated from the old id-only list, which
-/// had no timestamps. Those render under "Earlier" instead of pretending they
-/// were opened today.
+/// [openedAt] is the server's `last_viewed_at`; it is null only for entries
+/// migrated from the old id-only device list, which had no timestamps. Those
+/// render under "Earlier" instead of pretending they were opened today.
 class ReadingHistoryEntry {
   const ReadingHistoryEntry({required this.id, this.openedAt});
 
@@ -610,6 +704,18 @@ class ReadingHistoryEntry {
     'id': id,
     if (openedAt != null) 'at': openedAt!.toIso8601String(),
   };
+
+  /// One row of `GET /api/me/history`.
+  static ReadingHistoryEntry? fromApi(Object? raw) {
+    if (raw is! Map) return null;
+    final id = (raw['thesis_id'] as num?)?.toInt();
+    if (id == null || id <= 0) return null;
+    final at = raw['last_viewed_at'];
+    return ReadingHistoryEntry(
+      id: id,
+      openedAt: at is String ? DateTime.tryParse(at) : null,
+    );
+  }
 
   static ReadingHistoryEntry? fromJson(Object? raw) {
     if (raw is! Map) return null;
@@ -624,14 +730,10 @@ class ReadingHistoryEntry {
 
 /// Studies this account opened, newest first, with timestamps.
 ///
-/// Kept beside [viewedThesisIdsProvider] rather than replacing it: that
-/// provider owns the distinct "studies read" tally and the recommendation
-/// exclusion payload, both of which predate history and are asserted by
-/// existing tests. This one owns recency — reopening a study moves it to the
-/// front, which the tally deliberately does not do.
-///
-/// Device-local and per account, like every other personal surface. No table:
-/// the schema has no per-student view log.
+/// The account is the source of truth (owner-approved account-state change,
+/// 2026-11-29): hydrated from `/api/me/history`, with SharedPreferences kept
+/// only as a read-through cache. One row per study — reopening moves it to the
+/// front and the server keeps the authoritative timestamp and view count.
 final readingHistoryProvider =
     NotifierProvider<ReadingHistoryNotifier, List<ReadingHistoryEntry>>(
       () => ReadingHistoryNotifier(),
@@ -640,7 +742,7 @@ final readingHistoryProvider =
 class ReadingHistoryNotifier extends Notifier<List<ReadingHistoryEntry>> {
   static const _prefsKey = 'reading_history';
 
-  /// Same ceiling as the tally, so the two lists cannot drift in length.
+  /// Ceiling shared with the server, so the two lists cannot drift in length.
   static const int _cap = 200;
 
   int _generation = 0;
@@ -651,22 +753,44 @@ class ReadingHistoryNotifier extends Notifier<List<ReadingHistoryEntry>> {
     final userId = ref.watch(localStateScopeProvider);
     _generation++;
     _touched = false;
-    _restore(userId, _generation);
+    _sync(userId, _generation);
     return const [];
   }
 
-  Future<void> _restore(int? userId, int generation) async {
+  Future<void> _sync(int? userId, int generation) async {
+    final cached = await _readCache(userId);
+    if (!ref.mounted || generation != _generation) return;
+    if (!_touched) state = cached;
+    if (userId == null) return;
+    try {
+      final data = await ref.read(apiServiceProvider).get('/api/me/history');
+      final items = (data as Map)['items'] as List<dynamic>? ?? const [];
+      final entries = items
+          .map(ReadingHistoryEntry.fromApi)
+          .whereType<ReadingHistoryEntry>()
+          .toList();
+      if (!ref.mounted || generation != _generation || _touched) return;
+      if (entries.isEmpty && cached.isNotEmpty) {
+        // Same guard as bookmarks: an empty account before the one-time import
+        // must not erase the history this device already had.
+        if (!await legacyAccountStateImported(userId)) return;
+        if (!ref.mounted || generation != _generation || _touched) return;
+      }
+      state = entries;
+      await _persist(entries, userId);
+    } catch (_) {
+      // Offline: the cached history stays usable.
+    }
+  }
+
+  Future<List<ReadingHistoryEntry>> _readCache(int? userId) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final key = localStateKey(_prefsKey, userId);
-      final raw = prefs.getStringList(key);
-
-      List<ReadingHistoryEntry> entries;
+      final raw = prefs.getStringList(localStateKey(_prefsKey, userId));
       if (raw != null) {
         // A present key — even an empty one — is authoritative. An empty list
-        // means the reader cleared history; it must not be re-seeded from the
-        // legacy tally.
-        entries = raw
+        // means the reader cleared history; it must not be re-seeded.
+        return raw
             .map((line) {
               try {
                 return ReadingHistoryEntry.fromJson(jsonDecode(line));
@@ -676,24 +800,20 @@ class ReadingHistoryNotifier extends Notifier<List<ReadingHistoryEntry>> {
             })
             .whereType<ReadingHistoryEntry>()
             .toList();
-      } else {
-        // First run after the upgrade: the old id-only list becomes history
-        // without timestamps, newest-first as it was stored.
-        final legacy =
-            prefs.getStringList(localStateKey('viewed_thesis_ids', userId)) ??
-            const <String>[];
-        entries = legacy
-            .map((id) => int.tryParse(id))
-            .whereType<int>()
-            .where((id) => id > 0)
-            .map((id) => ReadingHistoryEntry(id: id))
-            .toList();
       }
-
-      if (!ref.mounted || generation != _generation || _touched) return;
-      state = entries;
+      // First run after the upgrade: the old id-only list becomes history
+      // without timestamps, newest-first as it was stored. The server import
+      // fills the real timestamps in.
+      return (prefs.getStringList(localStateKey('viewed_thesis_ids', userId)) ??
+              const <String>[])
+          .map(int.tryParse)
+          .whereType<int>()
+          .where((id) => id > 0)
+          .map((id) => ReadingHistoryEntry(id: id))
+          .toList();
     } catch (_) {
       // No prefs (tests, first run): start empty.
+      return const [];
     }
   }
 
@@ -705,7 +825,7 @@ class ReadingHistoryNotifier extends Notifier<List<ReadingHistoryEntry>> {
         entries.map((entry) => jsonEncode(entry.toJson())).toList(),
       );
     } catch (_) {
-      // Losing one history row is not worth interrupting the reader.
+      // Losing one cache row is not worth interrupting the reader.
     }
   }
 
@@ -716,28 +836,91 @@ class ReadingHistoryNotifier extends Notifier<List<ReadingHistoryEntry>> {
     final userId = ref.read(localStateScopeProvider);
     final entry = ReadingHistoryEntry(id: id, openedAt: at ?? DateTime.now());
     _touched = true;
+    final previous = state;
     final next = <ReadingHistoryEntry>[
       entry,
       ...state.where((existing) => existing.id != id),
     ];
     state = next.length > _cap ? next.sublist(0, _cap) : next;
     _persist(state, userId);
+    _recordRemote(userId, id, previous);
+  }
+
+  Future<void> _recordRemote(
+    int? userId,
+    int id,
+    List<ReadingHistoryEntry> previous,
+  ) async {
+    if (userId == null) {
+      // Signed out: keep the local anchor so browsing still personalizes the
+      // local feed.
+      ref.read(recommendationAnchorProvider.notifier).setAnchor(id, 'viewed');
+      return;
+    }
+    try {
+      await ref
+          .read(apiServiceProvider)
+          .post('/api/me/history/$id', const <String, dynamic>{});
+      if (!ref.mounted) return;
+      // Opening is an action: the feed re-anchors on this study, after the
+      // server has the row, so the request cannot race the write.
+      ref.read(recommendationAnchorProvider.notifier).setAnchor(id, 'viewed');
+    } catch (_) {
+      if (!ref.mounted) return;
+      state = previous;
+      await _persist(previous, userId);
+    }
   }
 
   void remove(int id) {
     if (!state.any((entry) => entry.id == id)) return;
     final userId = ref.read(localStateScopeProvider);
     _touched = true;
+    final previous = state;
     final next = state.where((entry) => entry.id != id).toList();
     state = next;
     _persist(next, userId);
+    _removeRemote(userId, id, previous);
+  }
+
+  Future<void> _removeRemote(
+    int? userId,
+    int id,
+    List<ReadingHistoryEntry> previous,
+  ) async {
+    if (userId == null) return;
+    try {
+      await ref.read(apiServiceProvider).delete('/api/me/history/$id');
+      if (ref.mounted) ref.invalidate(recommendationsProvider);
+    } catch (_) {
+      if (!ref.mounted) return;
+      state = previous;
+      await _persist(previous, userId);
+    }
   }
 
   void clear() {
     final userId = ref.read(localStateScopeProvider);
     _touched = true;
+    final previous = state;
     state = const [];
     _persist(const [], userId);
+    _clearRemote(userId, previous);
+  }
+
+  Future<void> _clearRemote(
+    int? userId,
+    List<ReadingHistoryEntry> previous,
+  ) async {
+    if (userId == null) return;
+    try {
+      await ref.read(apiServiceProvider).delete('/api/me/history');
+      if (ref.mounted) ref.invalidate(recommendationsProvider);
+    } catch (_) {
+      if (!ref.mounted) return;
+      state = previous;
+      await _persist(previous, userId);
+    }
   }
 }
 
@@ -790,14 +973,15 @@ final historyThesesProvider = FutureProvider.autoDispose<List<HistoryItem>>((
   ];
 });
 
-/// The study the dashboard feed is currently anchored on.
+/// The study the dashboard feed was last anchored on, as a local hint.
 ///
-/// The last thing the student acted on — opened or saved — replaces the
-/// previous anchor. One item keeps the explanation to a single sentence:
-/// "you viewed X, so here is what is closest to X".
+/// Kept as a read-through cache of the last action so the caption can be
+/// rebuilt without a round trip, and so an action (view/save) invalidates the
+/// feed. The server reads the authoritative row from `saved_theses` /
+/// `thesis_views`; this is never the source of truth any more.
 ///
-/// Namespaced per account: the dashboard caption is personal history, so a
-/// newly registered account must not inherit "because you viewed X".
+/// Namespaced per account: a newly registered account must not start with
+/// "because you viewed X" from the previous reader.
 class ThesisAnchor {
   const ThesisAnchor({required this.id, required this.kind});
 
@@ -911,28 +1095,18 @@ class RecommendationFeed {
 
 /// Personalized recommendations for the signed-in student.
 ///
-/// The server ranks against a centroid built from the ids sent here; the
-/// history itself never leaves the device.
+/// The server ranks against the account's own last action (`saved_theses` /
+/// `thesis_views`, owner-approved 2026-11-29) and answers "Because you
+/// viewed/saved X". No history is sent from this device any more.
 final recommendationsProvider = FutureProvider.autoDispose<RecommendationFeed>((
   ref,
 ) async {
-  // One anchor, not a profile: the last study opened or saved. With exactly
-  // one source the server answers "Because you viewed/saved X", which is the
-  // sentence the UI prints.
-  //
-  // Watching (not reading) the anchor matters across account switches: the
-  // anchor is per-account, so a new account's feed must be rebuilt even when
-  // that account has no anchor yet (instead of reusing the old caption).
-  final anchor = ref.watch(recommendationAnchorProvider);
-  final savedIds = <int>[
-    if (anchor != null && anchor.kind == 'saved') anchor.id,
-  ];
-  final viewedIds = <int>[
-    if (anchor != null && anchor.kind == 'viewed') anchor.id,
-  ];
+  // The anchor stays watched (not read) so an action rebuilds the feed across
+  // account switches too; its VALUE is now only a local hint — the server
+  // reads the authoritative row. Kept as a local cache of the last action for
+  // the offline/first-paint caption.
+  ref.watch(recommendationAnchorProvider);
   final data = await ref.read(apiServiceProvider).post('/api/recommendations', {
-    'saved_ids': savedIds,
-    'viewed_ids': viewedIds,
     'limit': 4,
   });
   final map = data as Map<String, dynamic>;
@@ -1201,8 +1375,9 @@ final usersProvider = FutureProvider.autoDispose<List<User>>((ref) async {
   return raw.map((e) => User.fromJson(e as Map<String, dynamic>)).toList();
 });
 
-// Saved studies — the bookmarked IDs are kept per account on this device, but
-// every study shown is re-loaded from the database so no stale/offline copy is
+// Saved studies — the bookmarked ids come from the account
+// (`/api/me/saved-theses`, cached on the device for instant paint), and every
+// study shown is re-loaded from the database so no stale/offline copy is
 // displayed.
 final savedThesesProvider = FutureProvider.autoDispose<List<Thesis>>((
   ref,
@@ -1225,12 +1400,12 @@ final savedThesesProvider = FutureProvider.autoDispose<List<Thesis>>((
   return saved;
 });
 
-/// Queries the student has run, newest first, kept on this device only.
+/// Queries the student has run, newest first, kept on the account.
 ///
-/// Written by the repository search box and read by the profile card. Nothing
-/// is sent to the server just to keep the list — the query only travels when
-/// the student is actually searching with it. Namespaced per account, so a new
-/// account starts with an empty history.
+/// `search_logs` is the store: the search endpoints already write one row per
+/// call, so the account's own rows are the history (no new table). The device
+/// keeps a read-through cache so the profile card paints instantly; removing
+/// or clearing a query deletes that account's rows and nothing else.
 final recentSearchesProvider =
     NotifierProvider<RecentSearchesNotifier, List<String>>(
       () => RecentSearchesNotifier(),
@@ -1240,12 +1415,12 @@ class RecentSearchesNotifier extends Notifier<List<String>> {
   static const _prefsKey = 'recent_search_queries';
   static const _maxEntries = 6;
 
-  /// Bumped on every account change so a stale prefs read cannot apply the
-  /// previous account's history to this one.
+  /// Bumped on every account change so a stale read cannot apply the previous
+  /// account's history to this one.
   int _generation = 0;
 
-  /// Set as soon as a query is recorded, so a slow prefs read cannot replace
-  /// the fresh local list with the older disk copy.
+  /// Set as soon as a query is recorded, so a slow read cannot replace the
+  /// fresh local list with the older copy.
   bool _touched = false;
 
   @override
@@ -1253,25 +1428,39 @@ class RecentSearchesNotifier extends Notifier<List<String>> {
     final userId = ref.watch(localStateScopeProvider);
     _generation++;
     _touched = false;
-    _restore(userId, _generation);
+    _sync(userId, _generation);
     return const [];
   }
 
-  Future<void> _restore(int? userId, int generation) async {
+  Future<void> _sync(int? userId, int generation) async {
+    final cached = await _readCache(userId);
+    if (!ref.mounted || generation != _generation) return;
+    if (!_touched && cached.isNotEmpty) state = cached;
+    if (userId == null) return;
+    try {
+      final data = await ref
+          .read(apiServiceProvider)
+          .get('/api/me/recent-searches?limit=$_maxEntries');
+      final queries =
+          ((data as Map)['queries'] as List<dynamic>? ?? const <dynamic>[])
+              .whereType<String>()
+              .toList();
+      if (!ref.mounted || generation != _generation || _touched) return;
+      state = queries;
+      await _persist(queries, userId);
+    } catch (_) {
+      // Offline: the cached list stays usable.
+    }
+  }
+
+  Future<List<String>> _readCache(int? userId) async {
     try {
       final prefs = await SharedPreferences.getInstance();
-      final raw =
-          prefs.getStringList(localStateKey(_prefsKey, userId)) ??
+      return prefs.getStringList(localStateKey(_prefsKey, userId)) ??
           const <String>[];
-      if (!ref.mounted ||
-          generation != _generation ||
-          _touched ||
-          raw.isEmpty) {
-        return;
-      }
-      state = raw;
     } catch (_) {
       // No prefs available (tests, first run): start empty.
+      return const [];
     }
   }
 
@@ -1289,6 +1478,9 @@ class RecentSearchesNotifier extends Notifier<List<String>> {
   /// Live search produces a ladder of prefixes ("mach", "machine", "machine
   /// learning"), so a query that extends — or shortens — an existing entry
   /// replaces it instead of filling the card with near-duplicates.
+  ///
+  /// The server already logged the query when it ran, so this only updates the
+  /// cache/list; there is no extra write to send.
   void record(String query) {
     final q = query.trim().replaceAll(RegExp(r'\s+'), ' ');
     if (q.isEmpty) return;
@@ -1317,16 +1509,48 @@ class RecentSearchesNotifier extends Notifier<List<String>> {
     if (next.length == state.length) return;
     final userId = ref.read(localStateScopeProvider);
     _touched = true;
+    final previous = state;
     state = next;
     _persist(next, userId);
+    _forgetRemote(userId, Uri.encodeQueryComponent(query), previous);
   }
 
   void clear() {
     if (state.isEmpty) return;
     final userId = ref.read(localStateScopeProvider);
     _touched = true;
+    final previous = state;
     state = const [];
     _persist(const [], userId);
+    _clearRemote(userId, previous);
+  }
+
+  Future<void> _forgetRemote(
+    int? userId,
+    String encodedQuery,
+    List<String> previous,
+  ) async {
+    if (userId == null) return;
+    try {
+      await ref
+          .read(apiServiceProvider)
+          .delete('/api/me/recent-searches?query=$encodedQuery');
+    } catch (_) {
+      if (!ref.mounted) return;
+      state = previous;
+      await _persist(previous, userId);
+    }
+  }
+
+  Future<void> _clearRemote(int? userId, List<String> previous) async {
+    if (userId == null) return;
+    try {
+      await ref.read(apiServiceProvider).delete('/api/me/recent-searches');
+    } catch (_) {
+      if (!ref.mounted) return;
+      state = previous;
+      await _persist(previous, userId);
+    }
   }
 }
 

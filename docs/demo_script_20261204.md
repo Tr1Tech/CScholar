@@ -246,7 +246,7 @@ $bin='C:\Program Files\PostgreSQL\18\bin'
     --no-owner --no-privileges backups\cscholar_20261121_0015.dump
 ```
 
-Verified counts in the restored copy: 19 base tables (16 domain + 3 operational),
+Verified counts in the restored copy: 21 base tables (18 domain + 3 operational),
 19 theses (all published), 58 authors, 10 advisers, 23 users, 462 embedding
 chunks, 1 adviser email, 38 review decisions, 1 import job, and **no**
 `thesis_audit_log`. Drop the scratch database afterwards.

@@ -3,9 +3,9 @@
 | Field | Value |
 |---|---|
 | Document | CScholar — Normalization Verification Report |
-| Version | 1.2 |
-| Date | 2026-11-27 |
-| Source of truth | `db/schema.sql` (16 domain relations + 3 operational tables) |
+| Version | 1.3 |
+| Date | 2026-11-29 |
+| Source of truth | `db/schema.sql` (18 domain relations + 3 operational tables) |
 
 ## Method
 
@@ -18,7 +18,7 @@ For each relation R:
 
 ## Result summary
 
-**All 16 domain relations pass 1NF, 2NF and 3NF. All 16 also satisfy BCNF** — the only determinants of non-trivial functional dependencies are candidate keys / superkeys, so the BCNF condition is met in every relation. Because BCNF ⊂ 3NF ⊂ 2NF ⊂ 1NF, this verifies the whole domain model at every level. The three operational tables (`thesis_reviews`, `import_jobs`, `security_audit_log`) are verified separately below and also pass 1NF–BCNF; they are excluded from the 16-relation count because they are workflow records, not domain entities.
+**All 18 domain relations pass 1NF, 2NF and 3NF. All 18 also satisfy BCNF** — the only determinants of non-trivial functional dependencies are candidate keys / superkeys, so the BCNF condition is met in every relation. Because BCNF ⊂ 3NF ⊂ 2NF ⊂ 1NF, this verifies the whole domain model at every level. The three operational tables (`thesis_reviews`, `import_jobs`, `security_audit_log`) are verified separately below and also pass 1NF–BCNF; they are excluded from the 18-relation count because they are workflow records, not domain entities.
 
 | # | Relation | Candidate key(s) | Detected non-trivial FDs | 1NF | 2NF | 3NF | BCNF |
 |---|---|---|---|---|---|---|---|
@@ -38,11 +38,13 @@ For each relation R:
 | 14 | thesis_embeddings | id | id→all | ✅ | ✅ | ✅ | ✅ |
 | 15 | search_logs | id | id→all | ✅ | ✅ | ✅ | ✅ |
 | 16 | recommendation_logs | id | id→all | ✅ | ✅ | ✅ | ✅ |
+| 17 | saved_theses | (user_id, thesis_id) | (user_id, thesis_id)→saved_at | ✅ | ✅ | ✅ | ✅ |
+| 18 | thesis_views | (user_id, thesis_id) | (user_id, thesis_id)→view_count, first_viewed_at, last_viewed_at | ✅ | ✅ | ✅ | ✅ |
 
 ### Operational tables (verified separately)
 
 These tables support workflows rather than the domain model, so they are not
-counted among the 16 core relations. Both still satisfy 1NF–BCNF.
+counted among the 18 core relations. Both still satisfy 1NF–BCNF.
 
 | # | Relation | Candidate key(s) | Detected non-trivial FDs | 1NF | 2NF | 3NF | BCNF |
 |---|---|---|---|---|---|---|---|
@@ -99,6 +101,12 @@ Pure associative table with PK `(thesis_id, keyword_id)` → BCNF.
 ### recommendation_logs
 `id` PK; `source_thesis_id` and `recommended_thesis_id` are two separate FKs to `theses` (correctly modeled as two relationships, not one multi-valued attribute). All attributes depend on `id` → 3NF; only determinant is `id` → BCNF.
 
+### saved_theses
+Composite PK `(user_id, thesis_id)`: the pair is the whole row's identity, and `saved_at` depends on the full pair only → 2NF (no partial dependency; neither column alone determines the timestamp). No non-key attribute determines another → 3NF and BCNF.
+
+### thesis_views
+Composite PK `(user_id, thesis_id)`; `view_count`, `first_viewed_at`, `last_viewed_at` depend on the full pair, not on either column alone → 2NF. No transitive dependency among the non-key attributes → 3NF and BCNF.
+
 ### thesis_reviews (operational)
 `id` PK; `thesis_id` and `reviewer_id` are FKs (many-to-one), not multi-valued attributes. `decision`, `notes` and `created_at` depend directly on `id`; `id` is the only determinant → BCNF.
 
@@ -107,6 +115,6 @@ Pure associative table with PK `(thesis_id, keyword_id)` → BCNF.
 
 ## Conclusion
 
-- **Core domain relations verified at 3NF: 16 of 16** (theses and its 15 companions, including all 4 junction tables).
-- **Relations evaluated for BCNF: 16 of 16 domain — all pass**, because no relation contains a non-trivial functional dependency whose determinant is not a superkey.
-- **Operational tables: 3 of 3** (`thesis_reviews`, `import_jobs`, `security_audit_log`) also pass 1NF–BCNF; they are not counted in the 16 domain relations.
+- **Core domain relations verified at 3NF: 18 of 18** (theses and its 17 companions, including all 4 junction tables and the 2 per-account relations).
+- **Relations evaluated for BCNF: 18 of 18 domain — all pass**, because no relation contains a non-trivial functional dependency whose determinant is not a superkey.
+- **Operational tables: 3 of 3** (`thesis_reviews`, `import_jobs`, `security_audit_log`) also pass 1NF–BCNF; they are not counted in the 18 domain relations.

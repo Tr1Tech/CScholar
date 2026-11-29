@@ -25,6 +25,7 @@ tags_metadata = [
     {"name": "Upload", "description": "PDF upload and OCR"},
     {"name": "Embeddings", "description": "AI embedding generation"},
     {"name": "Dashboard", "description": "Admin and faculty dashboard data"},
+    {"name": "Account", "description": "The signed-in account's own saved studies, reading history and recent searches"},
     {"name": "Admin", "description": "Endpoints restricted to administrators (admin only)"},
 ]
 
@@ -393,6 +394,7 @@ from .routes import (
     swagger,
     import_batch,
     audit,
+    me,
 )
 
 app.include_router(health.router)
@@ -405,6 +407,7 @@ app.include_router(ocr.router)
 app.include_router(embedding.router)
 app.include_router(import_batch.router)
 app.include_router(audit.router)
+app.include_router(me.router)
 app.include_router(swagger.router)
 
 

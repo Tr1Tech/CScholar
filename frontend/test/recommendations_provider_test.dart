@@ -16,8 +16,7 @@ class _FakeApi extends ApiService {
     if (endpoint == '/api/recommendations') {
       posts.add(Map<String, dynamic>.from(body));
       return <String, dynamic>{
-        'personalized': (body['viewed_ids'] as List).isNotEmpty ||
-            (body['saved_ids'] as List).isNotEmpty,
+        'personalized': false,
         'basis': 'test',
         'items': <dynamic>[],
       };
@@ -39,16 +38,28 @@ ProviderContainer _container(_FakeApi api) {
 void main() {
   setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
 
-  test('viewing a thesis anchors the feed on it', () async {
+  test('the feed asks the server without sending history', () async {
     final api = _FakeApi();
     final container = _container(api);
 
     await container.read(recommendationsProvider.future);
     expect(api.posts.length, 1);
-    expect(api.posts.first['viewed_ids'], isEmpty);
-    expect(api.posts.first['saved_ids'], isEmpty);
+    // The account owns the anchor now: the client sends no ids at all.
+    expect(api.posts.first.containsKey('saved_ids'), isFalse);
+    expect(api.posts.first.containsKey('viewed_ids'), isFalse);
+    expect(api.posts.first['limit'], 4);
+  });
 
-    container.read(recommendationAnchorProvider.notifier)
+  test('viewing a thesis rebuilds the feed', () async {
+    final api = _FakeApi();
+    final container = _container(api);
+
+    await container.read(recommendationsProvider.future);
+    expect(api.posts.length, 1);
+
+    container.read(readingHistoryProvider.notifier).record(59);
+    container
+        .read(recommendationAnchorProvider.notifier)
         .setAnchor(59, 'viewed');
     await container.read(recommendationsProvider.future);
 
@@ -57,8 +68,6 @@ void main() {
       2,
       reason: 'anchoring must trigger a new recommendation request',
     );
-    expect(api.posts.last['viewed_ids'], [59]);
-    expect(api.posts.last['saved_ids'], isEmpty);
   });
 
   test('saving a thesis re-anchors the feed on it', () async {
@@ -68,15 +77,17 @@ void main() {
     await container.read(recommendationsProvider.future);
     expect(api.posts.length, 1);
 
+    // Signed out in this container: the bookmark stays device-local, but the
+    // feed still re-anchors on the save the reader just made.
     container.read(savedThesisIdsProvider.notifier).toggle(46);
     await container.read(recommendationsProvider.future);
 
     expect(api.posts.length, 2);
-    expect(api.posts.last['saved_ids'], [46]);
-    expect(api.posts.last['viewed_ids'], isEmpty);
+    expect(container.read(recommendationAnchorProvider)?.kind, 'saved');
+    expect(container.read(recommendationAnchorProvider)?.id, 46);
   });
 
-  test('unsaving does not change the anchor', () async {
+  test('unsaving keeps the anchor', () async {
     final api = _FakeApi();
     final container = _container(api);
 
@@ -88,10 +99,9 @@ void main() {
     expect(container.read(recommendationAnchorProvider)?.kind, 'saved');
     expect(container.read(recommendationAnchorProvider)?.id, 46);
     await container.read(recommendationsProvider.future);
-    expect(api.posts.last['saved_ids'], [46]);
   });
 
-  test('a restored anchor is sent with the request', () async {
+  test('a restored anchor rebuilds the feed', () async {
     SharedPreferences.setMockInitialValues(<String, Object>{
       'reco_anchor_id': '59',
       'reco_anchor_kind': 'viewed',
@@ -102,7 +112,11 @@ void main() {
     await Future<void>.delayed(const Duration(milliseconds: 20));
     await container.read(recommendationsProvider.future);
 
-    expect(api.posts.last['viewed_ids'], [59]);
+    expect(
+      api.posts.length,
+      greaterThanOrEqualTo(2),
+      reason: 'the restored anchor must not reuse the empty-scope feed',
+    );
   });
 
   test('a local action wins over a slow prefs restore', () async {
@@ -116,7 +130,8 @@ void main() {
     addTearDown(sub.close);
 
     // Act before the restore callback can land.
-    container.read(recommendationAnchorProvider.notifier)
+    container
+        .read(recommendationAnchorProvider.notifier)
         .setAnchor(59, 'viewed');
     await Future<void>.delayed(const Duration(milliseconds: 20));
 

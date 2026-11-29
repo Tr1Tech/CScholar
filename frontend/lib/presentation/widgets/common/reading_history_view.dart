@@ -16,7 +16,7 @@ import 'package:frontend/presentation/widgets/mobile/mobile_student_scaffold.dar
 import 'package:frontend/presentation/widgets/mobile/mobile_widgets.dart';
 import 'package:frontend/presentation/widgets/thesis_cover.dart';
 
-/// The student's device-local reading history, rendered inside the Library.
+/// The student's account-backed reading history, rendered inside the Library.
 ///
 /// The list is resolved current-first (see [historyThesesProvider]), so a
 /// study that was returned to draft or deleted simply drops out rather than
@@ -108,7 +108,7 @@ class ReadingHistoryView extends ConsumerWidget {
   }
 
   /// The list is filtered to a type the reader has opened nothing of: offer
-  /// the way back instead of implying the device has no history at all.
+  /// the way back instead of implying the account has no history at all.
   Widget _emptyForFilter({required bool mobile, required String? type}) {
     return EmptyState(
       mobile: mobile,
@@ -118,7 +118,7 @@ class ReadingHistoryView extends ConsumerWidget {
         'Capstone' => 'No capstones in your history',
         _ => 'No studies in your history',
       },
-      message: 'Nothing you opened on this device matches that study type.',
+      message: 'Nothing you opened matches that study type.',
       actionLabel: 'Show all types',
       onAction: onClearTypeFilter,
     );
@@ -146,11 +146,10 @@ class ReadingHistoryView extends ConsumerWidget {
     return 'Earlier';
   }
 
-  /// Removing a row moves BOTH stores: the visible history and the "studies
-  /// read" tally on the dashboard must never disagree.
+  /// Removing a row clears the account's history row; the dashboard tally is
+  /// derived from that list, so the two cannot disagree.
   static void _removeEntry(WidgetRef ref, int id) {
     ref.read(readingHistoryProvider.notifier).remove(id);
-    ref.read(viewedThesisIdsProvider.notifier).remove(id);
   }
 
   /// Week copy for a study with no timestamp (migrated from the old id-only
@@ -178,23 +177,23 @@ class ReadingHistoryView extends ConsumerWidget {
         icon: Icons.history,
         title: 'No reading history',
         message:
-            'Studies you open are listed here on this device. '
-            'Nothing is sent to the server to build it.',
+            'Studies you open are listed here on your account, so they follow '
+            'you to another device.',
         actionLabel: 'Browse Repository',
         onAction: () => context.go('/repository'),
       );
     }
 
     final buckets = _group(items);
-    // A filtered list must not claim the whole device tally: say how much of
+    // A filtered list must not claim the whole account tally: say how much of
     // it is on screen.
     final String tally;
     if (filtered && items.length != storedCount) {
-      tally = '${items.length} of $storedCount studies opened on this device';
+      tally = '${items.length} of $storedCount studies opened';
     } else {
       tally = storedCount == 1
-          ? '1 study opened on this device'
-          : '$storedCount studies opened on this device';
+          ? '1 study opened'
+          : '$storedCount studies opened';
     }
 
     return Column(
@@ -256,7 +255,7 @@ class ReadingHistoryView extends ConsumerWidget {
       builder: (ctx) => GlassDialog(
         title: const Text('Clear history'),
         content: const Text(
-          'Remove every study from this device\'s reading history? '
+          'Remove every study from your reading history? '
           'Saved studies are not affected.',
         ),
         actions: [
@@ -275,7 +274,6 @@ class ReadingHistoryView extends ConsumerWidget {
     );
     if (confirmed != true || !context.mounted) return;
     ref.read(readingHistoryProvider.notifier).clear();
-    ref.read(viewedThesisIdsProvider.notifier).clear();
   }
 
   // ------------------------------------------------------------------ mobile
@@ -298,8 +296,8 @@ class ReadingHistoryView extends ConsumerWidget {
         icon: Icons.history,
         title: 'No reading history',
         message:
-            'Studies you open are listed here on this device. '
-            'Nothing is sent to the server to build it.',
+            'Studies you open are listed here on your account, so they follow '
+            'you to another device.',
         actionLabel: 'Browse Repository',
         onAction: () => context.go('/repository'),
       );
@@ -324,9 +322,7 @@ class ReadingHistoryView extends ConsumerWidget {
                       style: t.dmSans(14, FontWeight.w800, t.ink),
                     ),
                     TextSpan(
-                      text: storedCount == 1
-                          ? 'study read on this phone'
-                          : 'studies read on this phone',
+                      text: storedCount == 1 ? 'study read' : 'studies read',
                       style: t.dmSans(11, FontWeight.w400, t.muted),
                     ),
                   ],
@@ -481,7 +477,7 @@ class ReadingHistoryView extends ConsumerWidget {
               ),
               const SizedBox(height: 8),
               Text(
-                'Remove every study from this device\'s reading history? '
+                'Remove every study from your reading history? '
                 'Saved studies are not affected.',
                 style: t.bodyMuted,
               ),
@@ -528,7 +524,6 @@ class ReadingHistoryView extends ConsumerWidget {
     );
     if (confirmed != true || !context.mounted) return;
     ref.read(readingHistoryProvider.notifier).clear();
-    ref.read(viewedThesisIdsProvider.notifier).clear();
     if (context.mounted) {
       MobileToast.show(context, 'Reading history cleared');
     }

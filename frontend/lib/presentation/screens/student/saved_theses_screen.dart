@@ -636,7 +636,7 @@ class _SavedThesesScreenState extends ConsumerState<SavedThesesScreen> {
           Text(
             _libraryTab == 'Saved'
                 ? 'Keep important work close at hand.'
-                : 'The studies you opened on this device, newest first.',
+                : 'The studies you opened, newest first.',
             style: t.bodyMuted,
           ),
           const SizedBox(height: 14),

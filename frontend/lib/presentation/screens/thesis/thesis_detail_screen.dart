@@ -62,19 +62,14 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
   }
 
   void _scheduleViewRecord() {
-    // Opening a study is a view: it counts on the dashboard strip and becomes
-    // the dashboard feed's anchor. Both are local-only (SharedPreferences);
-    // the anchor id is sent to the server only when the dashboard asks for
-    // recommendations. Deferred to after the frame because Riverpod forbids
-    // state writes during initState/build.
+    // Opening a study is a view: it counts on the dashboard strip, becomes the
+    // Library's newest history row, and re-anchors the dashboard feed. The
+    // account owns all three (owner-approved 2026-11-29); recording through
+    // [readingHistoryProvider] writes the server row and then sets the anchor,
+    // so the feed cannot be fetched before the write lands. Deferred to after
+    // the frame because Riverpod forbids state writes during initState/build.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      ref
-          .read(recommendationAnchorProvider.notifier)
-          .setAnchor(thesisId, 'viewed');
-      ref.read(viewedThesisIdsProvider.notifier).record(thesisId);
-      // The tally answers "how many distinct studies", the history answers
-      // "which ones, when" — reopening updates the latter's recency.
       ref.read(readingHistoryProvider.notifier).record(thesisId);
     });
   }

@@ -2663,10 +2663,10 @@ def recommend_for_thesis(thesis_id, limit=5):
         put_conn(conn)
 
 
-# ── Profile-based ranking (no extra tables) ────────────────────────────────
-# The student's history lives on their device; this module only turns the
-# thesis ids they send into a centroid and ranks against it. Impressions are
-# written to the existing `recommendation_logs` table.
+# ── Profile-based ranking ──────────────────────────────────────────────────
+# The account's last action (`saved_theses` / `thesis_views`, owner-approved
+# 2026-11-29) is turned into an anchor and ranked. Impressions are written to
+# the existing `recommendation_logs` table.
 
 
 def _vector_list(value):
@@ -2826,3 +2826,334 @@ def log_search(user_id, query, result_count, filters=None):
         raise
     finally:
         put_conn(conn)
+
+
+# ── Per-account state (owner-approved 2026-11-29) ──────────────────────────
+# Bookmarks (`saved_theses`) and reading history (`thesis_views`) live on the
+# account, not the device. Every function takes the account id the caller
+# authenticated as; there is deliberately no cross-account read.
+#
+# Recent searches need no table: `search_logs` (table 15) already stores
+# `user_id`, `query` and `created_at`, so the account's own rows are the
+# history. Clearing one deletes only that account's rows.
+
+#: Ceiling shared with the client: the Library never shows more than this.
+ACCOUNT_HISTORY_CAP = 200
+
+#: How far back "recent searches" reaches. Older rows stay in search_logs as
+#: diagnostics but stop being offered as recall.
+RECENT_SEARCH_DAYS = 180
+
+
+def list_saved_thesis_ids(user_id):
+    """Bookmarked thesis ids, newest save first."""
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT thesis_id FROM saved_theses "
+                "WHERE user_id = %s "
+                "ORDER BY saved_at DESC, thesis_id DESC",
+                (user_id,),
+            )
+            return [row[0] for row in cur.fetchall()]
+    finally:
+        put_conn(conn)
+
+
+def add_saved_thesis(user_id, thesis_id):
+    """Save one study. Idempotent: saving twice just refreshes the order."""
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO saved_theses (user_id, thesis_id) VALUES (%s, %s) "
+                "ON CONFLICT (user_id, thesis_id) DO UPDATE "
+                "SET saved_at = NOW()",
+                (user_id, thesis_id),
+            )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        put_conn(conn)
+
+
+def remove_saved_thesis(user_id, thesis_id):
+    """Unsave one study. Removing a row that is not there is a no-op."""
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM saved_theses WHERE user_id = %s AND thesis_id = %s",
+                (user_id, thesis_id),
+            )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        put_conn(conn)
+
+
+def clear_saved_theses(user_id):
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM saved_theses WHERE user_id = %s", (user_id,))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        put_conn(conn)
+
+
+def record_thesis_view(user_id, thesis_id):
+    """Record one open: one row per (account, study), newest first.
+
+    Reopening bumps `view_count` and `last_viewed_at`; it never appends a
+    duplicate, which is what keeps the Library a recency list instead of a log.
+    Returns the stored row, or None when the study no longer exists.
+    """
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "INSERT INTO thesis_views (user_id, thesis_id) VALUES (%s, %s) "
+                "ON CONFLICT (user_id, thesis_id) DO UPDATE "
+                "SET view_count = thesis_views.view_count + 1, "
+                "    last_viewed_at = NOW() "
+                "RETURNING thesis_id, view_count, first_viewed_at, last_viewed_at",
+                (user_id, thesis_id),
+            )
+            row = cur.fetchone()
+        conn.commit()
+        if not row:
+            return None
+        return {
+            "thesis_id": row[0],
+            "view_count": row[1],
+            "first_viewed_at": row[2].isoformat() if row[2] else None,
+            "last_viewed_at": row[3].isoformat() if row[3] else None,
+        }
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        put_conn(conn)
+
+
+def list_thesis_views(user_id, limit=ACCOUNT_HISTORY_CAP):
+    """The account's reading history, newest open first."""
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT thesis_id, view_count, first_viewed_at, last_viewed_at "
+                "FROM thesis_views WHERE user_id = %s "
+                "ORDER BY last_viewed_at DESC, thesis_id DESC LIMIT %s",
+                (user_id, limit),
+            )
+            return [
+                {
+                    "thesis_id": row[0],
+                    "view_count": row[1],
+                    "first_viewed_at": (
+                        row[2].isoformat() if row[2] else None
+                    ),
+                    "last_viewed_at": row[3].isoformat() if row[3] else None,
+                }
+                for row in cur.fetchall()
+            ]
+    finally:
+        put_conn(conn)
+
+
+def remove_thesis_view(user_id, thesis_id):
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM thesis_views WHERE user_id = %s AND thesis_id = %s",
+                (user_id, thesis_id),
+            )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        put_conn(conn)
+
+
+def clear_thesis_views(user_id):
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM thesis_views WHERE user_id = %s", (user_id,))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        put_conn(conn)
+
+
+def latest_activity_anchor(user_id):
+    """The account's last action, as ``{"id", "kind"}`` or None.
+
+    A save and a view are compared on their timestamps, so the feed follows
+    whichever happened last. Ties prefer the save: saving is the stronger,
+    explicit signal.
+    """
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT kind, thesis_id FROM ("
+                "  (SELECT 'saved' AS kind, thesis_id, saved_at AS at "
+                "     FROM saved_theses WHERE user_id = %s "
+                "     ORDER BY saved_at DESC, thesis_id DESC LIMIT 1) "
+                "  UNION ALL "
+                "  (SELECT 'viewed' AS kind, thesis_id, last_viewed_at AS at "
+                "     FROM thesis_views WHERE user_id = %s "
+                "     ORDER BY last_viewed_at DESC, thesis_id DESC LIMIT 1)"
+                ") a ORDER BY at DESC, kind ASC LIMIT 1",
+                (user_id, user_id),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            return {"id": row[1], "kind": row[0]}
+    finally:
+        put_conn(conn)
+
+
+def list_recent_searches(user_id, limit=6, days=RECENT_SEARCH_DAYS):
+    """The account's distinct recent queries, newest first.
+
+    Read from `search_logs` rather than a new table: the search endpoints
+    already write one row per call. Grouping on the normalised query keeps a
+    ladder of prefixes ("mach", "machine", "machine learning") from filling
+    the card with near-duplicates; the newest casing/spacing wins.
+    """
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT (ARRAY_AGG(btrim(query) ORDER BY created_at DESC))[1] AS q, "
+                "       MAX(created_at) AS at "
+                "FROM search_logs "
+                "WHERE user_id = %s AND query IS NOT NULL AND btrim(query) <> '' "
+                "  AND created_at >= NOW() - make_interval(days => %s) "
+                "GROUP BY lower(btrim(query)) "
+                "ORDER BY at DESC LIMIT %s",
+                (user_id, days, limit),
+            )
+            return [
+                {"query": row[0], "searched_at": row[1].isoformat()}
+                for row in cur.fetchall()
+            ]
+    finally:
+        put_conn(conn)
+
+
+def remove_recent_search(user_id, query):
+    """Forget one query (all rows that normalise to it)."""
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "DELETE FROM search_logs "
+                "WHERE user_id = %s AND lower(btrim(query)) = lower(btrim(%s))",
+                (user_id, query),
+            )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        put_conn(conn)
+
+
+def clear_recent_searches(user_id):
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("DELETE FROM search_logs WHERE user_id = %s", (user_id,))
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        put_conn(conn)
+
+
+def import_account_state(user_id, saved_ids, history):
+    """Merge a device's legacy lists into the account, once.
+
+    Idempotent by construction: bookmarks use ON CONFLICT DO NOTHING (the
+    account's newer save timestamp wins), and history keeps the widest
+    first/last window instead of overwriting it. Ids that no longer exist, or
+    that this account may not see, are skipped by the join instead of failing
+    the whole import.
+    """
+    saved_ids = list(saved_ids or [])[:500]
+    history = list(history or [])[:ACCOUNT_HISTORY_CAP]
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            if saved_ids:
+                cur.executemany(
+                    "INSERT INTO saved_theses (user_id, thesis_id) "
+                    "SELECT %s, t.id FROM theses t "
+                    "WHERE t.id = %s "
+                    "  AND (t.status = 'published' OR t.creator_id = %s) "
+                    "ON CONFLICT (user_id, thesis_id) DO NOTHING",
+                    [(user_id, int(tid), user_id) for tid in saved_ids],
+                )
+            rows = []
+            for entry in history:
+                try:
+                    thesis_id = int(entry.get("thesis_id"))
+                except (AttributeError, TypeError, ValueError):
+                    continue
+                if thesis_id <= 0:
+                    continue
+                rows.append(
+                    (
+                        user_id,
+                        entry.get("opened_at"),
+                        entry.get("opened_at"),
+                        thesis_id,
+                        user_id,
+                    )
+                )
+            if rows:
+                cur.executemany(
+                    "INSERT INTO thesis_views "
+                    "(user_id, thesis_id, first_viewed_at, last_viewed_at) "
+                    "SELECT %s, t.id, "
+                    "       COALESCE(%s::timestamptz, NOW()), "
+                    "       COALESCE(%s::timestamptz, NOW()) "
+                    "FROM theses t "
+                    "WHERE t.id = %s "
+                    "  AND (t.status = 'published' OR t.creator_id = %s) "
+                    "ON CONFLICT (user_id, thesis_id) DO UPDATE "
+                    "SET first_viewed_at = LEAST(thesis_views.first_viewed_at, "
+                    "                           EXCLUDED.first_viewed_at), "
+                    "    last_viewed_at = GREATEST(thesis_views.last_viewed_at, "
+                    "                           EXCLUDED.last_viewed_at)",
+                    rows,
+                )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+    finally:
+        put_conn(conn)
+    return {
+        "saved_ids": list_saved_thesis_ids(user_id),
+        "history": list_thesis_views(user_id),
+    }

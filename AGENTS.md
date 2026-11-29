@@ -6,14 +6,22 @@ making changes.
 ## 🚫 Database schema is locked — never add tables
 
 The PostgreSQL schema in [`db/schema.sql`](db/schema.sql) is the **complete and
-frozen** definition of the CScholar database (19 physical tables = 16 domain
+frozen** definition of the CScholar database (21 physical tables = 18 domain
 + 3 operational: `import_jobs`, `thesis_reviews`, and `security_audit_log`).
 The backend uses raw `psycopg` (v3) queries with no ORM, so there is
 no model layer that should be creating tables either.
 
-`security_audit_log` is the one owner-approved addition (2026-11-27). It is
-append-only, and the schema is locked again after that addition. The optional
-Lab 5 `thesis_audit_log` remains separate and is not applied to the demo.
+`security_audit_log` was the first owner-approved addition (2026-11-27) and is
+append-only; the two per-account tables described below were the second
+(2026-11-29). The schema is locked again after each addition, and no further
+table or column change is approved. The optional Lab 5 `thesis_audit_log`
+remains separate and is not applied to the demo.
+
+Owner-approved 2026-11-29: `saved_theses` and `thesis_views` move bookmarks and
+reading history from the device to the account (they used to live in
+`SharedPreferences`, so they did not follow the student to another machine).
+`db/account_state.sql` is the idempotent apply script for existing databases.
+No existing table or column was altered. The schema is re-locked after this.
 
 Hard rules:
 
@@ -25,7 +33,10 @@ Hard rules:
   tables to make a feature work.
 - **Do not assume new state needs a table.** Use the existing tables and
   columns; if the state is personal or UI-only, keep it on the client (for
-  example `SharedPreferences`); otherwise return a clear error.
+  example `SharedPreferences`); otherwise return a clear error. The approved
+  exception is the per-account state (`saved_theses`, `thesis_views`): a
+  student's bookmarks and history must follow the account across devices, and
+  there is no existing table that can hold them.
 - **If a task genuinely cannot be done without a schema change, stop and ask
   the project owner for explicit approval.** Never make the change yourself.
 

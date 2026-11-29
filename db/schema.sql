@@ -249,6 +249,38 @@ CREATE INDEX idx_security_audit_actor
 CREATE INDEX idx_security_audit_action
     ON security_audit_log (action, created_at DESC);
 
+-- 19. saved_theses (per-account bookmarks) ----------------------
+-- Owner-approved 2026-11-29. Bookmarks used to live in the browser/device
+-- (SharedPreferences), so they did not follow the student to another machine.
+-- One row per (student, study): saving is idempotent and unsaving deletes the
+-- row. ON DELETE CASCADE means a purged study cannot strand a bookmark.
+CREATE TABLE saved_theses (
+    user_id   INTEGER NOT NULL REFERENCES users(id)  ON DELETE CASCADE,
+    thesis_id INTEGER NOT NULL REFERENCES theses(id) ON DELETE CASCADE,
+    saved_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, thesis_id)
+);
+CREATE INDEX idx_saved_theses_user
+    ON saved_theses (user_id, saved_at DESC);
+
+-- 20. thesis_views (per-account reading history) ----------------
+-- Owner-approved 2026-11-29. Replacing the device-local reading history: one
+-- row per (student, study), so reopening a study moves it to the front and
+-- bumps view_count instead of appending a duplicate. `last_viewed_at` is what
+-- the Library orders by and what the recommender reads as "your last action".
+-- Scope is the account's own rows: there is deliberately no endpoint that
+-- lists another student's history.
+CREATE TABLE thesis_views (
+    user_id         INTEGER NOT NULL REFERENCES users(id)  ON DELETE CASCADE,
+    thesis_id       INTEGER NOT NULL REFERENCES theses(id) ON DELETE CASCADE,
+    view_count      INTEGER NOT NULL DEFAULT 1,
+    first_viewed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    last_viewed_at  TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (user_id, thesis_id)
+);
+CREATE INDEX idx_thesis_views_user
+    ON thesis_views (user_id, last_viewed_at DESC);
+
 -- ===================== INDEXES =====================
 CREATE INDEX idx_theses_program       ON theses(program_id);
 CREATE INDEX idx_theses_academic_year ON theses(academic_year_id);

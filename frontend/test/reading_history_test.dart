@@ -12,6 +12,8 @@ import 'package:frontend/models/thesis.dart';
 import 'package:frontend/presentation/screens/student/saved_theses_screen.dart';
 import 'package:frontend/presentation/widgets/mobile/mobile_widgets.dart';
 
+import 'support/fake_account_api.dart';
+
 class _SwitchableAuth extends AuthNotifier {
   @override
   AsyncValue<User?> build() => const AsyncValue.data(null);
@@ -125,8 +127,12 @@ void main() {
     test(
       'reopening moves a study to the front and refreshes its time',
       () async {
+        final api = FakeAccountApi(currentUser: 3);
         final container = ProviderContainer(
-          overrides: [authProvider.overrideWith(_SwitchableAuth.new)],
+          overrides: [
+            authProvider.overrideWith(_SwitchableAuth.new),
+            apiServiceProvider.overrideWithValue(api),
+          ],
         );
         addTearDown(container.dispose);
         final auth = container.read(authProvider.notifier) as _SwitchableAuth;
@@ -147,6 +153,8 @@ void main() {
         expect(raw.length, 2);
         expect(jsonDecode(raw.first)['id'], 11);
         expect(prefs.getStringList('reading_history'), isNull);
+        // The account got the writes, not just the cache.
+        expect(api.history[3]?.map((row) => row['thesis_id']), [11, 22]);
       },
     );
 
@@ -154,8 +162,12 @@ void main() {
       SharedPreferences.setMockInitialValues(<String, Object>{
         'viewed_thesis_ids:u9': ['41', '42'],
       });
+      final api = FakeAccountApi(currentUser: 9);
       final container = ProviderContainer(
-        overrides: [authProvider.overrideWith(_SwitchableAuth.new)],
+        overrides: [
+          authProvider.overrideWith(_SwitchableAuth.new),
+          apiServiceProvider.overrideWithValue(api),
+        ],
       );
       addTearDown(container.dispose);
       final auth = container.read(authProvider.notifier) as _SwitchableAuth;
@@ -164,14 +176,20 @@ void main() {
       container.read(readingHistoryProvider);
       await pumpEventQueue();
 
+      // The import flag is unset, so an empty account must not erase what this
+      // device already had (the one-time import runs from the auth flow).
       final entries = container.read(readingHistoryProvider);
       expect(entries.map((entry) => entry.id), [41, 42]);
       expect(entries.every((entry) => entry.openedAt == null), isTrue);
     });
 
     test('clearing writes an authoritative empty list', () async {
+      final api = FakeAccountApi(currentUser: 4);
       final container = ProviderContainer(
-        overrides: [authProvider.overrideWith(_SwitchableAuth.new)],
+        overrides: [
+          authProvider.overrideWith(_SwitchableAuth.new),
+          apiServiceProvider.overrideWithValue(api),
+        ],
       );
       addTearDown(container.dispose);
       final auth = container.read(authProvider.notifier) as _SwitchableAuth;
@@ -179,10 +197,14 @@ void main() {
 
       final history = container.read(readingHistoryProvider.notifier);
       history.record(7, at: DateTime(2026, 1, 1));
+      await pumpEventQueue();
+      expect(api.history[4], isNotEmpty);
+
       history.clear();
       await pumpEventQueue();
 
       expect(container.read(readingHistoryProvider), isEmpty);
+      expect(api.history[4], isEmpty, reason: 'clear must reach the account');
       final prefs = await SharedPreferences.getInstance();
       expect(prefs.getStringList('reading_history:u4'), isEmpty);
 
@@ -318,10 +340,7 @@ void main() {
       isTrue,
     );
     expect(find.text('Recently opened.'), findsOneWidget);
-    expect(
-      find.text('1 study read on this phone', findRichText: true),
-      findsOneWidget,
-    );
+    expect(find.text('1 study read', findRichText: true), findsOneWidget);
     expect(find.text('Swipe a study left to remove it'), findsOneWidget);
     expect(find.text('Clear'), findsOneWidget);
     expect(find.text('TODAY'), findsOneWidget);

@@ -41,8 +41,8 @@ class _StudentDashboardScreenState
     final viewedIds = ref.watch(viewedThesisIdsProvider);
     final academicYears = ref.watch(academicYearsProvider);
 
-    // Personalized feed: the profile is built from what this device has
-    // saved/opened (see recommendationsProvider). No per-student table.
+    // Personalized feed: the server ranks against the account's own last
+    // view/save (see recommendationsProvider). No client history is sent.
     final recommendations = ref.watch(recommendationsProvider);
 
     if (MobileStudentScaffold.useMobileShell(context)) {
@@ -495,7 +495,7 @@ class _StudentDashboardScreenState
           ),
           // Compact stats — every number is real: the published studies in
           // the repository, this account's bookmarks, and the distinct studies
-          // this account has opened (device-local, see
+          // this account has opened (account-backed, see
           // [viewedThesisIdsProvider]).
           Container(
             margin: const EdgeInsets.fromLTRB(0, 17, 0, 27),

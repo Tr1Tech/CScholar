@@ -14,7 +14,7 @@ parts to keep exact.
 
 | Fact | Value |
 |---|---|
-| Physical tables | **19 = 16 domain + 3 operational** |
+| Physical tables | **21 = 18 domain + 3 operational** |
 | Operational tables | `thesis_reviews` (lifecycle trail), `import_jobs` (bulk-import state), `security_audit_log` (sign-ins and admin actions) |
 | Published records | 19 |
 | Authors / advisers / users | 58 / 10 / 23 |
@@ -26,11 +26,12 @@ parts to keep exact.
 
 ## 1. Database and ERD
 
-**"The ERD says 16 tables. Why does the database have 19?"**
-> "The ERD models the 16 domain relations. Three operational tables sit outside
-> that model: `thesis_reviews` keeps the lifecycle audit trail, `import_jobs`
-> keeps bulk-import state, and `security_audit_log` records sign-ins, account
-> changes, and taxonomy edits."
+**"The ERD says 18 tables. Why does the database have 21?"**
+> "The ERD models the 18 domain relations — the original 16 plus the two
+> per-account tables. Three operational tables sit outside that model:
+> `thesis_reviews` keeps the lifecycle audit trail, `import_jobs` keeps
+> bulk-import state, and `security_audit_log` records sign-ins, account changes,
+> and taxonomy edits."
 
 **"What exactly is in `thesis_reviews`?"**
 > "One row per decision — who approved, published, archived, or returned a study,
@@ -44,7 +45,7 @@ parts to keep exact.
 > shared, restart-safe record."
 
 **"Is the schema normalized?"**
-> "All 16 domain relations are in 3NF and BCNF. The three operational tables are
+> "All 18 domain relations are in 3NF and BCNF. The three operational tables are
 > verified separately and also pass 1NF–BCNF; they're excluded from the 16 count
 > because they're workflow records, not domain entities."
 
@@ -89,18 +90,21 @@ parts to keep exact.
 
 **"How personalized is 'Recommended for You'?"**
 > "It's content-based, anchored on your last action. Opening or saving a study
-> stores its id on the device; the server ranks the nearest published studies to
-> that one. There's no per-user profile table and no learned interest model. With
-> no history yet, the card falls back to the newest published studies."
+> writes a row on your account (`thesis_views` / `saved_theses`); the server
+> ranks the nearest published studies to that one. There's no learned interest
+> model and no profile table beyond those two rows. With no history yet, the
+> card falls back to the newest published studies."
 
 **"So it's not machine learning on the user?"**
-> "No. The only model is the sentence embedder. The personalization is one anchor
-> id kept in `SharedPreferences`; the caption says exactly why a row is there —
+> "No. The only model is the sentence embedder. The personalization is one
+> anchor row kept on the account — it follows you to another device, unlike the
+> old device-local cache. The caption says exactly why a row is there —
 > 'Because you viewed X' or 'New in the repository.'"
 
 **"Do you log what was shown?"**
-> "Yes — impressions go to the existing `recommendation_logs` table. The feature
-> added no tables or columns."
+> "Yes — impressions go to the existing `recommendation_logs` table. The
+> recommender itself added no tables; the account state was a separate,
+> owner-approved change (2026-11-29)."
 
 ## 4. Lifecycle, roles, and review
 
@@ -202,7 +206,7 @@ parts to keep exact.
 - "99% accurate." Say **hit@3 9/10 on ten labeled queries, 19 records**.
 - "The AI understands / recommends." Say **semantic similarity ranks the nearest published studies**.
 - "Personalized to your interests." Say **anchored on your last viewed or saved study**.
-- "We have 16 tables." Say **16 domain + 3 operational**.
+- "We have 16 tables." Say **18 domain + 3 operational**.
 - "Students can upload." Say **faculty and admins create; students are read-only**.
 - "Add Thesis publishes immediately." Say **it saves a draft; an admin approves and publishes**.
 - "Production-ready." Say **pilot build with a 19-record corpus**.
@@ -213,4 +217,4 @@ parts to keep exact.
 - Sign out; leave the app on the login screen.
 - Clear search text and filters.
 - Browser at 100% zoom, notifications off, only demo tabs open.
-- If asked to show the database: run `\dt` and point at **19** — 16 domain + 3 operational.
+- If asked to show the database: run `\dt` and point at **21** — 18 domain + 3 operational.

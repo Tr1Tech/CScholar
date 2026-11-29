@@ -565,7 +565,7 @@ class ProfileScreen extends ConsumerWidget {
     );
   }
 
-  /// The queries the reader actually ran on this device. Live search records
+  /// The queries the reader actually ran on this account. Live search records
   /// them after a short pause, so the card fills without anyone pressing Enter.
   Widget _recentSearchesCard(BuildContext context, WidgetRef ref) {
     final queries = ref.watch(recentSearchesProvider);

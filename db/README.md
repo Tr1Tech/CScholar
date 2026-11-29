@@ -3,7 +3,7 @@
 ## ⚠️ Schema is locked — do not add tables
 
 `db/schema.sql` is the **complete and frozen** definition of the CScholar
-database (19 physical tables = 16 domain + 3 operational: `import_jobs`,
+database (21 physical tables = 18 domain + 3 operational: `import_jobs`,
 `thesis_reviews`, and `security_audit_log`). AI agents and contributors must
 not change it:
 
@@ -19,15 +19,20 @@ not change it:
   ask the project owner for explicit approval**. Never make the change
   yourself.
 
-`security_audit_log` is the one owner-approved addition (2026-11-27). The schema
-is re-locked after it; no other table or column change is approved.
+`security_audit_log` was the first owner-approved addition (2026-11-27) and is
+append-only. The second is the per-account state approved 2026-11-29:
+`saved_theses` and `thesis_views` move bookmarks and reading history from the
+device to the account. The schema is re-locked after each addition; no other
+table or column change is approved. Existing databases are brought forward with
+`security_audit_log.sql` and `account_state.sql` respectively.
 
 This folder contains the CScholar database schema, mock seed data, and the
 Lab 5 logic (views, functions, procedure, triggers).
 
 ## Files
-- `schema.sql` — tables + pgvector extension + indexes (CEIT-only scope, no colleges table), including the operational `import_jobs` and `security_audit_log` tables
+- `schema.sql` — tables + pgvector extension + indexes (CEIT-only scope, no colleges table), including the operational `import_jobs`/`security_audit_log` tables and the per-account `saved_theses`/`thesis_views`
 - `security_audit_log.sql` — idempotent apply script for existing databases that predate the audit table
+- `account_state.sql` — idempotent apply script for existing databases that predate the per-account bookmarks/history tables (owner-approved 2026-11-29)
 - `bootstrap.sql` — real reference data (CEIT programs, academic years). Idempotent. Required before any thesis can be created.
 - `import_template.csv` — column contract for the real-data import batches.
 - `seed.sql` — FICTIONAL sample data (CEIT programs, AY 2025-2026, 3 sample theses). Not real CSU records. Development/demo only.
