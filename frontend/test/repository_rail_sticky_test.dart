@@ -182,6 +182,43 @@ class ThemeHostState extends State<_ThemeHost> {
   }
 }
 
+/// Router host for the navigation cases: a home route and the repository, with
+/// motion left ON. Every other test here pins while the page is settled; this
+/// one has to enter the page, because that is when the reported bug appeared.
+GoRouter _navRouter() => GoRouter(
+  initialLocation: '/student/dashboard',
+  routes: [
+    GoRoute(
+      path: '/student/dashboard',
+      builder: (_, _) => const Scaffold(body: Center(child: Text('home'))),
+    ),
+    GoRoute(
+      path: '/repository',
+      builder: (_, _) => const RepositoryScreen(),
+    ),
+    GoRoute(
+      path: '/:rest(.*)',
+      builder: (_, _) => const Scaffold(body: Center(child: Text('home'))),
+    ),
+  ],
+);
+
+Widget _navHost(GoRouter router) => ProviderScope(
+  overrides: [
+    currentUserProvider.overrideWithValue(_user()),
+    thesisPageProvider.overrideWith(
+      (ref, params) async => ThesisPage(
+        theses: [for (var i = 1; i <= 30; i++) _thesis(i)],
+        total: 30,
+        page: 1,
+        pages: 1,
+        pageSize: 30,
+      ),
+    ),
+  ],
+  child: MaterialApp.router(routerConfig: router),
+);
+
 void main() {
   setUpAll(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
   // A previous test may have persisted a collapsed sidebar; every test in this
@@ -453,6 +490,62 @@ void main() {
       find.text('CScholar uses sentence embeddings, not a chatbot.'),
       findsOneWidget,
       reason: 'a tap where the pinned card is drawn must open the explainer',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the rail still pins when the page is re-entered from home', (
+    tester,
+  ) async {
+    // Reported live: research floated at first, but home -> collapse ->
+    // expand -> research and an immediate scroll left the card un-pinned.
+    // The rail measured its slot while the page was still entering, so the
+    // pin line carried the entrance transform. A later re-measure can repair
+    // that (a card whose size changes re-measures through the size listener);
+    // a revisit with cached results changes nothing, so the wrong measurement
+    // survived. Motion stays ON here on purpose: the reduced-motion hosts above
+    // are exactly what hid this.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+
+    final router = _navRouter();
+    await tester.pumpWidget(_navHost(router));
+    await tester.pump(const Duration(milliseconds: 800));
+
+    router.go('/repository');
+    await tester.pump(const Duration(milliseconds: 800));
+
+    // Leave, fold the sidebar, unfold it, come back.
+    router.go('/student/dashboard');
+    await tester.pumpAndSettle();
+    final navContainer = ProviderScope.containerOf(
+      tester.element(find.text('home')),
+    );
+    navContainer.read(sidebarCollapsedProvider.notifier).setCollapsed(true);
+    await tester.pumpAndSettle();
+    navContainer.read(sidebarCollapsedProvider.notifier).setCollapsed(false);
+    await tester.pumpAndSettle();
+
+    router.go('/repository');
+    // Scroll on the very next frame: the page is still entering.
+    await tester.pump();
+    final screen = find.byType(SingleChildScrollView).first;
+    final viewportTop = tester.getRect(screen).top;
+    final rect = tester.getRect(screen);
+    for (var i = 0; i < 2; i++) {
+      await tester.dragFrom(
+        rect.centerLeft + const Offset(200, 0),
+        const Offset(0, -900),
+      );
+      await tester.pump(const Duration(milliseconds: 60));
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(
+      tester.getRect(find.byType(RecRail)).top,
+      moreOrLessEquals(viewportTop + 16, epsilon: 1),
+      reason: 'a revisit with cached results must still pin below the top bar',
     );
     expect(tester.takeException(), isNull);
   });

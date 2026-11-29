@@ -91,7 +91,7 @@ are not touched by this feature.
 ## 5. Verification performed
 
 - `flutter analyze`: clean.
-- `flutter test`: **592/592**, including the account-state cases in
+- `flutter test`: **593/593**, including the account-state cases in
   `frontend/test/per_account_local_state_test.dart`,
   `reading_history_test.dart` and `recommendations_provider_test.dart`:
   bookmarks/history do not cross accounts, the cache falls back offline, and the

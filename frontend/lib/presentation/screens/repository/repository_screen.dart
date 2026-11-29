@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show BoxParentData;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:frontend/core/config.dart';
@@ -2358,6 +2359,27 @@ class _StickyRailState extends State<_StickyRail> {
     });
   }
 
+  /// Vertical position of [node] inside the scroll content, in content
+  /// coordinates.
+  ///
+  /// Sums `BoxParentData.offset` up to [viewport] instead of mapping a global
+  /// point: `localToGlobal` (and `getOffsetToReveal`) run through every
+  /// ancestor paint transform, so a measurement taken while the page is still
+  /// entering bakes the route's scale/rise into the pin line. The card then
+  /// pins at the wrong line, or not at all, until something happens to
+  /// re-measure. Layout offsets ignore transforms and the scroll offset by
+  /// construction.
+  static double _contentTop(RenderObject node, RenderObject viewport) {
+    var dy = 0.0;
+    RenderObject? child = node;
+    while (child != null && !identical(child, viewport)) {
+      final parentData = child.parentData;
+      if (parentData is BoxParentData) dy += parentData.offset.dy;
+      child = child.parent;
+    }
+    return dy;
+  }
+
   void _measure() {
     final anchor = _anchorKey.currentContext?.findRenderObject() as RenderBox?;
     final card = _cardKey.currentContext?.findRenderObject() as RenderBox?;
@@ -2379,11 +2401,18 @@ class _StickyRailState extends State<_StickyRail> {
     final viewport = scrollable.context.findRenderObject() as RenderBox?;
     if (viewport == null || !viewport.hasSize) return;
 
-    final pixels = position.pixels;
-    final viewportTop = viewport.localToGlobal(Offset.zero).dy;
-    // Everything below is in scroll-content coordinates, where the slider's
-    // own paint offset no longer matters.
-    final railTop = anchor.localToGlobal(Offset.zero).dy - viewportTop + pixels;
+    // Where the rail's slot starts in SCROLL-CONTENT coordinates, summed from
+    // layout parent data. A global position includes every ANCESTOR paint
+    // transform, and the page is scaled and risen while it enters, so a
+    // measurement that lands mid-entrance bakes that transform into the pin
+    // line. Only a later re-measure can repair it, and on a revisit with
+    // cached results nothing changes afterwards, so the wrong line survives.
+    // That is the reported failure: leave the page, fold the sidebar, come
+    // back, scroll at once, and the card never pins where it should.
+    // Parent data is layout, so it is stable under any transform and excludes
+    // the scroll offset. `getOffsetToReveal` cannot be used here: it walks
+    // transforms too.
+    final railTop = _contentTop(anchor, viewport);
 
     _stickOffset = railTop - _topGap;
 
