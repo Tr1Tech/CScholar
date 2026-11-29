@@ -1,7 +1,7 @@
 # API testing guide (Swagger UI)
 
 Everything below is generated from the **locked** contract
-(`backend/api_contract.json`, 64 operations). No endpoint was added for this
+(`backend/api_contract.json`, 75 operations). No endpoint was added for this
 guide.
 
 - **Swagger UI:** <http://localhost:5000/docs>
@@ -35,7 +35,7 @@ Then open <http://localhost:5000/docs>.
 
 Re-authorize to switch roles. Public endpoints work with no token.
 
-## 2. Copy these IDs (verified 2026-11-23)
+## 2. Copy these IDs (verified 2026-11-29)
 
 The API takes **database ids**, not names. Fetch the lists first, then copy the
 ids. Current values:
@@ -47,8 +47,8 @@ ids. Current values:
 | Category | `GET /api/categories` | `13`–`18` |
 | Author | `GET /api/authors` | `12`–`17` (and more) |
 | Adviser | `GET /api/advisers` | `14`–`19` |
-| Thesis | `GET /api/theses` | `41`–`59` (all published today) |
-| User | `GET /api/users` (admin token) | `5` admin, `17`/`30`/`51` faculty, `29` student |
+| Thesis | `GET /api/theses` | `41`–`56` published; `57` approved, `58` draft, `59` archived |
+| User | `GET /api/users` (admin token) | `5` admin; `17`, `18`, `21`, `23`, `30` faculty; `14`, `19`, `22`, `29` students (31 accounts incl. test accounts) |
 | Import job | `POST /api/import/preview` response | none right now (past job `7`) |
 
 > If a number no longer exists, copy a fresh one from the list response.
@@ -220,13 +220,47 @@ Lifecycle rules (the DB enforces these):
 
 ```json
 // POST /api/recommendations  (UI: student dashboard "Recommended for you")
-{"saved_ids": [59], "viewed_ids": [50, 48], "limit": 4}
+{"limit": 4}
 ```
+
+> Since 2026-11-29 the server reads the anchor from the account's own rows
+> (`saved_theses` / `thesis_views`). `saved_ids` / `viewed_ids` are still
+> accepted as a fallback but are ignored when the account has rows.
 
 ```json
 // POST /api/embeddings/search  (UI: repository search with AI ranking)
 {"query": "student dropout prediction", "limit": 5}
 ```
+
+### Account (the signed-in user's own state)
+
+All of these read `request.state.current_user`; there is no id in the path for
+another user, by design. Use the student token.
+
+| Method | Path | Who | Inputs | Success |
+|---|---|---|---|---|
+| GET | `/api/me/saved-theses` | any login | none | `200 {ids,count}` |
+| POST | `/api/me/saved-theses/{thesis_id}` | any login | path id (published, or visible to staff/creator) | `200 {saved:true,ids,count}` |
+| DELETE | `/api/me/saved-theses/{thesis_id}` | any login | path id | `200 {saved:false,ids,count}` |
+| DELETE | `/api/me/saved-theses` | any login | none | `200 {ids:[],count:0}` |
+| GET | `/api/me/history` | any login | `limit` 1–200 | `200 {items,count}` |
+| POST | `/api/me/history/{thesis_id}` | any login | path id | `200 {item,count}`; reopening bumps `view_count` |
+| DELETE | `/api/me/history/{thesis_id}` | any login | path id | `200 {items,count}` |
+| DELETE | `/api/me/history` | any login | none | `200 {items:[],count:0}` |
+| GET | `/api/me/recent-searches` | any login | `limit` 1–20 | `200 {queries,items,count}` |
+| DELETE | `/api/me/recent-searches` | any login | optional `?query=…` | `200 {queries,items,count}` |
+| POST | `/api/me/state/import` | any login | body: `saved_ids`, `history[{thesis_id,opened_at}]` | `200 {saved_ids,saved_count,history,history_count}` |
+
+```json
+// POST /api/me/state/import  (one-time merge of the old device lists)
+{"saved_ids": [54, 50],
+ "history": [{"thesis_id": 54, "opened_at": "2026-11-29T09:12:00Z"}]}
+```
+
+Expected errors: no token → `401 Missing Bearer token`; unpublished study this
+account may not see → `404` (never `403`, so existence stays private);
+`limit` outside range → `400`. The app calls these on sign-in and on every
+bookmark/view; the response is the authoritative list.
 
 Expected errors: empty query → `400`; `limit` outside range → `400`; embedding
 model unavailable → `503`. The first ML call after a cold start can take ~60 s

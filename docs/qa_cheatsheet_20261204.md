@@ -4,7 +4,7 @@
 |---|---|
 | Use | Spoken answers for the 3-minute Q&A (and any mid-demo question) |
 | Build | P0 demo build, frozen 2026-12-01 |
-| Corpus | 19 published CEIT theses/capstones |
+| Corpus | 19 CEIT theses/capstones (16 published at the 2026-11-29 snapshot) |
 | Last verified | 2026-11-21 (preflight 11/11, restore drill, live keyword logging) |
 
 Say the answers in your own words. The numbers and the "don't say" list are the
@@ -16,13 +16,14 @@ parts to keep exact.
 |---|---|
 | Physical tables | **21 = 18 domain + 3 operational** |
 | Operational tables | `thesis_reviews` (lifecycle trail), `import_jobs` (bulk-import state), `security_audit_log` (sign-ins and admin actions) |
-| Published records | 19 |
-| Authors / advisers / users | 58 / 10 / 23 |
+| Records | **19 total: 16 published, 1 approved, 1 draft, 1 archived** |
+| Authors / advisers / users | 58 / 10 / 31 (31 accounts include Lab 5 test accounts) |
 | Embedding chunks | 462 |
 | Embedding model | `all-MiniLM-L6-v2`, 384 dimensions |
 | Keyword retrieval | hit@1 6/10, hit@3 6/10, MRR 0.60, ~10 ms |
 | Semantic retrieval | hit@1 8/10, hit@3 9/10, MRR 0.85, ~32 ms |
 | Semantic-only wins | 3 of 10 queries; keyword-only wins: 0 |
+| Build status | frozen 2026-11-29; 592 tests; 75 locked operations |
 
 ## 1. Database and ERD
 

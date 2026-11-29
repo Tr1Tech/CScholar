@@ -3,6 +3,21 @@
 Instructions for AI coding agents working in this repository. Read this before
 making changes.
 
+## 🧊 Implementation freeze (2026-11-29)
+
+The system is **frozen for the 2026-12-04 defense**. Do not change source,
+schema, or the API surface, and do not add features.
+
+- **Allowed:** factual documentation fixes, defense-script corrections that
+  change no behaviour, running the preflight/restore, and redeploying the same
+  commit.
+- **Not allowed:** new endpoints, tables, columns, features, refactors,
+  dependency upgrades, or "quick fixes" in the defense window.
+- **A blocking defect** needs explicit owner approval, recorded in
+  [`docs/freeze_20261129.md`](docs/freeze_20261129.md).
+- Post-defense work is planned, not started:
+  [`docs/post_defense_plan_copy_and_access.md`](docs/post_defense_plan_copy_and_access.md).
+
 ## 🚫 Database schema is locked — never add tables
 
 The PostgreSQL schema in [`db/schema.sql`](db/schema.sql) is the **complete and

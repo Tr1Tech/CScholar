@@ -1,5 +1,10 @@
 # CScholar
 
+> **Status (2026-11-29):** implementation frozen for the 2026-12-04 defense.
+> Live app: <https://tr1tech.github.io/CScholar/> · Live API:
+> <https://cscholar-api.onrender.com>. Freeze record:
+> [`docs/freeze_20261129.md`](docs/freeze_20261129.md).
+
 CScholar is a website and phone app where CEIT students, faculty, and admins can
 search for thesis and capstone projects. It can find projects by meaning, not
 just by exact words, and recommends related studies.
@@ -357,7 +362,7 @@ docs/        ERD, normalization, data dictionary, traceability
 
 **The documented API is locked**
 
-The Swagger UI at `/docs` is final: its 62 operations are listed in
+The Swagger UI at `/docs` is final: its 75 operations are listed in
 [`backend/api_contract.json`](backend/api_contract.json) and no endpoint may be
 added. The server refuses to start if a route is added, removed, re-tagged, or
 has its allowed roles changed. Check it offline (no server needed) with:

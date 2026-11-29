@@ -60,11 +60,11 @@ Legend — Key: PK = primary key, FK = foreign key, UK = unique key. Null = colu
 | 29 | updated_at | TIMESTAMP | — | No | DEFAULT NOW() | Last modification time |
 | 30 | pdf_url | VARCHAR(500) | — | Yes | — | Location of the PDF document |
 
-> **Addendum 2026-11-19:** `theses.accession_no VARCHAR(50) UNIQUE` (nullable) was added for library accession numbers (`docs/real_data_plan.md` §8, applied before the pilot import). It is attribute 85; the running total below becomes **85 attributes** until the document is renumbered.
+> **Addendum 2026-11-19:** `theses.accession_no VARCHAR(50) UNIQUE` (nullable) was added for library accession numbers (`docs/real_data_plan.md` §8, applied before the pilot import). It was attribute 85 in the original numbering; after the 2026-11-29 account tables the totals are **93 domain columns** (§20–§21 below).
 >
-> **Addendum 2026-11-19:** `import_jobs` was added as operational metadata for the admin Bulk Import screen (preview rows, progress, report). It is not part of the thesis corpus and is intentionally excluded from the 85-attribute total.
+> **Addendum 2026-11-19:** `import_jobs` was added as operational metadata for the admin Bulk Import screen (preview rows, progress, report). It is not part of the thesis corpus and is intentionally excluded from the 93-attribute domain total.
 >
-> **Addendum 2026-11-21:** `thesis_reviews` was documented as the lifecycle audit trail. Like `import_jobs`, it is operational and excluded from the 85-attribute domain total; both are listed in §17–§18 with `O`/`J` column numbers so they cannot be confused with the domain numbering.
+> **Addendum 2026-11-21:** `thesis_reviews` was documented as the lifecycle audit trail. Like `import_jobs`, it is operational and excluded from the 93-attribute domain total; they are listed in §17–§19 with `O`/`J`/`S` column numbers so they cannot be confused with the domain numbering.
 
 ## 5. authors (6 attributes)
 
@@ -182,7 +182,7 @@ Legend — Key: PK = primary key, FK = foreign key, UK = unique key. Null = colu
 
 ## 17. thesis_reviews (6 attributes) — operational audit trail
 
-Not part of the 16 domain tables. One row per lifecycle decision; keeps the
+Not part of the 18 domain tables. One row per lifecycle decision; keeps the
 history that `theses.review_notes` cannot (that column stores only the latest
 note). Column numbers use `O` so they never collide with the domain total.
 
@@ -197,7 +197,7 @@ note). Column numbers use `O` so they never collide with the domain total.
 
 ## 18. import_jobs (16 attributes) — operational job state
 
-Not part of the 16 domain tables. Holds the Bulk Import preview, progress and
+Not part of the 18 domain tables. Holds the Bulk Import preview, progress and
 per-row report that the admin screen polls. Column numbers use `J`.
 
 | # | Column | Type | Key | Null | Default / Constraint | Description |
@@ -221,7 +221,7 @@ per-row report that the admin screen polls. Column numbers use `J`.
 
 ## 19. security_audit_log (12 attributes) — operational security trail
 
-Not part of the 16 domain tables. Append-only: sign-ins, account changes,
+Not part of the 18 domain tables. Append-only: sign-ins, account changes,
 content/taxonomy mutations, imports, and backfill starts. `entity_id` is
 polymorphic and deliberately has no foreign key, so the row survives deletion of
 its target. Column numbers use `S`.

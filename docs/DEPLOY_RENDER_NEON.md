@@ -124,8 +124,9 @@ venv\Scripts\python scripts\check_api_contract.py
 ## 2. Copy the real database to Neon (one time)
 
 `db/seed.sql` is fictional demo data — **do not load it** into the cloud
-database. Copy your local `cscholar` database instead, which already holds the
-19 published theses, authors, users, and the 462 embedding chunks.
+database. Copy your local `cscholar` database instead, which holds the same
+corpus as the demo machine: 19 records (16 published at the 2026-11-29
+snapshot), authors, users, and the 462 embedding chunks.
 
 ```powershell
 $PG = "C:\Program Files\PostgreSQL\18\bin"
@@ -224,7 +225,7 @@ short-lived presigned URL.
    - `https://<your-service>.onrender.com/api/health` → `{"status":"ok",...}`
    - `https://<your-service>.onrender.com/api/db-test` → `"connection": "ok"`,
      `theses: 19`
-   - `https://<your-service>.onrender.com/docs` → Swagger, 63 operations
+   - `https://<your-service>.onrender.com/docs` → Swagger, 75 operations
 
    The first request after a deploy is slow; that is the cold start, not a bug.
 
@@ -297,6 +298,17 @@ Run this against the public URL, not localhost:
 
 ## 8. Deploying updates
 
+- **Database first, when the release adds tables.** The 2026-11-29 account
+  release needs `ceit_repo.saved_theses` and `ceit_repo.thesis_views`. Apply the
+  approved, additive script to the deployed branch before or with the backend
+  release:
+
+  ```bash
+  psql "$DATABASE_URL_UNPOOLED" -f db/account_state.sql
+  ```
+
+  It is idempotent (`CREATE TABLE/INDEX IF NOT EXISTS`) and touches no existing
+  object. The same applies after restoring an older backup.
 - Backend: `git push` to `main` → Render rebuilds automatically. Uploaded PDFs
   survive because they are in Neon, not on the instance.
 - Frontend: `git push` to `main` with changes under `frontend/` → GitHub Pages
@@ -305,6 +317,9 @@ Run this against the public URL, not localhost:
 - Contract guard: if you change routes, the API refuses to start until
   `backend/api_contract.json` is regenerated deliberately with
   `venv\Scripts\python scripts\check_api_contract.py --write`.
+- Verify after a release: `/api/health` is `ok`, `/api/db-test` connects, the
+  Pages build contains the new strings, and `/api/me/saved-theses` answers 401
+  (not 404) without a token.
 
 ---
 

@@ -1,8 +1,12 @@
 # Docs
 
+> **Implementation frozen 2026-11-29** for the 2026-12-04 defense. See
+> [`freeze_20261129.md`](freeze_20261129.md). Post-defense work is planned in
+> [`post_defense_plan_copy_and_access.md`](post_defense_plan_copy_and_access.md).
+
 > ## API surface is locked — do not add endpoints
 >
-> The API documented in the Swagger UI (`/docs`) is **final**. Its 62 documented
+> The API documented in the Swagger UI (`/docs`) is **final**. Its 75 documented
 > operations are frozen in [`backend/api_contract.json`](../backend/api_contract.json);
 > the server will not start if a route is added, removed, re-tagged, or has its
 > allowed roles changed. Do not add endpoints as a shortcut for a feature — use
@@ -22,9 +26,11 @@
 > The PostgreSQL schema defined in [`db/schema.sql`](../db/schema.sql) is
 > **frozen**. AI agents and contributors must not create tables, add columns,
 > write migrations, or run any other DDL against it. Use the existing tables
-> and columns, keep new state on the client (for example
+> and columns, keep UI-only state on the client (for example
 > `SharedPreferences`), or stop and ask the project owner for explicit
-> approval before changing the schema.
+> approval before changing the schema. The per-account `saved_theses` and
+> `thesis_views` tables are an owner-approved exception (2026-11-29), not a
+> precedent for more.
 >
 > See the “Schema is locked — do not add tables” section in
 > [`db/README.md`](../db/README.md) for the full rule.
@@ -49,6 +55,7 @@ Capstone documentation lives here:
 | [DESIGN_IMPROVEMENT_PROMPT.md](DESIGN_IMPROVEMENT_PROMPT.md) | Frontend design-improvement working notes | — |
 | [system_context_imrad_ch1_5.md](system_context_imrad_ch1_5.md) | Complete system context for the IMRAD paper and Chapters 1–5: verified numbers, tables, and crosswalks | 1.0 — 2026-11-28 |
 | [post_defense_plan_copy_and_access.md](post_defense_plan_copy_and_access.md) | Post-defense proposal (not implemented): copy-request workflow and PDF access control, with owner decisions and gated phases | 0.1 — 2026-11-29 |
+| [freeze_20261129.md](freeze_20261129.md) | Implementation freeze record: scope, verification, restore note, unfreeze procedure, decision log | 1.0 — 2026-11-29 |
 
 ## Defense materials
 
