@@ -37,11 +37,10 @@ role-based dashboards, a controlled publishing workflow
 (`draft → approved → published → archived`), bulk CSV/PDF import, taxonomy and
 user management, and an append-only security audit trail.
 
-The current pilot corpus is **19 CEIT capstone records, 16 of them published**
-at the 2026-11-29 snapshot (one approved, one draft, one archived), with PDFs
-and **462 embedding chunks**. On ten labeled queries, semantic retrieval placed
-the expected study in the top three **9/10** times versus **6/10** for keyword,
-with MRR **0.85** versus **0.60**.
+The current pilot corpus is **19 published CEIT capstone records** with PDFs and
+**462 embedding chunks**. On ten labeled queries, semantic retrieval placed the
+expected study in the top three **9/10** times versus **6/10** for keyword, with
+MRR **0.85** versus **0.60**.
 
 ---
 
@@ -162,7 +161,7 @@ recommendations.
   view advisees), admin (review, publish, archive, manage taxonomy and users).
 - Keyword and semantic search; related research; recommendations; saved studies
   and reading history stored on the account.
-- A pilot corpus of 19 records (16 published) with PDFs and 462 embedding chunks.
+- A pilot corpus of 19 published records with PDFs and 462 embedding chunks.
 - Web and mobile clients from one Flutter codebase.
 - Free-tier deployment: Render (API), Neon (PostgreSQL + object storage),
   GitHub Pages (web client).
@@ -697,7 +696,7 @@ as the CLI, with a preview and per-row report.
 
 | Attribute | Value |
 |---|---|
-| Records | 19 total: 16 published, 1 approved, 1 draft, 1 archived |
+| Published records | 19 |
 | Research type | 19 Capstone, 0 Thesis |
 | Programs | 18 BSIT, 1 BSEE, 0 BSCpE |
 | Academic years | 18 × 2022–2023, 1 × 2023–2024 |
@@ -778,7 +777,7 @@ The system is implemented end to end:
 - FastAPI backend with **75 documented operations** under a frozen contract.
 - PostgreSQL database with **21 tables** (18 domain + 3 operational),
   **26 foreign keys**, and an HNSW vector index.
-- 19 records (16 published at the 2026-11-29 snapshot), 462 embedding chunks, 19 PDFs.
+- 19 published records, 462 embedding chunks, 19 PDFs.
 - Bulk import, lifecycle review, audit logging, analytics, and security
   controls.
 
@@ -865,10 +864,9 @@ The system is implemented end to end:
 
 ### 4.4 Retrieval Evaluation Results
 
-**Setup:** the 19-record corpus (all 19 were published when the evaluation ran),
-`all-MiniLM-L6-v2`, top-3 cutoff, 10 labeled queries. Keyword mode matches one
-contiguous substring; semantic mode embeds the query and ranks chunks by cosine
-similarity.
+**Setup:** 19 published records, `all-MiniLM-L6-v2`, top-3 cutoff, 10 labeled
+queries. Keyword mode matches one contiguous substring; semantic mode embeds the
+query and ranks chunks by cosine similarity.
 
 | Metric | Keyword | Semantic |
 |---|---|---|
@@ -911,7 +909,7 @@ does.
 | Flutter test suite | **592 passing** across 55 test files (latest recorded run, 2026-11-29) |
 | Backend compile/import check | Clean |
 | API contract | **PASS — 75 operations**, no drift |
-| Live demo preflight | **11/11 PASS** on the 19-published restore snapshot (including three published PDFs opened with a student token) |
+| Live demo preflight | **11/11 PASS** on the live corpus (including "19 published theses" and three published PDFs opened with a student token) |
 | Database restore drill | Counts matched the Nov 21 backup: 19 theses (all published there), 58 authors, 10 advisers, 38 reviews, 462 chunks, 1 import job |
 | Login throttling | 6th failed attempt returns `429` |
 | Delete safety | In-use program/year returns `409` with study count; no study deleted |
@@ -1108,7 +1106,7 @@ accuracy.
 | Domain columns (actual `schema.sql` count) | **96** |
 | Operational columns | **34** (6 + 16 + 12) |
 | API operations | **75** (frozen contract) |
-| Records | **19 total: 16 published, 1 approved, 1 draft, 1 archived** |
+| Records | **19, all published** |
 | Authors / advisers / users | **58 / 10 / 31** (31 accounts include Lab 5 test accounts) |
 | Embedding chunks | **462** |
 | Embedding model | `all-MiniLM-L6-v2`, **384 dimensions** |
@@ -1117,7 +1115,7 @@ accuracy.
 | Semantic retrieval | hit@1 8/10, hit@3 9/10, MRR 0.85, ~32 ms |
 | Semantic-only wins | 3/10; keyword-only wins 0/10 |
 | Frontend tests | 592 passing (55 files) |
-| Preflight | 11/11 pass on the 19-published restore |
+| Preflight | 11/11 pass on the live corpus |
 | Restore drill | Counts matched the Nov 21 backup |
 | Lifecycle | `draft → approved → published → archived` |
 | Status transition guard | Source status in `WHERE`; `409` on conflict |
@@ -1137,18 +1135,18 @@ after the account-state release:
 | API | Render, `/api/health` returns `status: ok`; `/api/me/*` live |
 | Database | Neon `production` branch; `saved_theses` + `thesis_views` present |
 | Tables / FKs / operations | 21 (18 + 3) / 26 / 75 |
-| Records | 19: 16 published, 1 approved, 1 draft, 1 archived; 19 PDFs |
+| Records | **19, all published**; 19 PDFs |
 | Accounts | 31: 1 admin, 7 faculty, 23 students (includes Lab 5 test accounts) |
 | Corpus metadata | 58 authors, 10 advisers, 462 chunks, 3 programs |
 | Account-state rows | 0 bookmarks, 0 views (clean demo state) |
 | Tests | 592 passing; analyze clean; contract 75/75 |
+| Preflight | **11/11 PASS**, including "19 published theses" (2026-11-29) |
 
-> **Demo note:** `backend/scripts/demo_preflight.py` still requires **19
-> published** records. The live database currently has 16 published because
-> three records were left in review states during testing. Before the defense,
-> either restore the Nov 21 backup (and re-run `db/account_state.sql` after the
-> restore) or republish records 57–59 through the normal admin workflow. Do not
-> change the preflight to make it pass.
+> **Corpus note:** records 57–59 were republished through the admin
+> `POST /api/theses/bulk-status` workflow on 2026-11-29, so the live database
+> and `demo_preflight.py` now agree at **19 published**. The Nov 21 backup is
+> still the restore point; after restoring it, re-run `db/account_state.sql`
+> (and `db/security_audit_log.sql` if needed) before the preflight.
 
 ---
 
@@ -1205,14 +1203,14 @@ match.
 | 4 | ERD says 26 FKs; its relationship list names 25 | The 26th is `security_audit_log.actor_id → users` (operational table, not drawn) | Add the row or the note |
 | 5 | `DESIGN.md` says admin Add Thesis is forced to `published` | Current UI sends `status: 'draft'` on create | Say "admin additions start as drafts" |
 | 6 | Old test count 536 | Latest recorded run: **592 passing across 55 test files** | Use 592 as "tests passed" |
-| 7 | Docs say 19 published records | Live database: **19 records, 16 published**, 1 approved, 1 draft, 1 archived | Say "19 records (16 published at the snapshot)" |
+| 7 | Older docs said 19 published while three were mid-review | Live database (2026-11-29): **19 published** after republishing 57–59 through the admin workflow | Say "19 published records" |
 | 8 | Docs say 23 or 26 users | Live database: **31 accounts** (1 admin, 7 faculty, 23 students), including Lab 5 test accounts | Use 31, or 23 when describing the Nov 21 backup; note the test accounts |
 | 9 | `DESIGN.md` says recommendations use "most recent record" | Current code uses the **last viewed or saved** account row | Use "last viewed or saved" |
 | 10 | README/docs said 62 operations | Contract is 75 | Update before submission |
 | 11 | `theses` approval columns are outside the data-dictionary numbering | `approved_by`, `approved_at`, `review_notes` | Mention them in Chapter 3 |
 | 12 | Restore drill uses the Nov 21 backup (19 published) | After restoring, the account tables are missing unless re-applied | Run `db/account_state.sql` after a restore, then `demo_preflight.py` |
-| 13 | `demo_preflight.py` requires 19 published; live has 16 | Three records (57–59) were left in review states during testing | Restore the Nov 21 backup **or** republish 57–59 through the admin workflow; do not weaken the preflight |
-| 14 | `api_testing_guide.md` had stale ids and counts | Thesis 41–56 published, 57 approved, 58 draft, 59 archived; 31 accounts | Use `GET /api/theses` and `GET /api/users` on the day |
+| 13 | `demo_preflight.py` requires 19 published | Republished 57–59 through `POST /api/theses/bulk-status` on 2026-11-29; preflight **11/11** | Keep the preflight as-is |
+| 14 | `api_testing_guide.md` had stale ids and counts | Thesis **41–59 all published**; 31 accounts | Use `GET /api/theses` and `GET /api/users` on the day |
 | 15 | Recommendation copy "device-local" in old notes | State is on the account since 2026-11-29 | Say "per account, follows the student" |
 
 **Placeholders you must fill**

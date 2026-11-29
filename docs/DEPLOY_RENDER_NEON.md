@@ -125,8 +125,8 @@ venv\Scripts\python scripts\check_api_contract.py
 
 `db/seed.sql` is fictional demo data — **do not load it** into the cloud
 database. Copy your local `cscholar` database instead, which holds the same
-corpus as the demo machine: 19 records (16 published at the 2026-11-29
-snapshot), authors, users, and the 462 embedding chunks.
+corpus as the demo machine: 19 published records, authors, users, and the 462
+embedding chunks.
 
 ```powershell
 $PG = "C:\Program Files\PostgreSQL\18\bin"

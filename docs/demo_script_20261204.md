@@ -4,7 +4,7 @@
 |---|---|
 | Build | Frozen 2026-11-29 (tag `defense-20261204`) |
 | Duration | 12 minutes, 3 minutes Q&A |
-| Corpus | 19 CEIT theses/capstones; 16 published live (restore the Nov 21 dump for 19 published) |
+| Corpus | 19 published CEIT theses/capstones |
 | Evaluated retrieval | keyword hit@3 6/10, MRR 0.60; semantic hit@3 9/10, MRR 0.85 |
 
 This script is a run sheet, not a transcript. Say the lines in your own words,
@@ -119,9 +119,8 @@ research"; the personalized dashboard feed is a separate surface.
 
 Sign out, sign in as `admin1`.
 
-1. **Dashboard** — totals for the published records (19 on the restored demo set,
-   16 in the live snapshot) and 3 programs. Point out that SEARCHES is real, not
-   a placeholder.
+1. **Dashboard** — totals for the 19 published records and 3 programs. Point out
+   that SEARCHES is real, not a placeholder.
 2. **Theses / Capstone** — status filters and that only published records reach
    the public repository. Do not change a record's status.
 3. **Bulk Import** — show **Download CSV template**, the two inputs (metadata
@@ -282,7 +281,6 @@ Then confirm:
 
 - zero adviser emails unless a real faculty address was intentionally added;
 - `demo_faculty` no longer exists;
-- the public repository still shows the same records as the snapshot (19 live,
-  16 published; 19 published after the Nov 21 restore);
+- the public repository still shows 19 published records;
 - `demo_preflight.py` fails only the demo-faculty check (expected after
   cleanup), and every other check stays green.

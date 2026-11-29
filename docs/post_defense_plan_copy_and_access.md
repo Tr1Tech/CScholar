@@ -209,8 +209,8 @@ control and should land before any watermarking work.
 ## 4. Decisions the owner must make before any code
 
 1. Who is the records custodian (an `admin` account), and what is the SLA?
-2. What is the default access level for the existing corpus — 19 records, 16
-   published at the 2026-11-29 snapshot — `public`, `campus`, or `on_request`?
+2. What is the default access level for the existing corpus — 19 published
+   records — `public`, `campus`, or `on_request`?
 3. May an external researcher ever receive a copy, and under what terms?
 4. May a student keep an offline copy, or is reading in-app the default?
 5. What goes on the watermark, and are author names/student numbers allowed on

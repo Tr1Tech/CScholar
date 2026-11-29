@@ -4,7 +4,7 @@
 |---|---|
 | Use | Spoken answers for the 3-minute Q&A (and any mid-demo question) |
 | Build | P0 demo build, frozen 2026-12-01 |
-| Corpus | 19 CEIT theses/capstones (16 published at the 2026-11-29 snapshot) |
+| Corpus | 19 published CEIT theses/capstones |
 | Last verified | 2026-11-21 (preflight 11/11, restore drill, live keyword logging) |
 
 Say the answers in your own words. The numbers and the "don't say" list are the
@@ -16,7 +16,7 @@ parts to keep exact.
 |---|---|
 | Physical tables | **21 = 18 domain + 3 operational** |
 | Operational tables | `thesis_reviews` (lifecycle trail), `import_jobs` (bulk-import state), `security_audit_log` (sign-ins and admin actions) |
-| Records | **19 total: 16 published, 1 approved, 1 draft, 1 archived** |
+| Records | **19, all published** |
 | Authors / advisers / users | 58 / 10 / 31 (31 accounts include Lab 5 test accounts) |
 | Embedding chunks | 462 |
 | Embedding model | `all-MiniLM-L6-v2`, 384 dimensions |
