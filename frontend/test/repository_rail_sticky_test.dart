@@ -550,6 +550,94 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('the rail stays pinned across a page change and an immediate scroll', (
+    tester,
+  ) async {
+    // Reported: after pressing "Next page", scrolling straight away left the
+    // card unpinned. The page swap replaces every card, so the results column's
+    // height changes between measurements; the rail now re-derives its pin and
+    // stop line on every scroll tick, so the new geometry cannot be missed.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+
+    final router = GoRouter(
+      initialLocation: '/repository',
+      routes: [
+        GoRoute(
+          path: '/repository',
+          builder: (_, _) => const RepositoryScreen(),
+        ),
+        GoRoute(
+          path: '/:rest(.*)',
+          builder: (_, _) => const Scaffold(body: Text('home')),
+        ),
+      ],
+    );
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          currentUserProvider.overrideWithValue(_user()),
+          thesisPageProvider.overrideWith((ref, params) async {
+            final page = params.page ?? 1;
+            // Page two is drawn from taller titles, like the real records.
+            return ThesisPage(
+              theses: [
+                for (var i = 1; i <= 9; i++)
+                  page == 1
+                      ? _thesis(page * 100 + i)
+                      : _longThesis(page * 100 + i),
+              ],
+              total: 19,
+              page: page,
+              pages: 2,
+              pageSize: 10,
+            );
+          }),
+        ],
+        child: MaterialApp.router(routerConfig: router),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 800));
+    await tester.pumpAndSettle();
+
+    final screen = find.byType(SingleChildScrollView).first;
+    final viewportTop = tester.getRect(screen).top;
+    final position = tester
+        .state<ScrollableState>(
+          find
+              .ancestor(
+                of: find.byType(RecRail),
+                matching: find.byType(Scrollable),
+              )
+              .first,
+        )
+        .position;
+
+    position.jumpTo(position.maxScrollExtent);
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Next page'));
+    await tester.pump(); // the tap frame; the new page is still loading
+    // Let the pager's own jump to the results header start, then scroll like a
+    // user reaching for the wheel: that gesture cancels the animation.
+    await tester.pump(const Duration(milliseconds: 60));
+    position.jumpTo(position.pixels + 900);
+    await tester.pump(const Duration(milliseconds: 120));
+    position.jumpTo(position.pixels + 400);
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.text('Page 2 of 2'), findsOneWidget);
+    expect(
+      tester.getRect(find.byType(RecRail)).top,
+      moreOrLessEquals(viewportTop + 16, epsilon: 1),
+      reason: 'a page change must not un-pin the AI card',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('the rail keeps floating after a theme flip', (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(1440, 1000);

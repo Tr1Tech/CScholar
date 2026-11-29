@@ -1,8 +1,11 @@
 import 'dart:async';
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart' show BoxParentData;
+import 'package:flutter/scheduler.dart'
+    show SchedulerBinding, SchedulerPhase;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:frontend/core/config.dart';
@@ -82,6 +85,16 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
   /// hold that height forever and a five-card page could never shrink back.
   final GlobalKey _resultsListKey = GlobalKey();
 
+  /// The page scroll view's live metrics, handed to the AI rail.
+  ///
+  /// The rail cannot follow a `ScrollPosition` alone: when a page swap makes
+  /// the content shorter, the position clamps itself during layout and that
+  /// correction is silent (it never notifies listeners). A
+  /// [ScrollMetricsNotification] is the only report of it, and it travels up
+  /// from the Scrollable, so the screen catches it here and pushes it down.
+  final ValueNotifier<ScrollMetrics?> _scrollMetrics =
+      ValueNotifier<ScrollMetrics?>(null);
+
   void _goToPage(int page) {
     setState(() => _page = page);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -112,6 +125,7 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
   void dispose() {
     _debounce?.cancel();
     _recentTimer?.cancel();
+    _scrollMetrics.dispose();
     _searchController.dispose();
     _heroController.dispose();
     _keywordController.dispose();
@@ -271,41 +285,65 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
 
     return StudentLayout(
       currentIndex: 1,
-      child: SingleChildScrollView(
-        child: Column(
-          children: [
-            Padding(
-              padding: EdgeInsets.symmetric(
-                horizontal: isWide ? 32 : 16,
-                vertical: 24,
-              ),
-              child: Center(
-                child: Container(
-                  constraints: const BoxConstraints(maxWidth: 1200),
-                  child: StaggerColumn(
-                    pitch: MotionPitch.page,
-                    children: [
-                      // Control header opens the page: title, search and
-                      // filters in one light card — no full-bleed hero.
-                      EntranceReveal(
-                        rise: 0,
-                        child: _controlHeader(context, isWide),
+      child: NotificationListener<ScrollMetricsNotification>(
+        // A page swap shortens the results column, so the position clamps
+        // itself during layout. `correctPixels` is deliberately silent — no
+        // ScrollPosition listener fires — and a ScrollMetricsNotification is
+        // the only signal for it. It is dispatched from the Scrollable, so it
+        // has to be caught above the scroll view and handed to the rail.
+        onNotification: (notification) {
+          if (notification.depth == 0) {
+            _scrollMetrics.value = notification.metrics;
+          }
+          return false;
+        },
+        child: NotificationListener<ScrollNotification>(
+          // Pixel updates (drag, wheel, the pager's own jump) reach the rail
+          // the same way, so following the scroll never depends on holding a
+          // ScrollPosition reference that may be retired.
+          onNotification: (notification) {
+            if (notification.depth == 0) {
+              _scrollMetrics.value = notification.metrics;
+            }
+            return false;
+          },
+          child: SingleChildScrollView(
+            child: Column(
+              children: [
+                Padding(
+                  padding: EdgeInsets.symmetric(
+                    horizontal: isWide ? 32 : 16,
+                    vertical: 24,
+                  ),
+                  child: Center(
+                    child: Container(
+                      constraints: const BoxConstraints(maxWidth: 1200),
+                      child: StaggerColumn(
+                        pitch: MotionPitch.page,
+                        children: [
+                          // Control header opens the page: title, search and
+                          // filters in one light card — no full-bleed hero.
+                          EntranceReveal(
+                            rise: 0,
+                            child: _controlHeader(context, isWide),
+                          ),
+                          const SizedBox(height: 20),
+                          _resultsColumn(
+                            context,
+                            useSemantic,
+                            theses,
+                            semantic,
+                            savedIds,
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 20),
-                      _resultsColumn(
-                        context,
-                        useSemantic,
-                        theses,
-                        semantic,
-                        savedIds,
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-              ),
+                const CScholarFooter(),
+              ],
             ),
-            const CScholarFooter(),
-          ],
+          ),
         ),
       ),
     );
@@ -1295,6 +1333,7 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
               flex: 5,
               child: _StickyRail(
                 listKey: _resultsListKey,
+                metrics: _scrollMetrics,
                 builder: (maxHeight) => Stagger(
                   index: 0,
                   step: MotionPitch.page.step,
@@ -2248,8 +2287,8 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
 /// the rail out of floating: the results column's bottom is the only stop.
 ///
 /// Geometry is measured post-frame in scroll-content coordinates, so the
-/// per-scroll update is just a subtraction against [ScrollPosition.pixels] —
-/// no per-frame render-object walks, and no rebuilt child. A measurement that
+/// per-scroll update is just a subtraction against the scroll metrics — no
+/// per-frame render-object walks, and no rebuilt child. A measurement that
 /// lands before the rail has a size, or one the card outgrows, is retried
 /// instead of being kept stale.
 ///
@@ -2259,7 +2298,11 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
 /// wrapper would float perfectly and ignore every tap. The translate therefore
 /// sits between the column-sized box and the card.
 class _StickyRail extends StatefulWidget {
-  const _StickyRail({required this.listKey, required this.builder});
+  const _StickyRail({
+    required this.listKey,
+    required this.metrics,
+    required this.builder,
+  });
 
   /// Builds the rail for the slot it has. [maxHeight] is the tallest the rail
   /// may be and still pin (viewport height minus its top and bottom gaps); the
@@ -2271,6 +2314,14 @@ class _StickyRail extends StatefulWidget {
   /// height (or the card's, when the card is taller) sizes the box the rail is
   /// drawn in.
   final GlobalKey listKey;
+
+  /// The page scroll view's metrics, pushed down by the screen.
+  ///
+  /// Listening to a `ScrollPosition` is not enough: when a page swap makes the
+  /// content shorter, the position clamps itself during layout and the
+  /// correction is silent. Only a `ScrollMetricsNotification` reports it, and
+  /// that notification travels up from the Scrollable, never down to this rail.
+  final ValueListenable<ScrollMetrics?> metrics;
 
   @override
   State<_StickyRail> createState() => _StickyRailState();
@@ -2309,15 +2360,6 @@ class _StickyRailState extends State<_StickyRail> {
   /// resolves the scroll viewport.
   double? _slot;
 
-  /// The scroll position this rail is listening to.
-  ///
-  /// The ScrollableState survives a theme flip, but the framework replaces its
-  /// ScrollPosition when ThemeData changes (physics are re-resolved through
-  /// `Theme.of`). Tracking only the Scrollable would leave the listener on the
-  /// retired position: it never fires again, so the rail freezes where it was
-  /// and stops floating. Compare the position too, and re-subscribe.
-  ScrollPosition? _position;
-
   /// Scroll offset at which the rail's top reaches the pin.
   double? _stickOffset;
 
@@ -2327,23 +2369,32 @@ class _StickyRailState extends State<_StickyRail> {
   bool _measureScheduled = false;
 
   @override
+  void initState() {
+    super.initState();
+    widget.metrics.addListener(_onMetrics);
+  }
+
+  @override
+  void didUpdateWidget(_StickyRail oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!identical(oldWidget.metrics, widget.metrics)) {
+      oldWidget.metrics.removeListener(_onMetrics);
+      widget.metrics.addListener(_onMetrics);
+    }
+  }
+
+  @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    final scrollable = Scrollable.maybeOf(context);
-    final position = scrollable?.position;
-    if (!identical(scrollable, _scrollable) ||
-        !identical(position, _position)) {
-      _position?.removeListener(_followScroll);
-      _scrollable = scrollable;
-      _position = position;
-      _position?.addListener(_followScroll);
-    }
+    // The viewport render object, used only to express layout offsets in
+    // scroll-content coordinates. The scroll offset arrives via the metrics.
+    _scrollable = Scrollable.maybeOf(context);
     _scheduleMeasure();
   }
 
   @override
   void dispose() {
-    _position?.removeListener(_followScroll);
+    widget.metrics.removeListener(_onMetrics);
     _translation.dispose();
     super.dispose();
   }
@@ -2360,7 +2411,9 @@ class _StickyRailState extends State<_StickyRail> {
   }
 
   /// Vertical position of [node] inside the scroll content, in content
-  /// coordinates.
+  /// coordinates. Null when [viewport] is not an ancestor (the rail has been
+  /// reparented mid-rebuild), so a caller can keep its last good value instead
+  /// of pinning to a number measured against the wrong box.
   ///
   /// Sums `BoxParentData.offset` up to [viewport] instead of mapping a global
   /// point: `localToGlobal` (and `getOffsetToReveal`) run through every
@@ -2369,7 +2422,7 @@ class _StickyRailState extends State<_StickyRail> {
   /// pins at the wrong line, or not at all, until something happens to
   /// re-measure. Layout offsets ignore transforms and the scroll offset by
   /// construction.
-  static double _contentTop(RenderObject node, RenderObject viewport) {
+  static double? _contentTop(RenderObject node, RenderObject viewport) {
     var dy = 0.0;
     RenderObject? child = node;
     while (child != null && !identical(child, viewport)) {
@@ -2377,7 +2430,7 @@ class _StickyRailState extends State<_StickyRail> {
       if (parentData is BoxParentData) dy += parentData.offset.dy;
       child = child.parent;
     }
-    return dy;
+    return child == null ? null : dy;
   }
 
   void _measure() {
@@ -2386,12 +2439,7 @@ class _StickyRailState extends State<_StickyRail> {
     final list =
         widget.listKey.currentContext?.findRenderObject() as RenderBox?;
     final scrollable = _scrollable;
-    final position = _position;
-    if (anchor == null ||
-        card == null ||
-        list == null ||
-        scrollable == null ||
-        position == null) {
+    if (anchor == null || card == null || list == null || scrollable == null) {
       return;
     }
     if (!anchor.attached || !anchor.hasSize) return;
@@ -2413,6 +2461,7 @@ class _StickyRailState extends State<_StickyRail> {
     // the scroll offset. `getOffsetToReveal` cannot be used here: it walks
     // transforms too.
     final railTop = _contentTop(anchor, viewport);
+    if (railTop == null) return;
 
     _stickOffset = railTop - _topGap;
 
@@ -2435,8 +2484,10 @@ class _StickyRailState extends State<_StickyRail> {
     // the breathing room below. Capping the card to it is what keeps a tall
     // card (the rows plus the AI note) pinnable on a laptop, where the
     // viewport is shorter than the card's natural height.
-    final slot = viewport.size.height - _topGap * 2 > _minSlot
-        ? viewport.size.height - _topGap * 2
+    final viewportExtent =
+        widget.metrics.value?.viewportDimension ?? viewport.size.height;
+    final slot = viewportExtent - _topGap * 2 > _minSlot
+        ? viewportExtent - _topGap * 2
         : _minSlot;
     if (_slot == null || (slot - _slot!).abs() > 0.5) {
       // Own rebuild, not the parent's: the builder hands the new slot to the
@@ -2450,22 +2501,113 @@ class _StickyRailState extends State<_StickyRail> {
     // may silently opt the rail out of floating.
     _maxTranslation = rowHeight - railHeight;
     if (_maxTranslation < 0) _maxTranslation = 0;
-    _followScroll();
+    _onMetrics();
   }
 
-  void _followScroll() {
+  /// Applies a scroll update from the page scroll view and keeps watching for
+  /// a few frames.
+  ///
+  /// The watch is the part that matters: when a page swap shortens the
+  /// content, the position corrects itself during layout and reports it to
+  /// nobody — no listener callback, no metrics notification. A bounded run of
+  /// post-frame ticks after any activity notices the corrected offset within a
+  /// frame or two, then stops, so the page is not paying for a permanent
+  /// ticker.
+  void _onMetrics() {
+    _apply();
+    _watch();
+  }
+
+  void _apply() {
+    if (!mounted) return;
+
+    // Metrics can be dispatched from inside layout. RenderBox sizes are not
+    // readable there, so defer this tick to the next post-frame callback,
+    // which is where the measure already reads them safely.
+    if (SchedulerBinding.instance.schedulerPhase ==
+        SchedulerPhase.persistentCallbacks) {
+      _watch();
+      return;
+    }
+
+    // Read the live position, not a cached copy: a silent correction only
+    // exists on the position itself.
+    final position = _scrollable?.position;
+    final pixels = position != null && position.hasPixels
+        ? position.pixels
+        : widget.metrics.value?.pixels;
+    if (pixels == null) return;
+
+    // Refresh the pin line and the stop line from live layout before using
+    // them. A page swap, a filter or a fold can change the results column
+    // between two measurements, and a stale line parks the card at the wrong
+    // place until something else happens to re-measure. These are layout reads
+    // (no globals, no paint transforms), so doing them on every tick is cheap
+    // and makes every scroll self-correcting.
+    _refreshGeometry();
+
     final stickOffset = _stickOffset;
-    final position = _position;
-    if (position == null) return;
     // A measure that ran before the rail had a size (its first frame, or while
-    // the page still showed a skeleton) must not strand the card: the first
-    // real scroll retries it instead of leaving the rail frozen in flow.
+    // the page still showed a skeleton) must not strand the card: the next
+    // tick retries it instead of leaving the rail frozen in flow.
     if (stickOffset == null) {
       _scheduleMeasure();
       return;
     }
-    final next = (position.pixels - stickOffset).clamp(0.0, _maxTranslation);
+    final next = (pixels - stickOffset).clamp(0.0, _maxTranslation);
     if (next != _translation.value) _translation.value = next;
+  }
+
+  /// Frames left to watch after the last activity.
+  int _watchFrames = 0;
+  bool _watching = false;
+
+  void _watch() {
+    if (_watchFrames < 6) _watchFrames = 6;
+    if (_watching) return;
+    _watching = true;
+    WidgetsBinding.instance.addPostFrameCallback(_watchTick);
+  }
+
+  void _watchTick(Duration _) {
+    if (!mounted) {
+      _watching = false;
+      return;
+    }
+    _apply();
+    _watchFrames -= 1;
+    if (_watchFrames > 0) {
+      WidgetsBinding.instance.addPostFrameCallback(_watchTick);
+    } else {
+      _watching = false;
+    }
+  }
+
+  /// Re-derives [.._stickOffset] and [_maxTranslation] from the current
+  /// render tree. Safe when the rail is mid-rebuild: a missing or detached
+  /// box keeps the last good numbers instead of writing garbage.
+  void _refreshGeometry() {
+    final anchor = _anchorKey.currentContext?.findRenderObject();
+    final viewport = _scrollable?.context.findRenderObject();
+    if (anchor != null &&
+        viewport != null &&
+        anchor.attached &&
+        viewport.attached) {
+      final top = _contentTop(anchor, viewport);
+      if (top != null) _stickOffset = top - _topGap;
+    }
+    final card = _cardKey.currentContext?.findRenderObject() as RenderBox?;
+    final list = widget.listKey.currentContext?.findRenderObject() as RenderBox?;
+    if (card != null &&
+        list != null &&
+        card.attached &&
+        list.attached &&
+        card.hasSize &&
+        list.hasSize) {
+      final travel = math.max(list.size.height, card.size.height) -
+          card.size.height;
+      _maxTranslation = travel < 0 ? 0 : travel;
+    }
   }
 
   @override
