@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -70,12 +71,15 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
   int _page = 0;
   String _lastFilterSignature = '';
 
-  // The AI rail pins inside this row: the row's bottom is where floating stops.
-  final GlobalKey _resultsRowKey = GlobalKey();
-
   /// Top of the result list. A page change scrolls back to it, so "Next" on
   /// either shell lands on the first card of the new page, not its footer.
   final GlobalKey _resultsTopKey = GlobalKey();
+
+  /// The results column alone (no rail). The rail sizes its own hit box from
+  /// THIS, never from the row: the row also contains the rail, so measuring the
+  /// row would make the page's height its own input — a ten-card page would
+  /// hold that height forever and a five-card page could never shrink back.
+  final GlobalKey _resultsListKey = GlobalKey();
 
   void _goToPage(int page) {
     setState(() => _page = page);
@@ -190,7 +194,7 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
     );
   }
 
-  /// Adds [q] to the device's recent searches. Called immediately on submit
+  /// Adds [q] to the account's recent searches. Called immediately on submit
   /// and from the typing timer below, so a live search still counts even when
   /// the reader never presses Enter.
   void _recordSearch(String q) {
@@ -1123,6 +1127,9 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
     Set<int> savedIds,
   ) {
     final list = StaggerColumn(
+      // Measured by the rail for its hit box and stop line — see
+      // [_resultsListKey].
+      key: _resultsListKey,
       // Page rhythm for the header block; the result rows below cascade on
       // the result pitch, and the rail glides in from the right.
       pitch: MotionPitch.page,
@@ -1276,7 +1283,6 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
       builder: (context, constraints) {
         if (constraints.maxWidth <= 900) return list;
         return Row(
-          key: _resultsRowKey,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(flex: 8, child: list),
@@ -1287,7 +1293,7 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
             Expanded(
               flex: 5,
               child: _StickyRail(
-                rowKey: _resultsRowKey,
+                listKey: _resultsListKey,
                 builder: (maxHeight) => Stagger(
                   index: 0,
                   step: MotionPitch.page.step,
@@ -2231,14 +2237,14 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
 /// scroll view with the results (no nested scrollables — see [_resultsColumn]).
 /// So the rail keeps its layout slot and is translated down by exactly the
 /// distance that slot has travelled past the pin. The translation stops at the
-/// results row's bottom, so the rail never floats over the footer.
+/// bottom of the results column, so the rail never floats over the footer.
 ///
 /// A card taller than the viewport used to opt out of pinning entirely, which
 /// on a laptop (where the rows plus the AI note overflow the viewport) meant
 /// the rail never floated at all. Instead the rail is handed the slot it
 /// actually has and caps its card to it, scrolling its own rows — so the card
 /// always fits and always pins, at every window height. Nothing here may opt
-/// the rail out of floating: the results row's bottom is the only stop.
+/// the rail out of floating: the results column's bottom is the only stop.
 ///
 /// Geometry is measured post-frame in scroll-content coordinates, so the
 /// per-scroll update is just a subtraction against [ScrollPosition.pixels] —
@@ -2246,12 +2252,13 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
 /// lands before the rail has a size, or one the card outgrows, is retried
 /// instead of being kept stale.
 ///
-/// The wrapper around the card spans the whole results row: the pinned card is
-/// DRAWN below its own slot, and a RenderBox refuses a hit outside its bounds,
-/// so a card in a slot-sized wrapper would float perfectly and ignore every
-/// tap. The translate therefore sits between the row-sized box and the card.
+/// The wrapper around the card spans the results column (or the card, when the
+/// card is taller): the pinned card is DRAWN below its own slot, and a
+/// RenderBox refuses a hit outside its bounds, so a card in a slot-sized
+/// wrapper would float perfectly and ignore every tap. The translate therefore
+/// sits between the column-sized box and the card.
 class _StickyRail extends StatefulWidget {
-  const _StickyRail({required this.rowKey, required this.builder});
+  const _StickyRail({required this.listKey, required this.builder});
 
   /// Builds the rail for the slot it has. [maxHeight] is the tallest the rail
   /// may be and still pin (viewport height minus its top and bottom gaps); the
@@ -2259,8 +2266,10 @@ class _StickyRail extends StatefulWidget {
   /// floating entirely.
   final Widget Function(double? maxHeight) builder;
 
-  /// The results row that owns the rail; its bottom is the stop line.
-  final GlobalKey rowKey;
+  /// The results column beside the rail. Its bottom is the stop line, and its
+  /// height (or the card's, when the card is taller) sizes the box the rail is
+  /// drawn in.
+  final GlobalKey listKey;
 
   @override
   State<_StickyRail> createState() => _StickyRailState();
@@ -2284,11 +2293,16 @@ class _StickyRailState extends State<_StickyRail> {
   final ValueNotifier<double> _translation = ValueNotifier<double>(0);
   ScrollableState? _scrollable;
 
-  /// Height of the whole results row. The rail is drawn BELOW its own slot
-  /// when it pins, and Flutter refuses a hit outside every ancestor's bounds,
-  /// so the box around the rail has to be this tall for the pinned card to
-  /// stay tappable. Null until the first measure.
-  double? _rowHeight;
+  /// Height of the box the rail is drawn in: the results column, or the card
+  /// itself when it is taller. The rail is drawn BELOW its own slot when it
+  /// pins, and Flutter refuses a hit outside every ancestor's bounds, so this
+  /// box must span the whole travel for the pinned card to stay tappable.
+  ///
+  /// Measured from the LIST, never from the results row: the row contains the
+  /// rail, so a row measurement would make the page height its own input. A
+  /// ten-card page would then hold its height on every later, shorter page and
+  /// leave a blank tail above the footer. Null until the first measure.
+  double? _boxHeight;
 
   /// Height the rail may occupy and still pin. Null until the first measure
   /// resolves the scroll viewport.
@@ -2306,7 +2320,7 @@ class _StickyRailState extends State<_StickyRail> {
   /// Scroll offset at which the rail's top reaches the pin.
   double? _stickOffset;
 
-  /// Furthest the rail may travel before its bottom reaches the row's bottom.
+  /// Furthest the rail may travel before its bottom reaches the column's bottom.
   double _maxTranslation = 0;
 
   bool _measureScheduled = false;
@@ -2347,18 +2361,20 @@ class _StickyRailState extends State<_StickyRail> {
   void _measure() {
     final anchor = _anchorKey.currentContext?.findRenderObject() as RenderBox?;
     final card = _cardKey.currentContext?.findRenderObject() as RenderBox?;
-    final row = widget.rowKey.currentContext?.findRenderObject() as RenderBox?;
+    final list =
+        widget.listKey.currentContext?.findRenderObject() as RenderBox?;
     final scrollable = _scrollable;
     final position = _position;
     if (anchor == null ||
         card == null ||
-        row == null ||
+        list == null ||
         scrollable == null ||
         position == null) {
       return;
     }
     if (!anchor.attached || !anchor.hasSize) return;
     if (!card.attached || !card.hasSize) return;
+    if (!list.attached || !list.hasSize) return;
 
     final viewport = scrollable.context.findRenderObject() as RenderBox?;
     if (viewport == null || !viewport.hasSize) return;
@@ -2368,21 +2384,22 @@ class _StickyRailState extends State<_StickyRail> {
     // Everything below is in scroll-content coordinates, where the slider's
     // own paint offset no longer matters.
     final railTop = anchor.localToGlobal(Offset.zero).dy - viewportTop + pixels;
-    final rowBottom =
-        row.localToGlobal(Offset.zero).dy +
-        row.size.height -
-        viewportTop +
-        pixels;
 
     _stickOffset = railTop - _topGap;
 
     // The box the rail may be DRAWN in. The card is translated down from its
     // slot when it pins, and a RenderBox refuses hits outside its own bounds,
-    // so the wrapper has to span the whole results row or the pinned card is
-    // visible but untappable.
-    final rowHeight = row.size.height;
-    if (_rowHeight == null || (rowHeight - _rowHeight!).abs() > 0.5) {
-      setState(() => _rowHeight = rowHeight);
+    // so the wrapper has to span the whole results column (or the card itself,
+    // when the card is the taller of the two) or the pinned card is visible but
+    // untappable. Measuring the LIST, not the row, is what lets a shorter page
+    // contract: the row includes this wrapper, so its height can only grow.
+    // The card's own height, not the wrapper's.
+    final railHeight = card.size.height;
+    final rowHeight = math.max(list.size.height, railHeight);
+    if (_boxHeight == null || (rowHeight - _boxHeight!).abs() > 0.5) {
+      // Own rebuild, not the parent's: the wrapper resizes in place. The
+      // re-measure it schedules finds the height unchanged and stops.
+      setState(() => _boxHeight = rowHeight);
     }
 
     // The slot the card may occupy: the viewport minus the gap above it and
@@ -2399,13 +2416,10 @@ class _StickyRailState extends State<_StickyRail> {
       setState(() => _slot = slot);
     }
 
-    // The card's own height, not the wrapper's: the wrapper is the row-sized
-    // hit area above it.
-    final railHeight = card.size.height;
     // The card is capped to the slot above, so it always fits and always pins.
-    // Only the results row's bottom can stop the travel — nothing here may
-    // silently opt the rail out of floating.
-    _maxTranslation = rowBottom - railTop - railHeight;
+    // Only the bottom of the results column can stop the travel — nothing here
+    // may silently opt the rail out of floating.
+    _maxTranslation = rowHeight - railHeight;
     if (_maxTranslation < 0) _maxTranslation = 0;
     _followScroll();
   }
@@ -2432,7 +2446,7 @@ class _StickyRailState extends State<_StickyRail> {
     // after this frame so the stop line is never stale.
     _scheduleMeasure();
     // Two boxes, deliberately:
-    //   * the OUTER one spans the whole results row and holds the anchor. It is
+    //   * the OUTER one spans the results column and holds the anchor. It is
     //     the tappable region: a RenderBox rejects hits outside its own bounds,
     //     so a card translated below its slot is otherwise visible-but-dead.
     //   * the INNER one is the card's own slot — untransformed, so the anchor
@@ -2448,12 +2462,13 @@ class _StickyRailState extends State<_StickyRail> {
       },
       child: SizedBox(
         key: _anchorKey,
-        height: _rowHeight,
+        height: _boxHeight,
         child: Align(
           alignment: Alignment.topLeft,
-          // The translate must sit BELOW the row-sized box and ABOVE the card's
-          // own slot: a hit is rejected at the first ancestor whose bounds it
-          // falls outside, and the pinned card is drawn outside its slot.
+          // The translate must sit BELOW the column-sized box and ABOVE the
+          // card's own slot: a hit is rejected at the first ancestor whose
+          // bounds it falls outside, and the pinned card is drawn outside its
+          // slot.
           child: ValueListenableBuilder<double>(
             valueListenable: _translation,
             child: SizeChangedLayoutNotifier(

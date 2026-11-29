@@ -8,6 +8,8 @@ import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/core/providers/providers.dart';
 import 'package:frontend/models/thesis.dart';
 import 'package:frontend/presentation/screens/repository/repository_screen.dart';
+import 'package:frontend/presentation/widgets/common/cscholar_card.dart';
+import 'package:frontend/presentation/widgets/common/cscholar_footer.dart';
 
 Thesis _thesis(int id) => Thesis(
   id: id,
@@ -46,6 +48,18 @@ Widget _host({List<Program>? programs}) {
         ),
       ),
       thesisPageProvider.overrideWith((ref, params) async {
+        // A query that matches nothing: the empty panel is the shortest the
+        // results row ever gets, which is the case that used to keep the height
+        // of the previous, full page.
+        if (params.query == 'no-such-study') {
+          return const ThesisPage(
+            theses: [],
+            total: 0,
+            page: 1,
+            pages: 1,
+            pageSize: 10,
+          );
+        }
         final page = params.page ?? 1;
         final start = (page - 1) * 10;
         final end = (start + 10).clamp(0, 25);
@@ -95,6 +109,83 @@ void main() {
 
     expect(find.text('Showing 11–20 of 25'), findsOneWidget);
     expect(find.text('Page 2 of 3'), findsOneWidget);
+  });
+
+  testWidgets('a short last page leaves no dead space under the pager', (
+    tester,
+  ) async {
+    // Reported: on page 2 of 2 the results ended, the pager sat right under
+    // them, and then ~700px of empty page ran down to the footer. The rail's
+    // hit box was sized from the results ROW it lives in, so every shorter page
+    // inherited the tallest page's height and never shrank.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 1200);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Page 1 holds ten cards and makes the row tall.
+    expect(find.text('Page 1 of 3'), findsOneWidget);
+
+    final next = find.byTooltip('Next page');
+    for (var i = 0; i < 2; i++) {
+      await tester.ensureVisible(next);
+      await tester.tap(next);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 800));
+    }
+
+    // Page 3 holds five cards: the page must contract with them.
+    expect(find.text('Showing 21–25 of 25'), findsOneWidget);
+    expect(find.text('Page 3 of 3'), findsOneWidget);
+
+    final pagerBottom = tester.getRect(find.text('Showing 21–25 of 25')).bottom;
+    final footerTop = tester.getRect(find.byType(CScholarFooter)).top;
+    expect(
+      footerTop - pagerBottom,
+      lessThan(80),
+      reason:
+          'a short page must not keep the previous page height as blank space',
+    );
+  });
+
+  testWidgets('an empty result set leaves no dead space under the panel', (
+    tester,
+  ) async {
+    // The same ratchet, at its worst: a full page of results, then a query that
+    // matches nothing. The empty panel is ~200px tall, so the page must end just
+    // under it instead of running on for another screenful.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 1200);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    await tester.enterText(find.byType(TextField).first, 'no-such-study');
+    // Debounce (450ms) + the skeleton slot's minimum display.
+    await tester.pump(const Duration(milliseconds: 600));
+    await tester.pump(const Duration(milliseconds: 900));
+    // The rail re-measures post-frame after the list shrinks, then settles.
+    await tester.pump();
+    await tester.pump();
+
+    final emptyTitle = find.text('No studies match these filters');
+    expect(emptyTitle, findsOneWidget);
+
+    // The panel's card is the last thing in the results column.
+    final panel = find
+        .ancestor(of: emptyTitle, matching: find.byType(CScholarCard))
+        .first;
+    final footerTop = tester.getRect(find.byType(CScholarFooter)).top;
+    expect(
+      footerTop - tester.getRect(panel).bottom,
+      lessThan(80),
+      reason: 'an empty page must not keep a full page of blank height',
+    );
   });
 
   testWidgets('mobile search keeps the text the reader typed', (tester) async {

@@ -9,7 +9,6 @@ import 'package:frontend/presentation/widgets/common/animate_x.dart';
 import 'package:frontend/presentation/widgets/common/ai_explainer.dart';
 import 'package:frontend/presentation/widgets/common/cscholar_card.dart';
 import 'package:frontend/presentation/widgets/common/motion.dart';
-import 'package:frontend/presentation/widgets/thesis_cover.dart';
 import 'package:frontend/presentation/widgets/material/clay_progress.dart';
 import 'package:frontend/presentation/widgets/material/neumorph_controls.dart';
 
@@ -179,6 +178,14 @@ class RecRail extends ConsumerWidget {
     // A rail row is a custom surface, not a button — so it presses like every
     // other non-button surface in the system: clay's press is a sink, and the
     // ripple is deliberately gone.
+    //
+    // No cover tile here, on purpose. Every row of this rail is a study, so the
+    // document mark would be the same glyph three times and would say nothing
+    // the row does not already say — while costing 50px of title width in a
+    // 5/13 column. The type chip carries Thesis vs Capstone, the line under it
+    // carries program and year, and the AI identity is stated ONCE by the
+    // panel (title, note, green match line), not repeated per row. Full result
+    // cards keep the cover; a compact companion list stays a list.
     return PressableSurface(
       radius: CScholarRadius.md,
       onTap: () => context.go('/thesis/${t.id}', extra: similarity),
@@ -187,14 +194,6 @@ class RecRail extends ConsumerWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            ThesisCover(
-              seed: t.id,
-              width: 40,
-              height: 48,
-              borderRadius: 6,
-              iconSize: 18,
-            ),
-            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
