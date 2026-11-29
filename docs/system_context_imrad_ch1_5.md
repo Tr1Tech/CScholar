@@ -1141,12 +1141,19 @@ after the account-state release:
 | Account-state rows | 0 bookmarks, 0 views (clean demo state) |
 | Tests | 592 passing; analyze clean; contract 75/75 |
 | Preflight | **11/11 PASS**, including "19 published theses" (2026-11-29) |
+| Branding | CScholar mortarboard icon (green `#174F3D`) on the web favicon, PWA icons, Android launcher (adaptive + legacy) and iOS AppIcon; browser tab reads **CScholar** |
 
 > **Corpus note:** records 57–59 were republished through the admin
 > `POST /api/theses/bulk-status` workflow on 2026-11-29, so the live database
 > and `demo_preflight.py` now agree at **19 published**. The Nov 21 backup is
 > still the restore point; after restoring it, re-run `db/account_state.sql`
 > (and `db/security_audit_log.sql` if needed) before the preflight.
+>
+> **Branding and copy note:** the web shell previously shipped the Flutter
+> template title (`frontend`) and logo. Both now use the app's own identity:
+> `CSUMark`'s green tile with the white mortarboard. Screen copy also avoids em
+> dashes; a colon, period or comma carries the same pause, which keeps the
+> rendered text stable in narrow cards and at 200% text.
 
 ---
 
@@ -1212,6 +1219,7 @@ match.
 | 13 | `demo_preflight.py` requires 19 published | Republished 57–59 through `POST /api/theses/bulk-status` on 2026-11-29; preflight **11/11** | Keep the preflight as-is |
 | 14 | `api_testing_guide.md` had stale ids and counts | Thesis **41–59 all published**; 31 accounts | Use `GET /api/theses` and `GET /api/users` on the day |
 | 15 | Recommendation copy "device-local" in old notes | State is on the account since 2026-11-29 | Say "per account, follows the student" |
+| 16 | The web shell and app icons still carried the Flutter template identity | `index.html`/`manifest.json` name CScholar; favicon, PWA, Android and iOS icons all use the `CSUMark` green mortarboard | Describe the app as CScholar with the green mortarboard icon; do not screenshot the old template logo |
 
 **Placeholders you must fill**
 

@@ -49,14 +49,14 @@ class AdminSettingsScreen extends ConsumerWidget {
                 children: [
                   Row(
                     children: [
-                      GelAvatar(name: user?.username ?? '—', size: 56),
+                      GelAvatar(name: user?.username ?? 'User', size: 56),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              user?.username ?? '—',
+                              user?.username ?? 'Not set',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: CScholarTextStyles.heading(
@@ -67,7 +67,7 @@ class AdminSettingsScreen extends ConsumerWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              user?.email ?? '—',
+                              user?.email ?? 'Not set',
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: CScholarTextStyles.body(
@@ -104,8 +104,8 @@ class AdminSettingsScreen extends ConsumerWidget {
                     ],
                   ),
                   Divider(color: CScholarMaterial.rim, height: 32),
-                  _infoRow('Username', user?.username ?? '—'),
-                  _infoRow('Email', user?.email ?? '—'),
+                  _infoRow('Username', user?.username ?? 'Not set'),
+                  _infoRow('Email', user?.email ?? 'Not set'),
                   _infoRow('Role', roleLabel(user?.role)),
                   _infoRow(
                     'Status',

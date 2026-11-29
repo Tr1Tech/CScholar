@@ -124,8 +124,8 @@ class _FacultyThesisFormScreenState
           PageHeader(
             title: isEdit ? 'Edit Thesis' : 'New Thesis',
             subtitle: isEdit
-                ? 'Only drafts you submitted can be edited — saving keeps it a draft.'
-                : 'Submits as a draft — an admin reviews and publishes it.',
+                ? 'Only drafts you submitted can be edited. Saving keeps it a draft.'
+                : 'Submits as a draft. An admin reviews and publishes it.',
           ),
           const SizedBox(height: 20),
           if (notMine)
@@ -579,7 +579,7 @@ class _FacultyThesisFormScreenState
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Could not read the PDF file — try a smaller file'),
+            content: Text('Could not read the PDF file. Try a smaller file.'),
           ),
         );
       }
@@ -601,7 +601,7 @@ class _FacultyThesisFormScreenState
         SnackBar(
           content: Text(
             widget.thesisId == null
-                ? 'PDF ready — it attaches when you submit'
+                ? 'PDF ready. It attaches when you submit'
                 : 'Manuscript replaced',
           ),
         ),
@@ -728,7 +728,7 @@ class _FacultyThesisFormScreenState
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                ok ? 'Draft saved' : 'Saved on server, but the list did not refresh — reload the page',
+                ok ? 'Draft saved' : 'Saved on server, but the list did not refresh. Reload the page.',
               ),
               backgroundColor: ok ? CScholarColors.success : null,
             ),
@@ -765,7 +765,7 @@ class _FacultyThesisFormScreenState
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Draft submitted — an admin will review it'),
+              content: Text('Draft submitted. An admin will review it'),
               backgroundColor: CScholarColors.success,
             ),
           );

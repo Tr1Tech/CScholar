@@ -402,7 +402,7 @@ class _ThesisCardState extends State<ThesisCard> {
     final pct = (score * 100).round();
     final badge = Tooltip(
       message:
-          'Semantic match — ranked by meaning, not keywords. Tap to see why.',
+          'Semantic match, ranked by meaning, not keywords. Tap to see why.',
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(

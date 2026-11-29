@@ -561,7 +561,7 @@ class _AdminThesisManagementScreenState
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                'Saved on server, but the list did not refresh — reload the page',
+                'Saved on server, but the list did not refresh. Reload the page.',
               ),
             ),
           );
@@ -715,7 +715,7 @@ class _AdminThesisManagementScreenState
       final _ = await ref.refresh(thesisListProvider(_params()).future);
       if (!mounted) return;
       final skipNote = skipped > 0
-          ? ' $skipped skipped — only a draft can be approved, and only '
+          ? ' $skipped skipped. Only a draft can be approved, and only '
                 'an approved study can be published.'
           : '';
       ScaffoldMessenger.of(context)
@@ -802,15 +802,15 @@ class _AdminThesisManagementScreenState
   }) {
     switch (status) {
       case 'approved':
-        return 'Approved — hidden from students until published';
+        return 'Approved. Hidden from students until published';
       case 'published':
-        return 'Published — now visible to students';
+        return 'Published. Now visible to students';
       case 'draft':
         return returningForRevision
-            ? 'Returned for revision — review notes saved'
-            : 'Moved back to draft — hidden from students';
+            ? 'Returned for revision. Review notes saved'
+            : 'Moved back to draft. Hidden from students';
       case 'archived':
-        return 'Archived — removed from the public repository';
+        return 'Archived. Removed from the public repository';
       default:
         return 'Thesis status changed to $status';
     }
@@ -851,7 +851,7 @@ class _AdminThesisManagementScreenState
           SnackBar(
             content: Text(
               stillThere
-                  ? 'Deleted on server, but the list did not refresh — reload the page'
+                  ? 'Deleted on server, but the list did not refresh. Reload the page.'
                   : 'Thesis deleted',
             ),
           ),

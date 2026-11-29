@@ -499,7 +499,7 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
                                                     ),
                                                     Tooltip(
                                                       message:
-                                                          'Semantic similarity — $sim to the study you are viewing.',
+                                                          'Semantic similarity: $sim to the study you are viewing.',
                                                       child: Container(
                                                         padding:
                                                             const EdgeInsets.symmetric(
@@ -1515,7 +1515,7 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
             // affordance hint the old 'Save' label carried.
             if (showSave)
               Tooltip(
-                message: isSaved ? 'Saved — tap to remove' : 'Save study',
+                message: isSaved ? 'Saved (tap to remove)' : 'Save study',
                 // The toggle carries its own semantic label.
                 excludeFromSemantics: true,
                 // Seat the glyph on the same clay circle as its neighbours,
@@ -1753,7 +1753,7 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
-              'PDF link copied — paste it in your browser to view.',
+              'PDF link copied. Paste it in your browser to view.',
             ),
           ),
         );

@@ -288,8 +288,9 @@ Run this against the public URL, not localhost:
 - [ ] Semantic search / recommendations return results (proves the ONNX model
       loaded).
 - [ ] A thesis detail opens and **Open PDF** downloads from the presigned URL.
-- [ ] The app is installed on the phone's home screen and opens offline-ish
-      (the shell loads; data needs the API).
+- [ ] The app is installed on the phone's home screen, shows the CScholar
+      mortarboard icon, and opens offline-ish (the shell loads; data needs the
+      API).
 - [ ] Neon dashboard shows compute awake and storage usage well under 5 GB.
 - [ ] Render dashboard shows the service live and memory comfortably below
       512 MB.

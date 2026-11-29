@@ -281,7 +281,7 @@ class _SavedThesesScreenState extends ConsumerState<SavedThesesScreen> {
                                         ),
                                         const SizedBox(width: 8),
                                         Tooltip(
-                                          message: 'Saved — tap to remove',
+                                          message: 'Saved (tap to remove)',
                                           // The toggle already announces this.
                                           excludeFromSemantics: true,
                                           child: TactileToggle(
@@ -306,7 +306,7 @@ class _SavedThesesScreenState extends ConsumerState<SavedThesesScreen> {
                                             icon: Icons.bookmark_outline,
                                             selectedIcon: Icons.bookmark,
                                             semanticLabel:
-                                                'Saved — tap to remove',
+                                                'Saved (tap to remove)',
                                           ),
                                         ),
                                       ],

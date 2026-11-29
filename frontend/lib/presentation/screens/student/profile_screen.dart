@@ -207,7 +207,7 @@ class ProfileScreen extends ConsumerWidget {
                 Expanded(
                   child: _profileStat(
                     context,
-                    user?.createdAt.year.toString() ?? '—',
+                    user?.createdAt.year.toString() ?? 'N/A',
                     'Member since',
                   ),
                 ),

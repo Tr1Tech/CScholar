@@ -5,7 +5,7 @@ class AppConfig {
   AppConfig._();
 
   static const String appName = 'CScholar';
-  static const String appTitle = 'CScholar — CEIT Thesis Repository';
+  static const String appTitle = 'CScholar: CEIT Thesis Repository';
   static const String appVersion = '0.1.0';
 
   // API base URL — in production this comes from environment

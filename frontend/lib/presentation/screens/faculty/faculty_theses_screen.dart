@@ -372,7 +372,7 @@ class _FacultyThesesScreenState extends ConsumerState<FacultyThesesScreen> {
           SnackBar(
             content: Text(
               stillThere
-                  ? 'Deleted on server, but the list did not refresh — reload the page'
+                  ? 'Deleted on server, but the list did not refresh. Reload the page.'
                   : 'Draft deleted',
             ),
           ),

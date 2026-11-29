@@ -175,7 +175,7 @@ class _CScholarAppState extends ConsumerState<CScholarApp>
       // dissolve it instead.
       if (kDebugMode) {
         debugPrint(
-          'theme wipe: no frame captured — using the dissolving curtain',
+          'theme wipe: no frame captured; using the dissolving curtain',
         );
       }
       setState(() {
@@ -265,7 +265,7 @@ class _CScholarAppState extends ConsumerState<CScholarApp>
       child: RepaintBoundary(
         key: _boundaryKey,
         child: MaterialApp.router(
-          title: 'CScholar — CEIT Thesis Repository',
+          title: 'CScholar: CEIT Thesis Repository',
           debugShowCheckedModeBanner: false,
           theme: cscholarThemeData(isDark: false),
           darkTheme: cscholarThemeData(isDark: true),

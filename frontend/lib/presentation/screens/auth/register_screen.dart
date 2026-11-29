@@ -675,7 +675,7 @@ class _RegisterScreenState extends ConsumerState<RegisterScreen> {
         ),
         const SizedBox(height: 7),
         Text(
-          "Use your CSUCC email — it's what you'll sign in with.",
+          "Use your CSUCC email. It's what you'll sign in with.",
           style: t.bodyMuted,
         ),
         if ((_error ?? '').isNotEmpty) ...[

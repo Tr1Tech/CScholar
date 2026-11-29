@@ -164,7 +164,7 @@ void main() {
     expect(find.byTooltip('Delete adviser'), findsOneWidget);
     expect(find.text('3 STUDIES'), findsOneWidget);
     expect(
-      find.byTooltip('In use by 3 studies — click to review'),
+      find.byTooltip('In use by 3 studies. Click to review'),
       findsOneWidget,
     );
     expect(tester.takeException(), isNull);

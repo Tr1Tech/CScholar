@@ -1569,7 +1569,7 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Search CEIT theses and capstone projects by keyword — or toggle Semantic Search below to rank by meaning.',
+            'Search CEIT theses and capstone projects by keyword, or toggle Semantic Search below to rank by meaning.',
             style: CScholarTextStyles.body(
               13,
               FontWeight.w400,
@@ -2165,7 +2165,7 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              'Semantic index unavailable — showing no semantic matches.',
+              'Semantic index unavailable. Showing no semantic matches.',
               style: CScholarTextStyles.body(
                 12,
                 FontWeight.w500,

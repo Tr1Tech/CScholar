@@ -375,7 +375,7 @@ class _AdminUserManagementScreenState
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialog) => GlassDialog(
-          title: Text('Edit User — ${user.username}'),
+          title: Text('Edit User: ${user.username}'),
           content: SizedBox(
             width: 360,
             child: Column(
@@ -566,7 +566,7 @@ class _AdminUserManagementScreenState
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              found ? '$username added as $role' : 'Saved on server, but the list did not refresh — reload the page',
+              found ? '$username added as $role' : 'Saved on server, but the list did not refresh. Reload the page.',
             ),
             backgroundColor: found ? CScholarColors.success : null,
           ),
@@ -638,7 +638,7 @@ class _AdminUserManagementScreenState
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                'Saved on server, but the list did not refresh — reload the page',
+                'Saved on server, but the list did not refresh. Reload the page.',
               ),
             ),
           );
@@ -742,7 +742,7 @@ class _AdminUserManagementScreenState
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text(
-                'Saved on server, but the list did not refresh — reload the page',
+                'Saved on server, but the list did not refresh. Reload the page.',
               ),
             ),
           );

@@ -67,7 +67,7 @@ TEMPLATE_COLUMNS = [
 
 TEMPLATE_EXAMPLE = {
     "accession_no": "",
-    "title": "EXAMPLE — replace this row with a real study",
+    "title": "EXAMPLE: replace this row with a real study",
     "abstract": "Paste the printed abstract here, as one paragraph.",
     "research_type": "Capstone",
     "program_code": "BSIT",
@@ -351,7 +351,7 @@ def validate_rows(rows_raw, pdf_dir, lookup):
             and TEMPLATE_SENTINEL_BODY in title_key
         ):
             row.errors.append(
-                "this is the template's example row — delete it, or replace "
+                "this is the template's example row, delete it, or replace "
                 "its title with a real study"
             )
 

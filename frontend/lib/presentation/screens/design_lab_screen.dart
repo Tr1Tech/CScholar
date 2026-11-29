@@ -415,7 +415,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
   Widget _swatchBoard() {
     return _section(
       title: '1 · Tokens',
-      note: 'Soft UI v4: warm paper canvas (#F8F6F0), near-white cards (#FFFEFA), soft green-tinted two-layer shadows. Mobile is the source of truth. Gold and glass are retired — coral carries the AI accent, panels are flat.',
+      note: 'Soft UI v4: warm paper canvas (#F8F6F0), near-white cards (#FFFEFA), soft green-tinted two-layer shadows. Mobile is the source of truth. Gold and glass are retired; coral carries the AI accent, panels are flat.',
       child: Wrap(
         spacing: 14,
         runSpacing: 16,
@@ -478,7 +478,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
   Widget _contrastBoard() {
     return _section(
       title: '2 · Measured contrast (WCAG 2.1)',
-      note: 'These numbers were measured during the audit and are baked into the tokens. Anything under 4.5:1 is decoration or graphics only — never text.',
+      note: 'These numbers were measured during the audit and are baked into the tokens. Anything under 4.5:1 is decoration or graphics only, never text.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -665,7 +665,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
   Widget _clayLadder() {
     return _section(
       title: '4 · Clay depth & radius',
-      note: 'Depth controls how far a panel floats. Cards sit at 0.5–1.0; 1.5 is a hero moment and should stay rare. Clay is a fill + ONE soft shadow — compare the rimmed sample to see what a drawn outline adds, and why only high contrast uses one.',
+      note: 'Depth controls how far a panel floats. Cards sit at 0.5–1.0; 1.5 is a hero moment and should stay rare. Clay is a fill + ONE soft shadow. Compare the rimmed sample to see what a drawn outline adds, and why only high contrast uses one.',
       child: Wrap(
         spacing: 18,
         runSpacing: 18,
@@ -723,7 +723,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
   Widget _glassBoard() {
     return _section(
       title: '5 · Glass',
-      note: 'Soft UI v4 retired glass: the former glass panel now renders as a solid surface + overlay shadow. This board keeps the class for API compatibility — there is no backdrop blur left in the app.',
+      note: 'Soft UI v4 retired glass: the former glass panel now renders as a solid surface + overlay shadow. This board keeps the class for API compatibility; there is no backdrop blur left in the app.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -742,7 +742,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
             ),
           ]),
           const SizedBox(height: 22),
-          _eyebrow('over a hero gradient — the real test'),
+          _eyebrow('over a hero gradient, the real test'),
           Container(
             padding: const EdgeInsets.all(18),
             decoration: const BoxDecoration(
@@ -866,7 +866,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
 
   Widget _stateBoard() {
     return _section(
-      title: '6 · Clay controls — all five states',
+      title: '6 · Clay controls: all five states',
       note: 'Press and hold anything below: one progress value drives the gradient, the shadow depth and a 1.5px sink, so the states can never de-sync.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -967,7 +967,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
             ],
           ),
           const SizedBox(height: 26),
-          _eyebrow('segmented — tap to watch the pill glide'),
+          _eyebrow('segmented: tap to watch the pill glide'),
           ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 460),
             child: StatefulBuilder(
@@ -1461,7 +1461,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
   Widget _motionBoard() {
     return _section(
       title: '15 · Motion vocabulary',
-      note: 'One tuned switcher, a morph, a tactile toggle, ambient loops — all inert under reduced motion (flip the toggle in the top bar and every sample snaps) and under high contrast (loops and gold drop out entirely). One-shots are capped at CScholarMotion.page (360ms); loops are gated and sit in RepaintBoundaries.',
+      note: 'One tuned switcher, a morph, a tactile toggle, ambient loops, all inert under reduced motion (flip the toggle in the top bar and every sample snaps) and under high contrast (loops and gold drop out entirely). One-shots are capped at CScholarMotion.page (360ms); loops are gated and sit in RepaintBoundaries.',
       child: StatefulBuilder(
         builder: (context, setLocal) {
           var pressed = 0;
@@ -1510,7 +1510,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
                 onTap: () => setLocal(() => pressed++),
                 child: ClaySurface(
                   padding: const EdgeInsets.all(16),
-                  child: Text('Pressed $pressed times — scale + sink'),
+                  child: Text('Pressed $pressed times: scale + sink'),
                 ),
               ),
               const SizedBox(height: 22),
@@ -1528,7 +1528,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
                   skeleton: const SkeletonCard(height: 64),
                   child: ClaySurface(
                     padding: const EdgeInsets.all(16),
-                    child: Text('Content arrived — no hard swap'),
+                    child: Text('Content arrived: no hard swap'),
                   ),
                 ),
               ),
@@ -1621,7 +1621,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
                   const SizedBox(width: 8),
                   Flexible(
                     child: Text(
-                      'results — slides along the row as it changes',
+                      'results: slides along the row as it changes',
                       style: CScholarTextStyles.body(
                         12,
                         FontWeight.w400,
@@ -1653,7 +1653,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
                   const SizedBox(width: 12),
                   Flexible(
                     child: Text(
-                      'tap the toggle — press sinks, release springs, the gold ring fires once on save',
+                      'tap the toggle: press sinks, release springs, the gold ring fires once on save',
                       style: CScholarTextStyles.body(
                         12,
                         FontWeight.w400,
@@ -1768,7 +1768,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
                     ),
                     padding: const EdgeInsets.all(12),
                     child: Text(
-                      seated ? 'Seated — rim + shadow' : 'At rest — flush',
+                      seated ? 'Seated: rim + shadow' : 'At rest: flush',
                       style: CScholarTextStyles.body(
                         12.5,
                         FontWeight.w600,
@@ -1807,7 +1807,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
                     vertical: 10,
                   ),
                   child: Text(
-                    'block ${i + 1} — +${(i * pitch.step.inMilliseconds).clamp(0, pitch.max.inMilliseconds)}ms',
+                    'block ${i + 1}: +${(i * pitch.step.inMilliseconds).clamp(0, pitch.max.inMilliseconds)}ms',
                     style: CScholarTextStyles.body(
                       12,
                       FontWeight.w500,
@@ -1845,7 +1845,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
   Widget _rulesBoard() {
     return _section(
       title: '8 · Rules this system obeys',
-      note: 'The guardrails that stop clay + glass from turning into mush — and where not to use them at all.',
+      note: 'The guardrails that stop clay + glass from turning into mush, and where not to use them at all.',
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -1853,22 +1853,22 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
             'One style per structural role: clay = content and pressable, glass = floating, gel = identity. Never two on one element.',
           ),
           _bullet(
-            'Lightest text on clay or glass is #475569 (6.92:1). #64748B is 4.35:1 on clay — white surfaces only.',
+            'Lightest text on clay or glass is #475569 (6.92:1). #64748B is 4.35:1 on clay, so white surfaces only.',
           ),
           _bullet(
             'Green text is #007A14 (5.06:1). #009900 is graphics only: it is 3.23:1 as text.',
           ),
           _bullet(
-            'Gold glows: the halo is the only coloured shadow in the system. 1.26:1 on clay as a colour, so it is light or a gradient — never body text — and at most 3 glowing objects per screen.',
+            'Gold glows: the halo is the only coloured shadow in the system. 1.26:1 on clay as a colour, so it is light or a gradient, never body text, and at most 3 glowing objects per screen.',
           ),
           _bullet(
-            'Gold objects carry a DARK glyph: #0F172A is 12.98:1 on the top stop and 6.08:1 on the bottom. White on gold is 1.38:1 — never.',
+            'Gold objects carry a DARK glyph: #0F172A is 12.98:1 on the top stop and 6.08:1 on the bottom. White on gold is 1.38:1, so never use it.',
           ),
           _bullet(
-            'Controls draw NO rim at rest — the fill plus one soft shadow is the edge. Focus, error and high contrast draw a 1.5px rim, because shadow alone is not an affordance.',
+            'Controls draw NO rim at rest: the fill plus one soft shadow is the edge. Focus, error and high contrast draw a 1.5px rim, because shadow alone is not an affordance.',
           ),
           _bullet(
-            'No glass inside scrolling list items, and never more than two glass layers per screen — wrap them in one BackdropGroup.',
+            'No glass inside scrolling list items, and never more than two glass layers per screen; wrap them in one BackdropGroup.',
           ),
           _bullet(
             'Admin tables, long abstracts and dense forms stay flat: clay on the wrapper, 1px separators in the rows.',
@@ -1877,7 +1877,7 @@ class _DesignLabScreenState extends State<DesignLabScreen> {
             'Clay covers under ~25% of a viewport. It is seasoning, not the meal.',
           ),
           _bullet(
-            '200% text must grow the panels, never clip them — no fixed heights on clay surfaces.',
+            '200% text must grow the panels, never clip them; no fixed heights on clay surfaces.',
           ),
         ],
       ),

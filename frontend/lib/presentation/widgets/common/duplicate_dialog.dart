@@ -113,7 +113,7 @@ Future<bool> showDuplicateConfirmDialog(
             ),
             child: Text(
               'A thesis with the same title already exists. '
-              'Same titles are allowed when the study is different — '
+              'Same titles are allowed when the study is different. '
               'submit anyway only if this is not a copy.',
               style: CScholarTextStyles.body(
                   12.5, FontWeight.w500, CScholarColors.warningFg),

@@ -199,7 +199,7 @@ class _AdminAddEditThesisScreenState
         SnackBar(
           content: Text(
             widget.thesisId == null
-                ? 'Saved as a draft — approve and publish it from the list.'
+                ? 'Saved as a draft. Approve and publish it from the list.'
                 : 'Thesis updated successfully!',
           ),
         ),

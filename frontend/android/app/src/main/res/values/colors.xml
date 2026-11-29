@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The CScholar brand fill: the same green as CSUMark / primaryFill. -->
+    <color name="ic_launcher_background">#174F3D</color>
+</resources>

@@ -163,7 +163,7 @@ class _ProgramSection extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(CScholarRadius.md),
                 ),
                 child: Text(
-                  code.isEmpty ? '—' : code,
+                  code.isEmpty ? 'N/A' : code,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: CScholarTextStyles.body(

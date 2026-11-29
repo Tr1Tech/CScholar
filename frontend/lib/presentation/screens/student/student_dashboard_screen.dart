@@ -511,7 +511,7 @@ class _StudentDashboardScreenState
                 Expanded(
                   child: _compactStat(
                     context,
-                    studiesCount == null ? '—' : '$studiesCount',
+                    studiesCount == null ? 'N/A' : '$studiesCount',
                     'Studies',
                   ),
                 ),
@@ -1185,7 +1185,7 @@ class _StudentDashboardScreenState
                                 ),
                                 Tooltip(
                                   message: hasPct
-                                      ? 'Semantically similar to the studies you saved or opened — ${(score * 100).round()}%.'
+                                      ? 'Semantically similar to the studies you saved or opened: ${(score * 100).round()}%.'
                                       : (r.reason == 'new'
                                             ? 'New in the repository.'
                                             : 'Related to the studies you saved or opened.'),

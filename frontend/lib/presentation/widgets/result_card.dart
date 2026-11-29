@@ -242,7 +242,7 @@ class ResultCard extends StatelessWidget {
     return Semantics(
       button: true,
       toggled: isSaved,
-      label: isSaved ? 'Saved — tap to remove' : 'Save study',
+      label: isSaved ? 'Saved (tap to remove)' : 'Save study',
       excludeSemantics: true,
       child: InkWell(
         onTap: onToggleSave,
@@ -310,9 +310,9 @@ class ResultCard extends StatelessWidget {
     final pct = (score * 100).round().clamp(0, 100);
     final badge = Tooltip(
       message:
-          'Match $pct% — ranked by meaning. Open the study to see related work.',
+          'Match $pct%: ranked by meaning. Open the study to see related work.',
       child: Semantics(
-        label: 'Match $pct% — ranked by meaning',
+        label: 'Match $pct% (ranked by meaning)',
         excludeSemantics: true,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),

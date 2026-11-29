@@ -59,7 +59,7 @@ String? mobileRouteGuard({
 /// Banner copy shared by the login screen's init (restored session) and
 /// post-login (fresh sign-in) paths.
 const String mobileOnlyNotice =
-    'This app is student-only. Faculty and admin accounts — please use the web version.';
+    'This app is student-only. Faculty and admin accounts: please use the web version.';
 
 final _rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();

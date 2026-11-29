@@ -194,7 +194,7 @@ class _AdminProgramsScreenState extends ConsumerState<AdminProgramsScreen>
     return NeumorphIconButton(
       icon: Icons.delete_outline,
       tooltip: used
-          ? 'In use by $count ${count == 1 ? 'study' : 'studies'} — click to review'
+          ? 'In use by $count ${count == 1 ? 'study' : 'studies'}. Click to review'
           : 'Delete $entityLabel',
       color: used ? CScholarColors.textHint : CScholarColors.error,
       onPressed: onPressed,
@@ -301,7 +301,7 @@ class _AdminProgramsScreenState extends ConsumerState<AdminProgramsScreen>
                                   ),
                                 ),
                                 Text(
-                                  linked ? email : 'No email — not linked to a faculty account',
+                                  linked ? email : 'No email: not linked to a faculty account',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: CScholarTextStyles.body(
