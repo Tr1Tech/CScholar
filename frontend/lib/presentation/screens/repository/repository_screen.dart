@@ -2245,6 +2245,11 @@ class _RepositoryScreenState extends ConsumerState<RepositoryScreen> {
 /// no per-frame render-object walks, and no rebuilt child. A measurement that
 /// lands before the rail has a size, or one the card outgrows, is retried
 /// instead of being kept stale.
+///
+/// The wrapper around the card spans the whole results row: the pinned card is
+/// DRAWN below its own slot, and a RenderBox refuses a hit outside its bounds,
+/// so a card in a slot-sized wrapper would float perfectly and ignore every
+/// tap. The translate therefore sits between the row-sized box and the card.
 class _StickyRail extends StatefulWidget {
   const _StickyRail({required this.rowKey, required this.builder});
 
@@ -2271,8 +2276,19 @@ class _StickyRailState extends State<_StickyRail> {
   static const double _minSlot = 220;
 
   final GlobalKey _anchorKey = GlobalKey();
+
+  /// Wraps the card itself, so its own height can be measured. Its global
+  /// position is useless (the translate sits above it) — only `size` is read.
+  final GlobalKey _cardKey = GlobalKey();
+
   final ValueNotifier<double> _translation = ValueNotifier<double>(0);
   ScrollableState? _scrollable;
+
+  /// Height of the whole results row. The rail is drawn BELOW its own slot
+  /// when it pins, and Flutter refuses a hit outside every ancestor's bounds,
+  /// so the box around the rail has to be this tall for the pinned card to
+  /// stay tappable. Null until the first measure.
+  double? _rowHeight;
 
   /// Height the rail may occupy and still pin. Null until the first measure
   /// resolves the scroll viewport.
@@ -2330,16 +2346,19 @@ class _StickyRailState extends State<_StickyRail> {
 
   void _measure() {
     final anchor = _anchorKey.currentContext?.findRenderObject() as RenderBox?;
+    final card = _cardKey.currentContext?.findRenderObject() as RenderBox?;
     final row = widget.rowKey.currentContext?.findRenderObject() as RenderBox?;
     final scrollable = _scrollable;
     final position = _position;
     if (anchor == null ||
+        card == null ||
         row == null ||
         scrollable == null ||
         position == null) {
       return;
     }
     if (!anchor.attached || !anchor.hasSize) return;
+    if (!card.attached || !card.hasSize) return;
 
     final viewport = scrollable.context.findRenderObject() as RenderBox?;
     if (viewport == null || !viewport.hasSize) return;
@@ -2357,6 +2376,15 @@ class _StickyRailState extends State<_StickyRail> {
 
     _stickOffset = railTop - _topGap;
 
+    // The box the rail may be DRAWN in. The card is translated down from its
+    // slot when it pins, and a RenderBox refuses hits outside its own bounds,
+    // so the wrapper has to span the whole results row or the pinned card is
+    // visible but untappable.
+    final rowHeight = row.size.height;
+    if (_rowHeight == null || (rowHeight - _rowHeight!).abs() > 0.5) {
+      setState(() => _rowHeight = rowHeight);
+    }
+
     // The slot the card may occupy: the viewport minus the gap above it and
     // the breathing room below. Capping the card to it is what keeps a tall
     // card (the rows plus the AI note) pinnable on a laptop, where the
@@ -2371,7 +2399,9 @@ class _StickyRailState extends State<_StickyRail> {
       setState(() => _slot = slot);
     }
 
-    final railHeight = anchor.size.height;
+    // The card's own height, not the wrapper's: the wrapper is the row-sized
+    // hit area above it.
+    final railHeight = card.size.height;
     // The card is capped to the slot above, so it always fits and always pins.
     // Only the results row's bottom can stop the travel — nothing here may
     // silently opt the rail out of floating.
@@ -2401,21 +2431,41 @@ class _StickyRailState extends State<_StickyRail> {
     // changes, the sidebar folds and the rail gets wider/shorter); re-measure
     // after this frame so the stop line is never stale.
     _scheduleMeasure();
+    // Two boxes, deliberately:
+    //   * the OUTER one spans the whole results row and holds the anchor. It is
+    //     the tappable region: a RenderBox rejects hits outside its own bounds,
+    //     so a card translated below its slot is otherwise visible-but-dead.
+    //   * the INNER one is the card's own slot — untransformed, so the anchor
+    //     above stays put and the pin can never chase its own translation.
     return NotificationListener<SizeChangedLayoutNotification>(
-      // The rail's OWN height changes are the ones build() cannot see: the
-      // card is built by the parent callback, so a taller/shorter card (data
-      // arriving, a fold that changes the rail's width) would otherwise keep a
-      // stale slot and stop line.
+      // The card's own height changes are the ones build() cannot see: it is
+      // built by the parent callback, so a taller/shorter card (data arriving,
+      // a fold that changes the rail's width) would otherwise keep a stale
+      // slot and stop line.
       onNotification: (_) {
         _scheduleMeasure();
         return false;
       },
-      child: SizeChangedLayoutNotifier(
-        child: SizedBox(
-          key: _anchorKey,
+      child: SizedBox(
+        key: _anchorKey,
+        height: _rowHeight,
+        child: Align(
+          alignment: Alignment.topLeft,
+          // The translate must sit BELOW the row-sized box and ABOVE the card's
+          // own slot: a hit is rejected at the first ancestor whose bounds it
+          // falls outside, and the pinned card is drawn outside its slot.
           child: ValueListenableBuilder<double>(
             valueListenable: _translation,
-            child: widget.builder(_slot),
+            child: SizeChangedLayoutNotifier(
+              child: SizedBox(
+                key: _cardKey,
+                // The Align above loosens the child's constraints, so the card
+                // must re-take the rail's full width — otherwise it shrinks to
+                // its content in the placeholder state.
+                width: double.infinity,
+                child: widget.builder(_slot),
+              ),
+            ),
             builder: (context, dy, child) =>
                 Transform.translate(offset: Offset(0, dy), child: child),
           ),

@@ -184,6 +184,9 @@ class ThemeHostState extends State<_ThemeHost> {
 
 void main() {
   setUpAll(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
+  // A previous test may have persisted a collapsed sidebar; every test in this
+  // file states its own fold, so start from a clean device.
+  setUp(() => SharedPreferences.setMockInitialValues(<String, Object>{}));
   setUpAll(() => CScholarMotion.ambientEnabled = false);
   tearDownAll(() => CScholarMotion.ambientEnabled = true);
 
@@ -400,6 +403,56 @@ void main() {
       card.bottom,
       lessThanOrEqualTo(footer.top + 1),
       reason: 'the card must stop at the results row after a fold',
+    );
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the pinned card stays tappable at its painted position', (
+    tester,
+  ) async {
+    // Reported live: while the rail was pinned, neither a recommendation row
+    // nor the info button responded — the card was painted at the pin but the
+    // tap never reached it. A child translated outside its slot must still be
+    // hit-testable where it is DRAWN.
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 900);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(_host());
+    await tester.pump(const Duration(milliseconds: 800));
+
+    final screen = find.byType(SingleChildScrollView).first;
+    final viewportTop = tester.getRect(screen).top;
+    final railFinder = find.byType(RecRail);
+
+    await tester.dragFrom(
+      tester.getRect(screen).centerLeft + const Offset(200, 0),
+      const Offset(0, -900),
+    );
+    await tester.pump(const Duration(milliseconds: 300));
+
+    final railRect = tester.getRect(railFinder);
+    // The hit area is the row-wide box around the card; the card itself must
+    // still fill the rail column (the placeholder state is the one that
+    // shrinks to its content when the width constraint is loosened).
+    expect(railRect.width, greaterThan(380));
+    expect(
+      railRect.top,
+      moreOrLessEquals(viewportTop + 16, epsilon: 1),
+      reason: 'setup: the rail must be pinned',
+    );
+
+    final info = find.descendant(
+      of: railFinder,
+      matching: find.byTooltip('How the AI works'),
+    );
+    await tester.tapAt(tester.getCenter(info));
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(
+      find.text('CScholar uses sentence embeddings, not a chatbot.'),
+      findsOneWidget,
+      reason: 'a tap where the pinned card is drawn must open the explainer',
     );
     expect(tester.takeException(), isNull);
   });
