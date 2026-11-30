@@ -735,6 +735,10 @@ class _AdminAddEditThesisScreenState
           data: (programs) {
             if (programs.isEmpty) return const Text('No programs available');
             return NeumorphSelect<Program>(
+              // The record arrives after the first build. Without a key the
+              // FormField keeps the null it was created with and the edit
+              // form shows the placeholder; re-keying adopts the loaded value.
+              key: ValueKey('program-${_program?.id}'),
               initialValue:
                   _program != null && programs.any((p) => p.id == _program!.id)
                   ? programs.firstWhere((p) => p.id == _program!.id)
@@ -773,6 +777,7 @@ class _AdminAddEditThesisScreenState
           data: (years) {
             if (years.isEmpty) return const Text('No academic years available');
             return NeumorphSelect<AcademicYear>(
+              key: ValueKey('year-${_year?.id}'),
               initialValue: _year != null && years.any((y) => y.id == _year!.id)
                   ? years.firstWhere((y) => y.id == _year!.id)
                   : null,
@@ -805,6 +810,7 @@ class _AdminAddEditThesisScreenState
           data: (types) {
             if (types.isEmpty) return const Text('No research types available');
             return NeumorphSelect<String>(
+              key: ValueKey('type-$_researchType'),
               initialValue: _researchType,
               items: types
                   .map((t) => DropdownMenuItem(value: t, child: Text(t)))

@@ -324,6 +324,70 @@ void main() {
       expect(find.text('Maria Santos'), findsOneWidget);
       expect(find.text('Advises 6 studies'), findsOneWidget);
     });
+
+    testWidgets('an edit record prefills program, year, and research type', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1440, 2400);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      final program = Program(
+        id: 1,
+        code: 'BSIT',
+        name: 'Information Technology',
+        createdAt: DateTime(2024),
+      );
+      final year = AcademicYear(
+        id: 1,
+        label: '2024-2025',
+        startYear: 2024,
+        endYear: 2025,
+        isActive: true,
+        createdAt: DateTime(2024),
+      );
+      final thesis = Thesis(
+        id: 1,
+        title: 'A Loaded Study',
+        abstract: 'Abstract.',
+        researchType: 'Thesis',
+        status: 'draft',
+        programId: 1,
+        academicYearId: 1,
+        createdAt: DateTime(2024),
+        updatedAt: DateTime(2024),
+        program: program,
+        academicYear: year,
+      );
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            thesisDetailProvider.overrideWith((ref, id) async => thesis),
+            programsProvider.overrideWith((ref) async => [program]),
+            academicYearsProvider.overrideWith((ref) async => [year]),
+            researchTypesProvider.overrideWith(
+              (ref) async => ['Thesis', 'Capstone'],
+            ),
+            authorsProvider.overrideWith((ref) async => const <Author>[]),
+            categoriesProvider.overrideWith((ref) async => const <Category>[]),
+            advisersProvider.overrideWith((ref) async => const <Adviser>[]),
+          ],
+          child: host(const AdminAddEditThesisScreen(thesisId: 1)),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+
+      // The selects are created before the record arrives; they must adopt
+      // the loaded values instead of keeping the placeholder.
+      expect(find.text('Information Technology (BSIT)'), findsWidgets);
+      expect(find.text('2024-2025'), findsWidgets);
+      expect(find.text('Thesis'), findsWidgets);
+      expect(find.text('Select program'), findsNothing);
+      expect(find.text('Select academic year'), findsNothing);
+      expect(find.text('Select research type'), findsNothing);
+    });
   });
 
   group('faculty form', () {

@@ -366,6 +366,9 @@ class _FacultyThesisFormScreenState
     final types = ref.watch(researchTypesProvider);
     return types.when(
       data: (list) => NeumorphSelect<String>(
+        // The draft is prefilled after the first build; the FormField only
+        // reads initialValue when it is created, so re-key on the loaded value.
+        key: ValueKey('type-$_researchType'),
         initialValue: _researchType,
         hintText: 'Select research type',
         items: list
@@ -389,6 +392,7 @@ class _FacultyThesisFormScreenState
     final programs = ref.watch(programsProvider);
     return programs.when(
       data: (list) => NeumorphSelect<int>(
+        key: ValueKey('program-$_programId'),
         initialValue: _programId,
         hintText: 'Select program',
         items: list
@@ -409,6 +413,7 @@ class _FacultyThesisFormScreenState
     final years = ref.watch(academicYearsProvider);
     return years.when(
       data: (list) => NeumorphSelect<int>(
+        key: ValueKey('year-$_yearId'),
         initialValue: _yearId,
         hintText: 'Select academic year',
         items: list
