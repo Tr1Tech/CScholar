@@ -735,6 +735,11 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
           );
         }
         final authorsStr = thesis.authorsString;
+        // The caption names the list, not the person's standing: "Undergraduate
+        // researcher" restated a fact every record in the repository shares.
+        final authorLabel = (thesis.authors?.length ?? 0) > 1
+            ? 'Authors'
+            : 'Author';
         final programStr = thesis.program?.name ?? '';
         // The mobile eyebrow is a scannable code ("BSIT"), not the full
         // "Bachelor of Science in Information Technology" — the full name
@@ -843,11 +848,22 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
                   // the flex the row overflowed horizontally on long bylines
                   // (the yellow/black strip in the mobile detail).
                   Expanded(
-                    child: Text(
-                      authorsStr,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.dmSans(11, FontWeight.w700, t.ink),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          authorsStr,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.dmSans(11, FontWeight.w700, t.ink),
+                        ),
+                        Text(
+                          authorLabel,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: t.dmSans(9, FontWeight.w400, t.muted),
+                        ),
+                      ],
                     ),
                   ),
                 ],
