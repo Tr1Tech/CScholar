@@ -23,47 +23,47 @@
 ### Public
 | Route | File | Purpose |
 |-------|------|---------|
-| `/login` | `screens/auth/login_screen.dart` | Email + password sign-in. Validates, calls `authProvider.login()`, routes by `role`. Forgot-password dialog (admin-handled message). Remember-me toggle. |
-| `/register` | `screens/auth/register_screen.dart` | Student self-registration: name, student ID, email, program dropdown (live `programsProvider`), password x2. On success → `/student/dashboard`. |
+| `/login` | `frontend/lib/presentation/screens/auth/login_screen.dart` | Email + password sign-in. Validates, calls `authProvider.login()`, routes by `role`. Forgot-password dialog (admin-handled message). Remember-me toggle. |
+| `/register` | `frontend/lib/presentation/screens/auth/register_screen.dart` | Student self-registration: name, student ID, email, program dropdown (live `programsProvider`), password x2. On success → `/student/dashboard`. |
 
 ### Student (shell: `StudentLayout` idx 0-3 + `CScholarFooter`)
 | Route | File | Purpose |
 |-------|------|---------|
-| `/student/dashboard` | `screens/student/student_dashboard_screen.dart` | Home. Greeting banner (time-of-day + username + date), 4 metric cards (Published Studies, CEIT Programs, Academic Years, Your Saved), Recent Studies list (latest 4, tap → detail), Recommended for You (semantic recs from most recent record, tap → detail with score). |
-| `/repository?q&mode` | `screens/repository/repository_screen.dart` | Core discovery. `?q=` initial query, `?mode=semantic` preselects semantic search. Control header (title, search field with 450ms debounce, quick topics: Machine Learning / IoT / Web System / Mobile App, filters: type + program + year + category + keyword + sort). Results list (`ResultCard`) + AI rail (`RecRail`, top 4 semantic matches). Mobile filters in bottom sheet. |
-| `/thesis/:id` + `extra: double?` | `screens/thesis/thesis_detail_screen.dart` | Role-aware detail (`homeRoute`/`listRoute` switch per role). Hero banner, breadcrumbs (Home / List / Title), metadata rows (authors, program, year, adviser, category, type), View PDF (token-as-`?token=`), Save toggle (student only), Share + Cite (APA) buttons, semantic match meter (only when `extra` score passed), keywords, Related research (same `result` stagger as every list). |
-| `/saved` | `screens/student/saved_theses_screen.dart` | Bookmarked studies. Tabs: All / Thesis / Capstone filter. Row: cover tile, title, program + year, View + unsave toggle (removal re-forms keyed list). Empty state → Browse Repository. |
-| `/profile` | `screens/student/profile_screen.dart` | Identity card (avatar hero target — shell must set `heroAvatar: false` here, gradient accent bar, username + email + role badge + member-since/active pills), Account Information rows, Saved Studies preview (top 3 + View All Saved), Recent Searches (device-persisted, tap to re-run, per-row remove + Clear). Edit Profile = snackbar stub. |
+| `/student/dashboard` | `frontend/lib/presentation/screens/student/student_dashboard_screen.dart` | Home. Greeting banner (time-of-day + username + date), 4 metric cards (Published Studies, CEIT Programs, Academic Years, Your Saved), Recent Studies list (latest 4, tap → detail), Recommended for You (semantic recs from most recent record, tap → detail with score). |
+| `/repository?q&mode` | `frontend/lib/presentation/screens/repository/repository_screen.dart` | Core discovery. `?q=` initial query, `?mode=semantic` preselects semantic search. Control header (title, search field with 450ms debounce, quick topics: Machine Learning / IoT / Web System / Mobile App, filters: type + program + year + category + keyword + sort). Results list (`ResultCard`) + AI rail (`RecRail`, top 4 semantic matches). Mobile filters in bottom sheet. |
+| `/thesis/:id` + `extra: double?` | `frontend/lib/presentation/screens/thesis/thesis_detail_screen.dart` | Role-aware detail (`homeRoute`/`listRoute` switch per role). Hero banner, breadcrumbs (Home / List / Title), metadata rows (authors, program, year, adviser, category, type), View PDF (token-as-`?token=`), Save toggle (student only), Share + Cite (APA) buttons, semantic match meter (only when `extra` score passed), keywords, Related research (same `result` stagger as every list). |
+| `/saved` | `frontend/lib/presentation/screens/student/saved_theses_screen.dart` | Bookmarked studies. Tabs: All / Thesis / Capstone filter. Row: cover tile, title, program + year, View + unsave toggle (removal re-forms keyed list). Empty state → Browse Repository. |
+| `/profile` | `frontend/lib/presentation/screens/student/profile_screen.dart` | Identity card (avatar hero target — shell must set `heroAvatar: false` here, gradient accent bar, username + email + role badge + member-since/active pills), Account Information rows, Saved Studies preview (top 3 + View All Saved), Recent Searches (device-persisted, tap to re-run, per-row remove + Clear). Edit Profile = snackbar stub. |
 
 ### Admin (shell: `CScholarShell` + `AdminSidebar` + `AdminTopbar`)
 | Route | File | Purpose |
 |-------|------|---------|
-| `/admin/dashboard` | `screens/admin/admin_dashboard_screen.dart` | Ops overview. 4 KPIs (STUDIES/PROGRAMS/USERS/SEARCHES + weekly deltas), Repository Analytics (status bars: published/approved/draft/archived from `thesisListProvider(showAll)`), Recent Activity feed (live audit, tight stagger), Quick Management tiles (Add Thesis / Manage Users / Programs & Tags). |
-| `/admin/thesis/management` | `screens/admin/admin_thesis_management_screen.dart` | Full table (Title 470px + Program + Year + Status chip + Actions: status dropdown draft/approved/published/archived, View, Edit, Delete w/ confirm dialog). Live `adminThesisSearchProvider` filter. `DataTable` rows enter with card (no row stagger). |
-| `/admin/thesis/new` | `screens/admin/admin_add_edit_thesis_screen.dart` | Create (status forced `published`). Title, abstract, program/year/type/adviser pickers, authors multi-chip picker, primary category + semicolon keywords, PDF upload (`uploadApi`, 50MB, filename/size shown, remove). Duplicate-check dialog on 409 (`parseDuplicateCandidates` → confirm → retry with `confirmDuplicate`). |
+| `/admin/dashboard` | `frontend/lib/presentation/screens/admin/admin_dashboard_screen.dart` | Ops overview. 4 KPIs (STUDIES/PROGRAMS/USERS/SEARCHES + weekly deltas), Repository Analytics (status bars: published/approved/draft/archived from `thesisListProvider(showAll)`), Recent Activity feed (live audit, tight stagger), Quick Management tiles (Add Thesis / Manage Users / Programs & Tags). |
+| `/admin/thesis/management` | `frontend/lib/presentation/screens/admin/admin_thesis_management_screen.dart` | Full table (Title 470px + Program + Year + Status chip + Actions: status dropdown draft/approved/published/archived, View, Edit, Delete w/ confirm dialog). Live `adminThesisSearchProvider` filter. `DataTable` rows enter with card (no row stagger). |
+| `/admin/thesis/new` | `frontend/lib/presentation/screens/admin/admin_add_edit_thesis_screen.dart` | Create (status forced `published`). Title, abstract, program/year/type/adviser pickers, authors multi-chip picker, primary category + semicolon keywords, PDF upload (`uploadApi`, 50MB, filename/size shown, remove). Duplicate-check dialog on 409 (`parseDuplicateCandidates` → confirm → retry with `confirmDuplicate`). |
 | `/admin/thesis/:id/edit` | same file (`thesisId`) | Edit existing. Prefills all fields post-frame. Same validation. |
-| `/admin/programs` | `screens/admin/admin_programs_screen.dart` | Taxonomy CRUD in 4 tabs: Programs / Academic Years / Categories / Advisers. Each row: avatar/icon + name + sublabel + edit dialog. Delete pre-checks usage: programs/years return a 409 with the study count; categories warn that studies stay and lose the tag. Add/Edit via `GlassDialog` + `NeumorphField`s. Mobile: `TabBar` in `AppBar` + FAB. |
-| `/admin/users` | `screens/admin/admin_user_management_screen.dart` | Accounts table (Name + Email + RoleChip + ActiveChip + Edit / activate-toggle). `NeumorphSegmented` role filter (All/Student/Faculty/Admin). Add/Edit dialogs (username, email, password min-6, role select). Cannot deactivate self or remove own admin. Deactivate is a reversible suspension; its dialog explains that studies and history are kept. Mobile: card list. |
-| `/admin/activity` | `screens/admin/admin_activity_screen.dart` | Activity & Logs. Tabs: Activity (submissions, reviews, imports), Searches (top queries + semantic split), Security (append-only audit trail from `/api/admin/audit-logs`). |
-| `/admin/analytics` | `screens/admin/admin_analytics_screen.dart` | Repository analytics with a status donut, research-type donut, program bars, academic-year columns, and top searches. |
-| `/admin/settings` | `screens/admin/admin_settings_screen.dart` | Account card + password change + AI/Semantic Index card (model, coverage, backfill status, "Re-embed all studies" toggle, guarded rebuild). No fake site-wide settings. |
+| `/admin/programs` | `frontend/lib/presentation/screens/admin/admin_programs_screen.dart` | Taxonomy CRUD in 4 tabs: Programs / Academic Years / Categories / Advisers. Each row: avatar/icon + name + sublabel + edit dialog. Delete pre-checks usage: programs/years return a 409 with the study count; categories warn that studies stay and lose the tag. Add/Edit via `GlassDialog` + `NeumorphField`s. Mobile: `TabBar` in `AppBar` + FAB. |
+| `/admin/users` | `frontend/lib/presentation/screens/admin/admin_user_management_screen.dart` | Accounts table (Name + Email + RoleChip + ActiveChip + Edit / activate-toggle). `NeumorphSegmented` role filter (All/Student/Faculty/Admin). Add/Edit dialogs (username, email, password min-6, role select). Cannot deactivate self or remove own admin. Deactivate is a reversible suspension; its dialog explains that studies and history are kept. Mobile: card list. |
+| `/admin/activity` | `frontend/lib/presentation/screens/admin/admin_activity_screen.dart` | Activity & Logs. Tabs: Activity (submissions, reviews, imports), Searches (top queries + semantic split), Security (append-only audit trail from `/api/admin/audit-logs`). |
+| `/admin/analytics` | `frontend/lib/presentation/screens/admin/admin_analytics_screen.dart` | Repository analytics with a status donut, research-type donut, program bars, academic-year columns, and top searches. |
+| `/admin/settings` | `frontend/lib/presentation/screens/admin/admin_settings_screen.dart` | Account card + password change + AI/Semantic Index card (model, coverage, backfill status, "Re-embed all studies" toggle, guarded rebuild). No fake site-wide settings. |
 
 ### Faculty (shell: `CScholarShell`/`ScrollVeil` + `FacultySidebar` + `FacultyTopbar`)
 | Route | File | Purpose |
 |-------|------|---------|
-| `/faculty/dashboard` | `screens/faculty/faculty_dashboard_screen.dart` | Advisee overview. 4 clickable KPIs (ADVISEES → students, MY THESES → theses, PROGRAMS → programs, REVIEWS → theses), Recent Activity panel, My Advisees count panel. Same grid + stagger as admin dashboard. |
-| `/faculty/theses` | `screens/faculty/faculty_theses_screen.dart` | Own advised theses. `ClayChip` status filter (All/Draft/Approved/Published/Archived). Row: title + program/year/authors + status chip + View (+ Edit/Delete if own draft). Delete confirm dialog. `RefreshIndicator` on `facultyThesesProvider`. |
-| `/faculty/thesis/new` | `screens/faculty/faculty_thesis_form_screen.dart` | Submit draft (backend forces `draft` regardless). Same fields as admin form minus adviser picker (submitter = adviser, locked row). Authors + categories via multi-pick dialogs. PDF attach (create: carried into payload; edit: server-linked immediately). |
+| `/faculty/dashboard` | `frontend/lib/presentation/screens/faculty/faculty_dashboard_screen.dart` | Advisee overview. 4 clickable KPIs (ADVISEES → students, MY THESES → theses, PROGRAMS → programs, REVIEWS → theses), Recent Activity panel, My Advisees count panel. Same grid + stagger as admin dashboard. |
+| `/faculty/theses` | `frontend/lib/presentation/screens/faculty/faculty_theses_screen.dart` | Own advised theses. `ClayChip` status filter (All/Draft/Approved/Published/Archived). Row: title + program/year/authors + status chip + View (+ Edit/Delete if own draft). Delete confirm dialog. `RefreshIndicator` on `facultyThesesProvider`. |
+| `/faculty/thesis/new` | `frontend/lib/presentation/screens/faculty/faculty_thesis_form_screen.dart` | Submit draft (backend forces `draft` regardless). Same fields as admin form minus adviser picker (submitter = adviser, locked row). Authors + categories via multi-pick dialogs. PDF attach (create: carried into payload; edit: server-linked immediately). |
 | `/faculty/thesis/:id/edit` | same file (`thesisId`) | Edit own draft only. Non-editable (non-draft or others') → `EmptyState` lock message. |
-| `/faculty/students` | `screens/faculty/faculty_students_screen.dart` | Advisee roster (search + counts). One short row per advisee: initials avatar, name, program, study count. Tap opens a dialog listing every supervised study (title, status, year) with a View action. |
-| `/faculty/programs` | `screens/faculty/faculty_programs_screen.dart` | Advised studies grouped by CEIT program. Each program expands to its studies with status, year, and a detail link. |
-| `/faculty/analytics` | `screens/faculty/faculty_analytics_screen.dart` | Supervised breakdown: status donut, research-type donut, program bars, academic-year columns. |
-| `/faculty/settings` | `screens/faculty/faculty_settings_screen.dart` | Profile card (avatar + username + email + role badge + info rows) + Session card (Copy session token for API debugging + Log Out → `/login`). |
+| `/faculty/students` | `frontend/lib/presentation/screens/faculty/faculty_students_screen.dart` | Advisee roster (search + counts). One short row per advisee: initials avatar, name, program, study count. Tap opens a dialog listing every supervised study (title, status, year) with a View action. |
+| `/faculty/programs` | `frontend/lib/presentation/screens/faculty/faculty_programs_screen.dart` | Advised studies grouped by CEIT program. Each program expands to its studies with status, year, and a detail link. |
+| `/faculty/analytics` | `frontend/lib/presentation/screens/faculty/faculty_analytics_screen.dart` | Supervised breakdown: status donut, research-type donut, program bars, academic-year columns. |
+| `/faculty/settings` | `frontend/lib/presentation/screens/faculty/faculty_settings_screen.dart` | Profile card (avatar + username + email + role badge + info rows) + Session card (Copy session token for API debugging + Log Out → `/login`). |
 
 ### Dev (stripped from release)
 | Route | File | Purpose |
 |-------|------|---------|
-| `/design-lab` | `screens/design_lab_screen.dart` | Component catalog only. Never link from app flows. |
+| `/design-lab` | `frontend/lib/presentation/screens/design_lab_screen.dart` | Component catalog only. Never link from app flows. |
 
 ## 3. Navigation Graph (user flows)
 
@@ -97,7 +97,7 @@ Shared transitions: every route fades + rises (single shared `CScholarTransition
 | `usersProvider` | `GET /api/users` (admin) | admin user management |
 | UI-local: `searchQueryProvider`, `searchFiltersProvider`, `adminThesisSearchProvider`, `viewedThesisIdProvider` | in-memory only | repository / admin search boxes, filters |
 
-Mutations: `thesisApi.create/update/delete/updateStatus`, `uploadApi.uploadPdf`, `apiService.post/put` for taxonomy + users. Every mutation invalidates + refreshes its list provider before confirming (filter-preserving refresh).
+Mutations: `thesisApi.create`, `thesisApi.update`, `thesisApi.delete`, `thesisApi.updateStatus`, `uploadApi.uploadPdf`, and `apiService.post` / `apiService.put` for taxonomy + users. Every mutation invalidates + refreshes its list provider before confirming (filter-preserving refresh).
 
 ## 5. Backend API (FastAPI) — endpoints the frontend actually calls
 
@@ -158,13 +158,13 @@ Raw accents are **fills**. Body copy and small labels use the text-safe inks (`m
 
 ### Light / dark
 
-One mode for the whole app, web and mobile, in `core/material/cscholar_palette.dart`.
+One mode for the whole app, web and mobile, in `frontend/lib/core/material/cscholar_palette.dart`.
 
 - **One switch, top-right.** Every desktop topbar carries `ThemeModeButton` in its top-right cluster, immediately LEFT of the identity pill — the same order as the mobile header; the auth screens float the same control in the corner.
 - **Persisted** under `cscholar-theme-dark` (`SharedPreferences`), falling back to the retired mobile-only key. Read once in `main()` before `runApp`, so start-up never flashes the wrong mode.
 - **Tokens, not branches.** `CScholarColors` / `CScholarMaterial` are getters over `CScholarPalette.active`; screens keep naming tokens and never ask about the mode. Note that these are values read at paint time — never cache one in a `const` or a long-lived field.
 - **Ink and fill are split.** Light reuses one green for both; dark cannot. `primaryGreen` / `gelTop` are text-safe inks (light mint at night), `primaryFill` / `actionFill` are the solids that carry white labels (deep green at night). A white glyph always rides a fill token.
-- **Dark palette** (`paperDark #17201C`, `surfaceDark #202A25`, `well #26312B`, ink `#EDF5EF`, accent `#80C4A6`, action `#2E7D63`, danger ink `#FF8F7A`): body copy ≥ 14:1, secondary and accent inks ≥ 7:1, white on the action fill ≥ 5:1. Pinned by `test/theme_mode_test.dart`.
+- **Dark palette** (`paperDark #17201C`, `surfaceDark #202A25`, `well #26312B`, ink `#EDF5EF`, accent `#80C4A6`, action `#2E7D63`, danger ink `#FF8F7A`): body copy ≥ 14:1, secondary and accent inks ≥ 7:1, white on the action fill ≥ 5:1. Pinned by `frontend/test/theme_mode_test.dart`.
 - **Mode-stable art.** Cover gradients and `bannerPalette` never flip — white glyphs sit on them in both modes.
 - **Iris wipe** (`CScholarMotion.themeSwap`, 720 ms). The frame on screen is captured, the palette flips, and the captured (old-theme) frame stays on top with an expanding circular hole cut out of it — centred on the switch itself, because the button reports its icon centre. The circle ends once it has passed the farthest corner, then the frozen frame is dropped. Only the clip changes per frame, and the app sits in its own repaint boundary, so a wipe never re-rasterizes the page. If the platform cannot rasterize the frame, or the capture misses `CScholarMotion.themeCapture` (90 ms), the palette flips under a covering disc that dissolves instead. Reduced motion swaps instantly.
 - **Route rebuild.** The Navigator caches the page it was handed, so a root rebuild never repaints a route. Every route body in `app_router.dart` is wrapped in `CScholarPaletteRebuild`, which subscribes to `CScholarPaletteScope` and rebuilds the page exactly when the painted mode flips.
