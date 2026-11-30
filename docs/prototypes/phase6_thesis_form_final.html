@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-role="admin">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 6 · Add / Edit thesis · final</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root {
+  --paper: #F8F6F0;
+  --surface: #FFFEFA;
+  --soft: #F1F3ED;
+  --cream: #F4EFE6;
+  --mint: #DCEEE5;
+  --green: #174F3D;
+  --green2: #2D7159;
+  --deep: #0F3B2E;
+  --ink: #17231E;
+  --muted: #748079;
+  --muted-ink: #5A665F;
+  --line: rgba(64, 62, 50, .13);
+  --hairline: #EAEAE6;
+  --coral: #F17B5B;
+  --coral-soft: #FFE3DA;
+  --coral-ink: #A63E25;
+  --action: #174F3D;
+  --action-pressed: #0F3B2E;
+  --shadow: 0 12px 28px rgba(35, 56, 45, .075), 0 2px 6px rgba(35, 56, 45, .035);
+  --overlay: 0 26px 64px rgba(20, 35, 28, .20), 0 8px 18px rgba(20, 35, 28, .10);
+  --ring: 0 0 0 3px rgba(23, 79, 61, .16);
+  --font-head: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-body: "DM Sans", "Segoe UI", system-ui, sans-serif;
+}
+[data-theme="dark"] {
+  --paper: #17201C;
+  --surface: #202A25;
+  --soft: #26312B;
+  --cream: #1B2420;
+  --mint: #203C31;
+  --green: #80C4A6;
+  --green2: #93D1B5;
+  --deep: #0B2A21;
+  --ink: #EDF5EF;
+  --muted: #7F8C85;
+  --muted-ink: #A9B5AE;
+  --line: rgba(228, 243, 234, .10);
+  --hairline: #2E3A34;
+  --coral: #F17B5B;
+  --coral-soft: #492D27;
+  --coral-ink: #FF8F7A;
+  --shadow: 0 14px 30px rgba(0, 0, 0, .22), 0 2px 6px rgba(0, 0, 0, .16);
+  --overlay: 0 30px 70px rgba(0, 0, 0, .46), 0 8px 20px rgba(0, 0, 0, .3);
+  --ring: 0 0 0 3px rgba(147, 209, 181, .24);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+::selection { background: var(--mint); color: var(--ink); }
+[data-theme="dark"] ::selection { background: #2F5344; color: #EDF5EF; }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--paper); }
+::-webkit-scrollbar-thumb { background: var(--soft); border: 3px solid var(--paper); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--hairline); }
+html { scrollbar-color: var(--soft) var(--paper); }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+h1, h2, h3, p { margin: 0; }
+svg { display: block; }
+:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 10px; }
+
+/* lab */
+.lab { position: sticky; top: 0; z-index: 60; background: var(--paper); border-bottom: 1px solid var(--line); }
+.lab-inner {
+  max-width: 1240px; margin: 0 auto; padding: 12px 24px;
+  display: flex; align-items: center; justify-content: space-between; gap: 18px; flex-wrap: wrap;
+}
+.lab-title { display: flex; align-items: center; gap: 11px; }
+.lab-mark {
+  width: 34px; height: 34px; border-radius: 11px;
+  background: var(--action); color: #fff; display: grid; place-items: center;
+}
+.lab-title strong { display: block; font-family: var(--font-head); font-size: 13.5px; font-weight: 800; letter-spacing: -.01em; }
+.lab-title span { display: block; font-size: 11.5px; color: var(--muted-ink); }
+.lab-controls { display: flex; align-items: center; gap: 9px; }
+.seg {
+  display: inline-flex; align-items: center; gap: 2px; padding: 3px;
+  background: var(--soft); border: 1px solid var(--line); border-radius: 999px;
+}
+.seg button {
+  border: 0; background: transparent; color: var(--muted-ink);
+  font-size: 11.5px; font-weight: 700; padding: 7px 12px; border-radius: 999px; line-height: 1;
+}
+.seg button:hover { color: var(--ink); }
+.seg button.is-on { background: var(--surface); color: var(--ink); box-shadow: 0 1px 2px rgba(23, 56, 45, .08); }
+.icon-btn {
+  width: 36px; height: 36px; display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: var(--surface); color: var(--muted-ink);
+}
+.icon-btn:hover { color: var(--ink); }
+
+/* page */
+.page { max-width: 1240px; margin: 0 auto; padding: 26px 24px 70px; }
+.page-note {
+  max-width: 74ch; font-size: 12.5px; color: var(--muted-ink); line-height: 1.6;
+  margin-bottom: 18px;
+}
+.page-note b { color: var(--ink); font-weight: 700; }
+.stage {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.appbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  height: 58px; padding: 0 22px;
+  background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.appbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brandmark {
+  width: 28px; height: 28px; border-radius: 9px;
+  background: var(--action); color: #fff; display: grid; place-items: center; flex: none;
+}
+.crumb { font-size: 12px; color: var(--muted-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumb b { color: var(--ink); font-weight: 700; }
+.crumb .sep { margin: 0 7px; color: var(--muted); }
+.appbar-right { display: flex; align-items: center; gap: 9px; flex: none; }
+.status {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; padding: 0 10px; border-radius: 999px;
+  font-size: 11px; font-weight: 800; background: var(--coral-soft); color: var(--coral-ink);
+}
+.status .dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+.role-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 34px; padding: 0 11px 0 4px;
+  border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
+  font-size: 11.5px; font-weight: 700;
+}
+.role-avatar {
+  width: 26px; height: 26px; border-radius: 999px;
+  background: var(--coral-soft); color: var(--coral-ink);
+  display: grid; place-items: center; font-size: 9.5px; font-weight: 800;
+}
+.role-pill small { display: block; font-size: 10.5px; font-weight: 500; color: var(--muted-ink); line-height: 1; margin-top: 1px; }
+.role-pill .role-admin-only,
+.role-pill .role-faculty-only {
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+[data-role="faculty"] .role-avatar { background: #E8E4F5; color: #5B5194; }
+[data-theme="dark"][data-role="faculty"] .role-avatar { background: #302D46; color: #B7AEE8; }
+.role-admin-only, .role-faculty-only { display: none !important; }
+.role-admin-only { display: inline-flex !important; }
+[data-role="faculty"] .role-admin-only { display: none !important; }
+[data-role="faculty"] .role-faculty-only { display: inline-flex !important; }
+
+.form-wrap { max-width: 920px; margin: 0 auto; padding: 28px 26px 26px; }
+.form-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; flex-wrap: wrap; }
+.form-head h1 { font-family: var(--font-head); font-size: 26px; font-weight: 800; letter-spacing: -.035em; }
+.form-head p { font-size: 12.5px; color: var(--muted-ink); margin-top: 4px; max-width: 56ch; }
+.req-note { font-size: 11px; color: var(--muted-ink); white-space: nowrap; }
+.req-note b { color: var(--coral-ink); }
+
+.sheet {
+  margin-top: 20px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 23px;
+  box-shadow: var(--shadow);
+  padding: 6px 26px 24px;
+}
+.fsec { padding: 20px 0 6px; border-top: 1px solid var(--line); margin-top: 18px; }
+.fsec:first-of-type { border-top: 0; margin-top: 0; }
+.fsec-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 13px; }
+.fsec-head h2 { font-family: var(--font-head); font-size: 11.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; }
+.fsec-head span { font-size: 10.5px; color: var(--muted-ink); }
+.field { margin-bottom: 15px; }
+.field:last-child { margin-bottom: 0; }
+.label {
+  display: flex; align-items: baseline; gap: 5px;
+  font-size: 11px; font-weight: 700; letter-spacing: .08em;
+  text-transform: uppercase; color: var(--muted-ink); margin-bottom: 6px;
+}
+.label .req { color: var(--coral-ink); }
+.label .opt { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 10.5px; color: var(--muted-ink); margin-left: auto; }
+.input, .textarea, .select {
+  width: 100%; background: var(--soft); color: var(--ink);
+  border: 1px solid transparent; border-radius: 16px;
+  padding: 11px 13px; font-size: 13.5px; line-height: 1.45;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+.input::placeholder, .textarea::placeholder { color: var(--muted-ink); }
+.textarea { resize: vertical; min-height: 112px; }
+#f-abstract { resize: none; overflow: hidden; }
+.title-area { min-height: 0; resize: none; overflow: hidden; font-family: var(--font-head); font-size: 16px; font-weight: 700; letter-spacing: -.015em; }
+.input:focus, .textarea:focus, .select:focus {
+  outline: none; background: var(--surface); border-color: var(--green2); box-shadow: var(--ring);
+}
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.hint { font-size: 11px; color: var(--muted-ink); margin-top: 6px; line-height: 1.5; }
+.hint b { color: var(--ink); font-weight: 600; }
+
+/* selected fields */
+.people-field, .cat-field {
+  min-height: 46px;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  border: 1px solid var(--line); border-radius: 16px;
+  background: var(--soft); padding: 6px 7px;
+  transition: border-color .15s ease, background .15s ease;
+}
+.people-field:hover, .cat-field:hover { background: var(--surface); border-color: var(--hairline); }
+.people-field.is-empty, .cat-field.is-empty { padding: 0; }
+.trigger {
+  width: 100%; min-height: 44px; border: 0; background: transparent;
+  display: flex; align-items: center; gap: 9px; padding: 0 12px;
+  color: var(--muted-ink); font-size: 12.5px; text-align: left;
+}
+.trigger .grow { flex: 1; }
+.trigger .subtle { font-size: 10.5px; color: var(--muted-ink); }
+.chip {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 32px; padding: 0 6px 0 4px;
+  border-radius: 999px; background: var(--surface); border: 1px solid var(--line);
+  font-size: 11.5px; font-weight: 600; max-width: 100%;
+}
+.chip .av {
+  width: 24px; height: 24px; border-radius: 999px;
+  background: var(--soft); color: var(--muted-ink);
+  display: grid; place-items: center; font-size: 9px; font-weight: 800; flex: none;
+}
+.chip .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip .x {
+  width: 18px; height: 18px; border: 0; background: transparent; padding: 0;
+  border-radius: 999px; display: grid; place-items: center; color: var(--muted-ink);
+}
+.chip .x:hover { background: var(--coral-soft); color: var(--coral-ink); }
+.more-chip {
+  height: 32px; padding: 0 10px; border-radius: 999px;
+  border: 1px dashed var(--line); background: transparent;
+  color: var(--muted-ink); font-size: 11px; font-weight: 700;
+}
+.more-chip:hover { border-color: var(--green2); color: var(--green2); }
+.edit {
+  width: 32px; height: 32px; margin-left: auto; flex: none;
+  border: 0; border-radius: 999px; background: transparent;
+  color: var(--muted-ink); display: grid; place-items: center;
+}
+.edit:hover { background: var(--soft); color: var(--ink); }
+.select-field {
+  width: 100%; min-height: 46px; display: flex; align-items: center; gap: 10px;
+  border: 1px solid var(--line); border-radius: 16px;
+  background: var(--soft); padding: 6px 10px; text-align: left;
+}
+.select-field:hover { background: var(--surface); border-color: var(--hairline); }
+.select-field .grow { flex: 1; min-width: 0; }
+.select-field b { display: block; font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.select-field span { display: block; font-size: 10.5px; color: var(--muted-ink); margin-top: 1px; }
+.select-field .av {
+  width: 32px; height: 32px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--line);
+  display: grid; place-items: center; font-size: 9.5px; font-weight: 800; color: var(--muted-ink); flex: none;
+}
+.file-row {
+  display: flex; align-items: center; gap: 12px; padding: 11px 13px;
+  background: var(--soft); border: 1px solid transparent; border-radius: 16px;
+}
+.file-row:hover { background: var(--surface); border-color: var(--line); }
+.file-icon {
+  width: 34px; height: 38px; border-radius: 8px;
+  background: var(--coral-soft); color: var(--coral-ink);
+  display: grid; place-items: center; flex: none;
+}
+.file-name { font-size: 12px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-meta { font-size: 10.5px; color: var(--muted-ink); margin-top: 1px; }
+.file-actions { margin-left: auto; display: flex; gap: 4px; flex: none; }
+.ghost-btn {
+  height: 30px; padding: 0 11px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface);
+  color: var(--ink); font-size: 10.5px; font-weight: 700;
+}
+.ghost-btn:hover { border-color: var(--hairline); background: var(--soft); }
+
+.f-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.f-actions .note { font-size: 11px; color: var(--muted-ink); }
+.f-actions .go { display: flex; gap: 8px; align-items: center; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+  height: 42px; padding: 0 18px; border-radius: 22px;
+  border: 1px solid transparent; font-size: 12px; font-weight: 700;
+}
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--action); color: #fff; }
+.btn-primary:hover { background: var(--action-pressed); }
+.btn-ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn-ghost:hover { background: var(--soft); }
+.btn-quiet { background: transparent; border: 0; border-radius: 22px; color: var(--muted-ink); padding: 0 10px; height: 42px; }
+.btn-quiet:hover { color: var(--ink); }
+
+/* modal */
+.overlay { position: fixed; inset: 64px 0 0 0; z-index: 50; display: none; }
+.overlay.is-on { display: block; }
+.scrim {
+  position: absolute; inset: 0;
+  background: rgba(23, 35, 30, .42);
+  backdrop-filter: blur(2px);
+}
+[data-theme="dark"] .scrim { background: rgba(4, 8, 6, .62); }
+.modal {
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+  width: 560px; max-width: calc(100vw - 40px);
+  max-height: calc(100vh - 120px);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  box-shadow: var(--overlay);
+  display: flex; flex-direction: column;
+  overflow: hidden;
+}
+.modal[hidden] { display: none; }
+.modal-authors { height: 640px; }
+.modal-advisers { width: 520px; height: 580px; }
+.modal-categories { width: 460px; height: 480px; }
+.m-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+  padding: 18px 20px 12px;
+}
+.m-head h2 { font-family: var(--font-head); font-size: 19px; font-weight: 800; letter-spacing: -.03em; }
+.m-head p { font-size: 11.5px; color: var(--muted-ink); margin-top: 2px; }
+.x-btn {
+  width: 32px; height: 32px; flex: none; display: grid; place-items: center;
+  border: 1px solid var(--line); border-radius: 999px;
+  background: transparent; color: var(--muted-ink);
+}
+.x-btn:hover { background: var(--soft); color: var(--ink); }
+.m-search { padding: 0 20px 10px; }
+.search {
+  display: flex; align-items: center; gap: 9px;
+  height: 42px; padding: 0 12px;
+  background: var(--soft); border: 1px solid transparent; border-radius: 14px;
+}
+.search:focus-within { background: var(--surface); border-color: var(--green2); box-shadow: var(--ring); }
+.search input { flex: 1; min-width: 0; border: 0; background: transparent; outline: none; font-size: 13px; }
+.search input::placeholder { color: var(--muted-ink); }
+.search input::-webkit-search-cancel-button { display: none; }
+.m-filters { display: flex; gap: 6px; padding: 0 20px 10px; overflow-x: auto; scrollbar-width: none; }
+.m-filters::-webkit-scrollbar { display: none; }
+.fchip {
+  height: 30px; padding: 0 11px; border-radius: 999px;
+  border: 1px solid var(--line); background: transparent;
+  color: var(--muted-ink); font-size: 11px; font-weight: 700;
+  white-space: nowrap; display: inline-flex; align-items: center; gap: 6px;
+}
+.fchip .n { font-size: 10px; font-weight: 600; color: var(--muted-ink); }
+.fchip:hover { color: var(--ink); border-color: var(--hairline); }
+.fchip.is-on { background: var(--mint); border-color: transparent; color: var(--action); }
+[data-theme="dark"] .fchip.is-on { color: #BFE8D4; }
+.fchip.is-on .n { color: inherit; opacity: .7; }
+.m-list { flex: 1; min-height: 0; overflow-y: auto; border-top: 1px solid var(--line); padding: 4px 8px 8px; }
+.row {
+  width: 100%; display: flex; align-items: center; gap: 11px;
+  padding: 8px 11px; border: 0; border-radius: 12px;
+  background: transparent; text-align: left; min-height: 52px;
+}
+.row:hover { background: var(--soft); }
+.row[aria-selected="true"] { background: var(--mint); }
+.check {
+  width: 18px; height: 18px; flex: none;
+  border: 1.5px solid var(--hairline); border-radius: 6px;
+  background: var(--surface); display: grid; place-items: center; color: transparent;
+}
+.row[aria-selected="true"] .check { background: var(--action); border-color: var(--action); color: #fff; }
+.radio {
+  width: 18px; height: 18px; flex: none;
+  border: 1.5px solid var(--hairline); border-radius: 999px;
+  background: var(--surface); display: grid; place-items: center;
+}
+.radio i { width: 8px; height: 8px; border-radius: 999px; background: transparent; }
+.row[aria-selected="true"] .radio { border-color: var(--action); }
+.row[aria-selected="true"] .radio i { background: var(--action); }
+.row-av {
+  width: 34px; height: 34px; flex: none; border-radius: 999px;
+  background: var(--surface); color: var(--muted-ink); border: 1px solid var(--line);
+  display: grid; place-items: center; font-size: 10px; font-weight: 800;
+}
+.row[aria-selected="true"] .row-av { border-color: transparent; color: var(--action); }
+[data-theme="dark"] .row[aria-selected="true"] .row-av { color: #BFE8D4; }
+.who { min-width: 0; flex: 1; }
+.who b { display: block; font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.who span { display: block; font-size: 10.5px; color: var(--muted-ink); margin-top: 1px; }
+.empty { padding: 44px 20px; text-align: center; color: var(--muted-ink); }
+.empty .icon { width: 44px; height: 44px; margin: 0 auto 10px; border-radius: 14px; background: var(--soft); display: grid; place-items: center; color: var(--muted-ink); }
+.empty h3 { font-family: var(--font-head); font-size: 14px; color: var(--ink); font-weight: 700; }
+.empty p { font-size: 11.5px; margin-top: 4px; }
+.m-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 12px 20px; border-top: 1px solid var(--line); background: var(--surface);
+}
+.m-foot .count { font-size: 11.5px; color: var(--muted-ink); }
+.m-foot .count b { color: var(--ink); font-weight: 700; }
+.m-foot .go { display: flex; gap: 6px; align-items: center; }
+</style>
+</head>
+<body>
+
+<div class="lab">
+  <div class="lab-inner">
+    <div class="lab-title">
+      <span class="lab-mark" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 10-4 10 4-10 4Z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg>
+      </span>
+      <div>
+        <strong>Phase 6 · Add / Edit thesis · final</strong>
+        <span>Desktop only for admin and faculty. Every long list opens one simple dialog.</span>
+      </div>
+    </div>
+    <div class="lab-controls">
+      <div class="seg" role="group" aria-label="Role">
+        <button class="is-on" data-role-btn="admin">Admin</button>
+        <button data-role-btn="faculty">Faculty</button>
+      </div>
+      <button class="icon-btn" id="themeBtn" aria-label="Switch to dark mode" title="Switch theme">
+        <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<main class="page">
+  <p class="page-note">
+    <b>Web only.</b> Admin and faculty stay on the desktop layout. Authors, adviser, and categories are
+    selected in a centered dialog, never as an inline wall. Adviser is required, and categories accept
+    more than one.
+  </p>
+
+  <div class="stage">
+    <div class="appbar">
+      <div class="appbar-left">
+        <span class="brandmark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 10-4 10 4-10 4Z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg></span>
+        <div class="crumb">Thesis management <span class="sep">/</span> <b>New record</b></div>
+      </div>
+      <div class="appbar-right">
+        <span class="status"><i class="dot"></i>Draft</span>
+        <span class="role-pill"><span class="role-avatar" id="roleAvatar">JD</span><span class="role-admin-only">Admin<small>Records office</small></span><span class="role-faculty-only">Faculty<small>CEIT</small></span></span>
+      </div>
+    </div>
+
+    <div class="form-wrap">
+      <div class="form-head">
+        <div>
+          <h1>New thesis record</h1>
+          <p>Register the manuscript, classify it, and credit the people behind it.</p>
+        </div>
+        <span class="req-note"><b>*</b> required</span>
+      </div>
+
+      <form class="sheet" onsubmit="return false">
+        <section class="fsec">
+          <div class="fsec-head"><h2>Manuscript</h2><span>2 required</span></div>
+          <div class="field">
+            <label class="label" for="f-title">Title <span class="req">*</span></label>
+            <textarea class="textarea title-area" id="f-title" rows="2">Document Management System of Incoming and Outgoing Communication of Caraga State University Cabadbaran Campus</textarea>
+          </div>
+          <div class="field">
+            <label class="label" for="f-abstract">Abstract <span class="req">*</span></label>
+            <textarea class="textarea" id="f-abstract">This study developed a web-based document management system for the incoming and outgoing communication of Caraga State University Cabadbaran Campus. The system replaces the manual logbook with a searchable registry, routes documents to the responsible office, and records every action with a timestamp and an accountable user. Thirty office staff and records custodians evaluated the system using the ISO/IEC 25010 software quality model.</textarea>
+          </div>
+          <div class="field">
+            <span class="label">Manuscript <span class="opt">optional</span></span>
+            <div class="file-row">
+              <span class="file-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></span>
+              <div style="min-width:0"><p class="file-name">DMS_Cabadbaran_Final_Manuscript.pdf</p><p class="file-meta">4.8 MB</p></div>
+              <div class="file-actions"><button type="button" class="ghost-btn">Replace</button></div>
+            </div>
+          </div>
+        </section>
+
+        <section class="fsec">
+          <div class="fsec-head"><h2>Classification</h2><span>4 required</span></div>
+          <div class="grid2">
+            <div class="field">
+              <label class="label">Program <span class="req">*</span></label>
+              <select class="select"><option>BSIT · Information Technology</option><option>BSCS · Computer Science</option><option>BSIS · Information Systems</option></select>
+            </div>
+            <div class="field">
+              <label class="label">Academic year <span class="req">*</span></label>
+              <select class="select"><option>2025-2026</option><option>2024-2025</option></select>
+            </div>
+          </div>
+          <div class="field">
+            <label class="label">Research type <span class="req">*</span></label>
+            <select class="select"><option>Capstone Project</option><option>Thesis</option><option>Research Paper</option></select>
+          </div>
+          <div class="field">
+            <span class="label">Categories <span class="req">*</span><span class="opt">choose all that apply</span></span>
+            <div id="categoryField"></div>
+            <p class="hint">Admin and faculty can both select more than one category.</p>
+          </div>
+        </section>
+
+        <section class="fsec">
+          <div class="fsec-head"><h2>People</h2><span>2 required</span></div>
+          <div class="field">
+            <span class="label">Authors <span class="req">*</span></span>
+            <div id="authorField"></div>
+            <p class="hint">Search the directory. Only the selected names stay on the form.</p>
+          </div>
+          <div class="field">
+            <span class="label">Adviser <span class="req">*</span></span>
+            <button type="button" class="select-field" id="adviserField"></button>
+            <p class="hint">Required on every thesis record. Advisers can be changed here.</p>
+          </div>
+        </section>
+
+        <div class="f-actions">
+          <span class="note">The record stays a draft until it is published.</span>
+          <div class="go">
+            <button type="button" class="btn btn-quiet">Cancel</button>
+            <button type="button" class="btn btn-ghost role-faculty-only">Save draft</button>
+            <button type="button" class="btn btn-primary role-admin-only">Create record</button>
+            <button type="button" class="btn btn-primary role-faculty-only">Submit for review</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+</main>
+
+<!-- ============================================================ dialogs -->
+<div class="overlay is-on" id="overlay" data-kind="authors">
+  <div class="scrim" id="scrim"></div>
+
+  <!-- authors -->
+  <section class="modal modal-authors" id="authorModal" data-modal="authors" role="dialog" aria-modal="true" aria-labelledby="authorsTitle">
+    <div class="m-head">
+      <div><h2 id="authorsTitle">Select authors</h2><p><span id="aHeadCount">3</span> selected</p></div>
+      <button class="x-btn" data-close aria-label="Close authors dialog"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="m-search">
+      <label class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--muted-ink);flex:none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="authorSearch" placeholder="Search authors" autocomplete="off" aria-label="Search authors">
+      </label>
+    </div>
+    <div class="m-filters" id="authorFilters" role="group" aria-label="Filter authors by program"></div>
+    <div class="m-list" id="authorList" role="listbox" aria-label="Authors" aria-multiselectable="true"></div>
+    <div class="m-foot">
+      <span class="count"><b id="aFootCount">3</b> selected</span>
+      <div class="go">
+        <button class="btn-quiet" data-close>Cancel</button>
+        <button class="btn btn-primary" id="aApply">Add 3 authors</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- adviser -->
+  <section class="modal modal-advisers" id="adviserModal" data-modal="advisers" role="dialog" aria-modal="true" aria-labelledby="advisersTitle" hidden>
+    <div class="m-head">
+      <div><h2 id="advisersTitle">Select adviser</h2><p>One adviser for this record</p></div>
+      <button class="x-btn" data-close aria-label="Close adviser dialog"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="m-search">
+      <label class="search">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" style="color:var(--muted-ink);flex:none"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="adviserSearch" placeholder="Search advisers" autocomplete="off" aria-label="Search advisers">
+      </label>
+    </div>
+    <div class="m-list" id="adviserList" role="listbox" aria-label="Advisers"></div>
+    <div class="m-foot">
+      <span class="count"><b id="advFootCount">1</b> selected</span>
+      <div class="go">
+        <button class="btn-quiet" data-close>Cancel</button>
+        <button class="btn btn-primary" id="advApply">Use adviser</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- categories -->
+  <section class="modal modal-categories" id="categoryModal" data-modal="categories" role="dialog" aria-modal="true" aria-labelledby="categoriesTitle" hidden>
+    <div class="m-head">
+      <div><h2 id="categoriesTitle">Select categories</h2><p><span id="cHeadCount">2</span> selected</p></div>
+      <button class="x-btn" data-close aria-label="Close categories dialog"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+    </div>
+    <div class="m-list" id="categoryList" role="listbox" aria-label="Categories" aria-multiselectable="true"></div>
+    <div class="m-foot">
+      <span class="count"><b id="cFootCount">2</b> selected</span>
+      <div class="go">
+        <button class="btn-quiet" data-close>Cancel</button>
+        <button class="btn btn-primary" id="cApply">Add 2 categories</button>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var AUTHORS = [
+    ["Rio Miriam G. Acal", "BSIT", 2],
+    ["Winneth C. Achas", "BSIT", 3],
+    ["Irene Joy L. Adante", "BSIS", 1],
+    ["Graham Mark R. Badal", "BSCS", 2],
+    ["Adelfa A. Balbarona", "BSIT", 4],
+    ["Kristhel Ann L. Baylin", "BSIS", 2],
+    ["Christine C. Bendecio", "BSIT", 1],
+    ["Caesy B. Benegildo", "BSCS", 2],
+    ["Glenn Michael B. Beriso", "BSIT", 3],
+    ["Jun L. Bermejo", "BSIT", 1],
+    ["Armand Bulat-ag", "BSCS", 2],
+    ["Lenie Rose J. Cabonce", "BSIT", 1],
+    ["Edgin May J. Calalo", "BSIT", 2],
+    ["Jerven Gerald N. Conde", "BSCS", 1],
+    ["Glen D. Cruz", "BSIT", 2],
+    ["Lilibeth L. De Lima", "BSIS", 3],
+    ["Denz I. Dela Cruz", "BSIT", 1],
+    ["Juan P. Dela Cruz", "BSCS", 1],
+    ["Shane Rose B. Dionaldo", "BSIS", 2],
+    ["Jojiemel R. Dotillos", "BSIT", 1],
+    ["John Dave R. Duan", "BSIT", 2],
+    ["Love Joy N. Dumadag", "BSIS", 1],
+    ["Cherry C. Durango", "BSIT", 3],
+    ["Hilton Kier Egos", "BSCS", 2],
+    ["John Dominic T. Esma", "BSIT", 3],
+    ["Limuel Jay P. Galanida", "BSIT", 1],
+    ["Stephen E. Gasta", "BSCS", 2],
+    ["Brian Paul General", "BSIT", 1],
+    ["Niko Paulo O. Jatico", "BSIS", 2],
+    ["Charlito C. Lapuz", "BSIT", 1],
+    ["Jovanni A. Layo", "BSIS", 2],
+    ["Angelberto A. Ligao", "BSIT", 1],
+    ["Diana Ann T. Madanguit", "BSCS", 2],
+    ["Jezreel Rose C. Manliguez", "BSIT", 1],
+    ["Janvie D. Mission", "BSIS", 2],
+    ["Lydie Gwen A. Montero", "BSIT", 1],
+    ["Cleo Faye M. Moreno", "BSCS", 2],
+    ["Gladys L. Nunez", "BSIT", 1],
+    ["Genevieve Ortiga", "BSIS", 2],
+    ["Ana Melody J. Pal", "BSIT", 1],
+    ["Stephen R. Pide", "BSCS", 2],
+    ["Richard C. Plaza", "BSIT", 1],
+    ["Hanisah L. Purog", "BSIS", 2],
+    ["Nino R. Quisada", "BSIT", 1],
+    ["Roselly S. Salado", "BSCS", 2],
+    ["Glaize Charm P. Salvador", "BSIT", 1],
+    ["Evan Jushoa V. Saniel", "BSIS", 2],
+    ["Maria L. Santos", "BSIT", 1],
+    ["Primamae M. Sarsate", "BSCS", 2],
+    ["Eduardo P. Serato, Jr.", "BSIT", 1],
+    ["Rencel B. Sevilla", "BSIS", 2],
+    ["Abegail E. Tagaan", "BSIT", 1],
+    ["Jeeca Mae L. Tigao", "BSCS", 2],
+    ["Mark Anthony M. Tisbe", "BSIT", 1],
+    ["Melojane A. Vallejera", "BSIS", 2],
+    ["Reign S. Vanilla", "BSIT", 1],
+    ["Aiko H. Varquez", "BSCS", 2],
+    ["Ednalyn M. Yator", "BSIT", 1]
+  ].map(function (row) { return { name: row[0], program: row[1], studies: row[2] }; });
+
+  var ADVISERS = [
+    ["Joseph Vistal", 9], ["Maria Elena D. Cabrera", 6], ["Rafael S. Banaag", 5],
+    ["Liza M. Arcega", 4], ["Fernando T. Ocampo", 5], ["Grace A. Lumactod", 3],
+    ["Danilo S. Pastores", 3], ["Michelle P. Villamor", 2], ["Arnel B. Castillano", 2],
+    ["Sheila Mae O. Dacera", 1], ["Edwin C. Balagot", 2], ["Teresita L. Mondejar", 1]
+  ].map(function (row) { return { name: row[0], studies: row[1] }; });
+
+  var CATEGORIES = [
+    "Information Systems", "Software Engineering", "Networking",
+    "Data Science", "Human-Computer Interaction", "Cybersecurity"
+  ];
+
+  var authorsSelected = new Set(["John Dominic T. Esma", "Glenn Michael B. Beriso", "Cherry C. Durango"]);
+  var adviserSelected = "Joseph Vistal";
+  var categoriesSelected = new Set(["Information Systems", "Software Engineering"]);
+
+  var draftAuthors = new Set();
+  var draftAdviser = "";
+  var draftCategories = new Set();
+  var authorQuery = "";
+  var authorProgram = "All";
+  var adviserQuery = "";
+
+  var overlay = document.getElementById("overlay");
+  var authorSearch = document.getElementById("authorSearch");
+  var adviserSearch = document.getElementById("adviserSearch");
+
+  function initials(name) {
+    var base = name.split(",")[0].trim();
+    var parts = base.split(/\s+/);
+    return ((parts[0] ? parts[0][0] : "") + (parts.length > 1 ? parts[parts.length - 1][0] : "")).toUpperCase();
+  }
+
+  function authorCounts() {
+    var c = { All: AUTHORS.length, BSIT: 0, BSCS: 0, BSIS: 0 };
+    AUTHORS.forEach(function (a) { if (c[a.program] != null) c[a.program] += 1; });
+    return c;
+  }
+
+  function filteredAuthors() {
+    var q = authorQuery.trim().toLowerCase();
+    return AUTHORS.filter(function (a) {
+      var mq = !q || a.name.toLowerCase().indexOf(q) !== -1;
+      var mp = authorProgram === "All" || a.program === authorProgram;
+      return mq && mp;
+    });
+  }
+
+  /* ---------- form fields ---------- */
+  function renderAuthorField() {
+    var names = Array.from(authorsSelected);
+    var host = document.getElementById("authorField");
+    if (!names.length) {
+      host.className = "people-field is-empty";
+      host.innerHTML = '<button type="button" class="trigger" data-open="authors">' +
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>' +
+        '<span class="grow">Search or select authors</span><span class="subtle">Filter by program</span>' +
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>';
+      return;
+    }
+    var shown = names.slice(0, 3);
+    var rest = names.length - shown.length;
+    host.className = "people-field";
+    host.innerHTML = shown.map(function (name) {
+      return '<span class="chip"><span class="av">' + initials(name) + '</span>' +
+        '<span class="name">' + name + '</span>' +
+        '<button type="button" class="x" data-remove-author="' + name.replace(/"/g, "&quot;") + '" aria-label="Remove ' + name + '">' +
+        '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>';
+    }).join("") +
+      (rest > 0 ? '<button type="button" class="more-chip" data-open="authors">+' + rest + " more</button>" : "") +
+      '<button type="button" class="edit" data-open="authors" aria-label="Edit authors">' +
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>';
+  }
+
+  function renderAdviserField() {
+    var host = document.getElementById("adviserField");
+    var adv = ADVISERS.filter(function (a) { return a.name === adviserSelected; })[0];
+    host.innerHTML = '<span class="av">' + (adv ? initials(adv.name) : "?") + "</span>" +
+      '<span class="grow"><b>' + (adv ? adv.name : "Select adviser") + "</b>" +
+      "<span>" + (adv ? "Advises " + adv.studies + (adv.studies === 1 ? " study" : " studies") : "Required on every record") + "</span></span>" +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-ink);flex:none"><path d="m9 18 6-6-6-6"/></svg>';
+  }
+
+  function renderCategoryField() {
+    var names = Array.from(categoriesSelected);
+    var host = document.getElementById("categoryField");
+    if (!names.length) {
+      host.className = "cat-field is-empty";
+      host.innerHTML = '<button type="button" class="trigger" data-open="categories">' +
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20.6 13.4 12 22l-9-9V4h9Z"/><circle cx="7.5" cy="7.5" r="1"/></svg>' +
+        '<span class="grow">Choose categories</span>' +
+        '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg></button>';
+      return;
+    }
+    host.className = "cat-field";
+    host.innerHTML = names.map(function (name) {
+      return '<span class="chip" style="padding:0 10px;height:30px"><span class="name">' + name + '</span>' +
+        '<button type="button" class="x" data-remove-category="' + name.replace(/"/g, "&quot;") + '" aria-label="Remove ' + name + '">' +
+        '<svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>';
+    }).join("") +
+      '<button type="button" class="edit" data-open="categories" aria-label="Edit categories">' +
+      '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>';
+  }
+
+  /* ---------- author dialog ---------- */
+  function renderAuthorDialog() {
+    var counts = authorCounts();
+    document.getElementById("authorFilters").innerHTML = ["All", "BSIT", "BSCS", "BSIS"].map(function (name) {
+      return '<button class="fchip' + (authorProgram === name ? " is-on" : "") + '" data-program="' + name + '" aria-pressed="' + (authorProgram === name) + '">' +
+        name + ' <span class="n">' + counts[name] + "</span></button>";
+    }).join("");
+
+    var rows = filteredAuthors();
+    var list = document.getElementById("authorList");
+    if (!rows.length) {
+      list.innerHTML = '<div class="empty"><span class="icon">' +
+        '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></span>' +
+        "<h3>No author matches</h3><p>Try another spelling, or change the program filter.</p></div>";
+    } else {
+      list.innerHTML = rows.map(function (a) {
+        var on = draftAuthors.has(a.name);
+        return '<button class="row" role="option" aria-selected="' + on + '" data-author="' + a.name.replace(/"/g, "&quot;") + '">' +
+          '<span class="check" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>' +
+          '<span class="row-av">' + initials(a.name) + "</span>" +
+          '<span class="who"><b>' + a.name + "</b><span>" + a.program + " · " + a.studies + (a.studies === 1 ? " study" : " studies") + "</span></span></button>";
+      }).join("");
+    }
+    document.getElementById("aHeadCount").textContent = draftAuthors.size;
+    document.getElementById("aFootCount").textContent = draftAuthors.size;
+    document.getElementById("aApply").textContent = "Add " + draftAuthors.size + (draftAuthors.size === 1 ? " author" : " authors");
+  }
+
+  /* ---------- adviser dialog ---------- */
+  function renderAdviserDialog() {
+    var q = adviserQuery.trim().toLowerCase();
+    var rows = ADVISERS.filter(function (a) { return !q || a.name.toLowerCase().indexOf(q) !== -1; });
+    var list = document.getElementById("adviserList");
+    if (!rows.length) {
+      list.innerHTML = '<div class="empty"><h3>No adviser matches</h3><p>Try another spelling.</p></div>';
+    } else {
+      list.innerHTML = rows.map(function (a) {
+        var on = draftAdviser === a.name;
+        return '<button class="row" role="option" aria-selected="' + on + '" data-adviser="' + a.name.replace(/"/g, "&quot;") + '">' +
+          '<span class="radio" aria-hidden="true"><i></i></span>' +
+          '<span class="row-av">' + initials(a.name) + "</span>" +
+          '<span class="who"><b>' + a.name + "</b><span>Advises " + a.studies + (a.studies === 1 ? " study" : " studies") + "</span></span></button>";
+      }).join("");
+    }
+    document.getElementById("advFootCount").textContent = draftAdviser ? "1" : "0";
+    document.getElementById("advApply").disabled = !draftAdviser;
+    document.getElementById("advApply").style.opacity = draftAdviser ? "1" : ".45";
+  }
+
+  /* ---------- category dialog ---------- */
+  function renderCategoryDialog() {
+    document.getElementById("categoryList").innerHTML = CATEGORIES.map(function (name) {
+      var on = draftCategories.has(name);
+      return '<button class="row" role="option" aria-selected="' + on + '" data-category="' + name + '">' +
+        '<span class="check" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg></span>' +
+        '<span class="who"><b>' + name + "</b></span></button>";
+    }).join("");
+    document.getElementById("cHeadCount").textContent = draftCategories.size;
+    document.getElementById("cFootCount").textContent = draftCategories.size;
+    document.getElementById("cApply").textContent = "Add " + draftCategories.size + (draftCategories.size === 1 ? " category" : " categories");
+  }
+
+  /* ---------- open / close ---------- */
+  function openDialog(kind) {
+    overlay.classList.add("is-on");
+    overlay.dataset.kind = kind;
+    ["authors", "advisers", "categories"].forEach(function (key) {
+      document.querySelector('[data-modal="' + key + '"]').hidden = key !== kind;
+    });
+    document.querySelectorAll(".modal").forEach(function (m) { m.hidden = m.dataset.modal !== kind; });
+
+    if (kind === "authors") {
+      draftAuthors = new Set(authorsSelected);
+      authorQuery = "";
+      authorProgram = "All";
+      authorSearch.value = "";
+      renderAuthorDialog();
+      setTimeout(function () { authorSearch.focus(); }, 30);
+    } else if (kind === "advisers") {
+      draftAdviser = adviserSelected;
+      adviserQuery = "";
+      adviserSearch.value = "";
+      renderAdviserDialog();
+      setTimeout(function () { adviserSearch.focus(); }, 30);
+    } else {
+      draftCategories = new Set(categoriesSelected);
+      renderCategoryDialog();
+    }
+  }
+
+  function closeDialog(commit) {
+    if (commit && overlay.dataset.kind === "authors") {
+      authorsSelected = new Set(draftAuthors);
+      renderAuthorField();
+    }
+    if (commit && overlay.dataset.kind === "advisers") {
+      adviserSelected = draftAdviser;
+      renderAdviserField();
+    }
+    if (commit && overlay.dataset.kind === "categories") {
+      categoriesSelected = new Set(draftCategories);
+      renderCategoryField();
+    }
+    overlay.classList.remove("is-on");
+  }
+
+  /* ---------- events ---------- */
+  document.addEventListener("click", function (e) {
+    var opener = e.target.closest("[data-open]");
+    if (opener) { openDialog(opener.dataset.open); return; }
+
+    var rmAuthor = e.target.closest("[data-remove-author]");
+    if (rmAuthor) {
+      authorsSelected.delete(rmAuthor.dataset.removeAuthor);
+      renderAuthorField();
+      return;
+    }
+    var rmCat = e.target.closest("[data-remove-category]");
+    if (rmCat) {
+      categoriesSelected.delete(rmCat.dataset.removeCategory);
+      renderCategoryField();
+      return;
+    }
+
+    if (e.target.closest("#adviserField")) { openDialog("advisers"); return; }
+
+    if (e.target.closest("[data-close]") || e.target.id === "scrim") { closeDialog(false); return; }
+
+    if (e.target.closest("[data-program]")) {
+      authorProgram = e.target.closest("[data-program]").dataset.program;
+      renderAuthorDialog();
+      return;
+    }
+
+    var authorRow = e.target.closest("[data-author]");
+    if (authorRow) {
+      var name = authorRow.dataset.author;
+      if (draftAuthors.has(name)) draftAuthors.delete(name); else draftAuthors.add(name);
+      renderAuthorDialog();
+      return;
+    }
+
+    var adviserRow = e.target.closest("[data-adviser]");
+    if (adviserRow) {
+      draftAdviser = adviserRow.dataset.adviser;
+      renderAdviserDialog();
+      return;
+    }
+
+    var categoryRow = e.target.closest("[data-category]");
+    if (categoryRow) {
+      var cat = categoryRow.dataset.category;
+      if (draftCategories.has(cat)) draftCategories.delete(cat); else draftCategories.add(cat);
+      renderCategoryDialog();
+      return;
+    }
+  });
+
+  authorSearch.addEventListener("input", function () {
+    authorQuery = authorSearch.value;
+    renderAuthorDialog();
+  });
+  adviserSearch.addEventListener("input", function () {
+    adviserQuery = adviserSearch.value;
+    renderAdviserDialog();
+  });
+
+  document.getElementById("aApply").addEventListener("click", function () { closeDialog(true); });
+  document.getElementById("advApply").addEventListener("click", function () { if (draftAdviser) closeDialog(true); });
+  document.getElementById("cApply").addEventListener("click", function () { closeDialog(true); });
+
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && overlay.classList.contains("is-on")) closeDialog(false);
+  });
+
+  /* ---------- role + theme ---------- */
+  var roleButtons = Array.prototype.slice.call(document.querySelectorAll("[data-role-btn]"));
+  roleButtons.forEach(function (b) {
+    b.addEventListener("click", function () {
+      document.documentElement.dataset.role = b.dataset.roleBtn;
+      document.getElementById("roleAvatar").textContent = b.dataset.roleBtn === "faculty" ? "JV" : "JD";
+      roleButtons.forEach(function (other) { other.classList.toggle("is-on", other === b); });
+    });
+  });
+
+  var root = document.documentElement;
+  var themeBtn = document.getElementById("themeBtn");
+  var themeIcon = document.getElementById("themeIcon");
+  var moon = '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>';
+  var sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.3 17.7-1.4 1.4"/><path d="m19.1 4.9-1.4 1.4"/>';
+  themeBtn.addEventListener("click", function () {
+    var dark = root.dataset.theme === "light";
+    root.dataset.theme = dark ? "dark" : "light";
+    themeIcon.innerHTML = dark ? sun : moon;
+    themeBtn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  });
+
+  function growFields() {
+    var fields = document.querySelectorAll("textarea.title-area, #f-abstract");
+    Array.prototype.forEach.call(fields, function (field) {
+      field.style.height = "auto";
+      field.style.height = field.scrollHeight + "px";
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("textarea.title-area, #f-abstract"), function (field) {
+    field.addEventListener("input", growFields);
+  });
+  window.addEventListener("resize", growFields);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(growFields);
+  growFields();
+
+  renderAuthorField();
+  renderAdviserField();
+  renderCategoryField();
+  openDialog("authors");
+})();
+</script>
+</body>
+</html>

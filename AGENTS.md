@@ -18,6 +18,18 @@ schema, or the API surface, and do not add features.
 - Post-defense work is planned, not started:
   [`docs/post_defense_plan_copy_and_access.md`](docs/post_defense_plan_copy_and_access.md).
 
+## 🖥️ Admin and faculty are web-only
+
+The admin and faculty surfaces are desktop web screens. The phone shell and
+mobile variants belong to student screens only. Do not design, build, or test
+admin/faculty at phone widths, and do not add a mobile layout to those forms.
+
+Long people and taxonomy lists (authors, advisers, categories) open in one
+centered desktop dialog: a title, search, an optional filter, a checkbox or
+radio list, a count, and one apply action. Never render the directory as an
+inline wall of chips. On the thesis form, the adviser is required, and
+categories accept more than one.
+
 ## 🚫 Database schema is locked — never add tables
 
 The PostgreSQL schema in [`db/schema.sql`](db/schema.sql) is the **complete and
