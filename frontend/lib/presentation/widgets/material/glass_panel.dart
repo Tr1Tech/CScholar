@@ -29,6 +29,7 @@ class GlassDialog extends StatelessWidget {
     ),
     this.radius = CScholarRadius.softSheet,
     this.maxWidth = 520,
+    this.padding = const EdgeInsets.fromLTRB(24, 20, 24, 16),
     this.fill,
     this.shadows,
     this.borderColor,
@@ -46,6 +47,10 @@ class GlassDialog extends StatelessWidget {
   /// Reading width cap. 520 is the default; a list dialog that carries a
   /// search box and a filter row may ask for a little more.
   final double maxWidth;
+
+  /// Panel inset. A dialog that paints its own full-bleed header and footer
+  /// passes [EdgeInsets.zero]; the default keeps every existing dialog inset.
+  final EdgeInsets padding;
   final Color? fill;
   final List<BoxShadow>? shadows;
   final Color? borderColor;
@@ -66,7 +71,7 @@ class GlassDialog extends StatelessWidget {
           fill: fill ?? CScholarMaterial.glassChrome,
           shadows: shadows,
           borderColor: borderColor,
-          padding: const EdgeInsets.fromLTRB(24, 20, 24, 16),
+          padding: padding,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             // Stretch every slot to the panel's full inner width. Call sites

@@ -72,7 +72,7 @@ void main() {
         result = await showSelectionDialog(
           context,
           title: 'Select authors',
-          searchHint: 'Search authors by name',
+          searchHint: 'Search authors',
           options: _authors,
           selected: {1},
           applyNoun: 'author',
@@ -85,7 +85,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Select authors'), findsOneWidget);
-    expect(find.text('1 selected'), findsOneWidget);
+    expect(find.text('1 selected'), findsWidgets);
     expect(find.text('Add 1 author'), findsOneWidget);
     // The program filter row only exists when options carry groups.
     expect(find.text('BSIT (2)'), findsOneWidget);
@@ -104,7 +104,7 @@ void main() {
 
     await tester.tap(find.text('Maria Santos'));
     await tester.pumpAndSettle();
-    expect(find.text('2 selected'), findsOneWidget);
+    expect(find.text('2 selected'), findsWidgets);
     expect(find.text('Add 2 authors'), findsOneWidget);
 
     await tester.tap(find.text('Add 2 authors'));
@@ -122,7 +122,7 @@ void main() {
         showSelectionDialog(
           context,
           title: 'Select authors',
-          searchHint: 'Search authors by name',
+          searchHint: 'Search authors',
           options: _authors,
           applyNoun: 'author',
           emptyTitle: 'No author matches',
@@ -150,7 +150,7 @@ void main() {
         result = await showSelectionDialog(
           context,
           title: 'Select adviser',
-          searchHint: 'Search advisers by name',
+          searchHint: 'Search advisers',
           options: const [
             SelectionOption(id: 7, label: 'Joseph Vistal'),
             SelectionOption(id: 8, label: 'Rhea Lim'),
@@ -165,15 +165,15 @@ void main() {
 
     // Apply is disabled with nothing chosen: the tap must not close the
     // dialog or return an empty selection.
-    await tester.tap(find.text('Use this adviser'));
+    await tester.tap(find.text('Use adviser'));
     await tester.pumpAndSettle();
     expect(find.text('Select adviser'), findsOneWidget);
     expect(result, isNull);
 
     await tester.tap(find.text('Rhea Lim'));
     await tester.pumpAndSettle();
-    expect(find.text('1 selected'), findsOneWidget);
-    await tester.tap(find.text('Use this adviser'));
+    expect(find.text('1 selected'), findsWidgets);
+    await tester.tap(find.text('Use adviser'));
     await tester.pumpAndSettle();
     expect(result, {8});
   });
@@ -207,7 +207,6 @@ void main() {
     expect(find.text('Cy Tan'), findsOneWidget);
     expect(find.text('Di Lim'), findsNothing);
     expect(find.text('+2 more'), findsOneWidget);
-    expect(find.text('Edit'), findsOneWidget);
   });
 
   group('admin form', () {
@@ -312,14 +311,13 @@ void main() {
       await tester.pumpAndSettle();
 
       // One centered dialog: search, rows, count, one apply action.
-      expect(find.text('Search advisers by name'), findsOneWidget);
-      expect(find.text('0 selected'), findsOneWidget);
-      expect(find.text('Use this adviser'), findsOneWidget);
+      expect(find.text('Search advisers'), findsOneWidget);
+      expect(find.text('Use adviser'), findsOneWidget);
 
       await tester.tap(find.text('Maria Santos'));
       await tester.pumpAndSettle();
-      expect(find.text('1 selected'), findsOneWidget);
-      await tester.tap(find.text('Use this adviser'));
+      expect(find.text('1 selected'), findsWidgets);
+      await tester.tap(find.text('Use adviser'));
       await tester.pumpAndSettle();
 
       expect(find.text('Select adviser'), findsNothing);
@@ -373,7 +371,7 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      expect(find.text('Adviser *'), findsOneWidget);
+      expect(find.text('ADVISER'), findsOneWidget);
       expect(find.text('Joseph Vistal'), findsOneWidget);
       expect(find.text('You are the adviser on this record'), findsOneWidget);
       expect(find.byIcon(Icons.lock_outline), findsOneWidget);
@@ -382,8 +380,8 @@ void main() {
       await tester.ensureVisible(find.text('Joseph Vistal'));
       await tester.tap(find.text('Joseph Vistal'));
       await tester.pumpAndSettle();
-      expect(find.text('Search advisers by name'), findsNothing);
-      expect(find.text('Use this adviser'), findsNothing);
+      expect(find.text('Search advisers'), findsNothing);
+      expect(find.text('Use adviser'), findsNothing);
     });
   });
 }

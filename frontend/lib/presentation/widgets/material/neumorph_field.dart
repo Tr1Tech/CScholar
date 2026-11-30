@@ -39,6 +39,7 @@ class NeumorphField extends FormField<String> {
     this.focusNode,
     this.onChanged,
     this.onSubmitted,
+    this.textStyle,
     super.validator,
     AutovalidateMode? autovalidateMode,
   }) : super(
@@ -73,6 +74,7 @@ class NeumorphField extends FormField<String> {
            focusNode: focusNode,
            onChanged: onChanged,
            onSubmitted: onSubmitted,
+           textStyle: textStyle,
          ),
        );
 
@@ -108,6 +110,10 @@ class NeumorphField extends FormField<String> {
   final FocusNode? focusNode;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+
+  /// Overrides the input face (the thesis title uses 16px Manrope). Null keeps
+  /// the standard 14px body face.
+  final TextStyle? textStyle;
 }
 
 /// The visual half. Holds the focus state and paints the recessed well.
@@ -137,6 +143,7 @@ class _NeumorphFieldBody extends StatefulWidget {
     required this.focusNode,
     required this.onChanged,
     required this.onSubmitted,
+    required this.textStyle,
   });
 
   final FormFieldState<String> field;
@@ -160,6 +167,7 @@ class _NeumorphFieldBody extends StatefulWidget {
   final FocusNode? focusNode;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
+  final TextStyle? textStyle;
 
   @override
   State<_NeumorphFieldBody> createState() => _NeumorphFieldBodyState();
@@ -300,7 +308,9 @@ class _NeumorphFieldBodyState extends State<_NeumorphFieldBody> {
                   maxLines: widget.obscureText ? 1 : widget.maxLines,
                   minLines: widget.minLines,
                   cursorColor: focusColor,
-                  style: CScholarTextStyles.body(14, FontWeight.w400, inkColor),
+                  style:
+                      widget.textStyle ??
+                      CScholarTextStyles.body(14, FontWeight.w400, inkColor),
                   onChanged: (v) {
                     field.didChange(v);
                     widget.onChanged?.call(v);

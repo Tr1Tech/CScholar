@@ -1101,6 +1101,10 @@ void main() {
         // MobileAuthField is the phone primitive: it owns the well, the label,
         // the error slot and validation, exactly like NeumorphField on web.
         'lib/presentation/widgets/mobile/mobile_auth.dart',
+        // The selection dialog's search row: a 42px flat pill inside a modal
+        // head (the primitive ships only the taller form well), and the Phase 6
+        // reference dialog is drawn with it.
+        'lib/presentation/widgets/common/selection_dialog.dart',
       };
       final offences = <String>[];
       for (final file in libSources()) {

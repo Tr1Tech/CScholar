@@ -306,6 +306,7 @@ class NeumorphButton extends StatelessWidget {
     this.loading = false,
     this.flat = false,
     this.mobile = false,
+    this.compact = false,
     this.previewState,
   });
 
@@ -319,6 +320,10 @@ class NeumorphButton extends StatelessWidget {
   /// Mobile: a solid fill with no gradient or shadow, matching the flat
   /// surfaces of the mobile shell.
   final bool flat;
+
+  /// Form/action-row size: 42px tall, 12px label, 22px radius. Defaults to the
+  /// standard 48px pill so existing call sites do not move.
+  final bool compact;
 
   /// Resolve flat fills from the mobile theme so secondary actions and ink
   /// follow light/dark. Only meaningful together with [flat].
@@ -351,14 +356,19 @@ class NeumorphButton extends StatelessWidget {
     final foreground = isGel
         ? Colors.white
         : (mt?.ink ?? CScholarMaterial.textPrimary);
-    final labelStyle = CScholarTextStyles.body(14, FontWeight.w700, foreground);
+    final labelStyle = CScholarTextStyles.body(
+      compact ? 12 : 14,
+      FontWeight.w700,
+      foreground,
+    );
+    final glyphSize = compact ? 16.0 : 18.0;
     // Icon glyph (18px) plus its 8px gap; the sweep plus its 8px gap.
     final labelFace =
         _textWidth(context, label, labelStyle) + (icon != null ? 26 : 0);
     final savingFace = _textWidth(context, 'Saving…', labelStyle) + 48 + 8;
     final slotWidth = labelFace > savingFace ? labelFace : savingFace;
     final button = _NeumorphBase(
-      radius: CScholarRadius.full,
+      radius: compact ? CScholarRadius.cta : CScholarRadius.full,
       gel: isGel,
       danger: danger,
       flat: flat,
@@ -368,7 +378,9 @@ class NeumorphButton extends StatelessWidget {
       previewState: previewState,
       semanticLabel: label,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+        padding: compact
+            ? const EdgeInsets.symmetric(horizontal: 18, vertical: 10)
+            : const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
         // A minimum, not a fixed width: the swap keeps its stable slot, but a
         // label that measures wider than the slot (web fonts land after the
         // first build) grows the button instead of ellipsizing.
@@ -406,7 +418,7 @@ class NeumorphButton extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       if (icon != null) ...[
-                        Icon(icon, size: 18, color: foreground),
+                        Icon(icon, size: glyphSize, color: foreground),
                         const SizedBox(width: 8),
                       ],
                       Flexible(

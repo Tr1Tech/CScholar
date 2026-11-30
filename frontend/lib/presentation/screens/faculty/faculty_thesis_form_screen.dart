@@ -16,6 +16,7 @@ import 'package:frontend/services/api_service.dart';
 import 'package:frontend/presentation/widgets/common/app_shell.dart';
 import 'package:frontend/presentation/widgets/common/cscholar_card.dart';
 import 'package:frontend/presentation/widgets/common/selection_dialog.dart';
+import 'package:frontend/presentation/widgets/common/thesis_form_kit.dart';
 import 'package:frontend/presentation/widgets/common/page_header.dart';
 import 'package:frontend/presentation/widgets/common/empty_state.dart';
 import 'package:frontend/presentation/widgets/common/motion.dart';
@@ -119,13 +120,12 @@ class _FacultyThesisFormScreenState
     final body = SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PageHeader(
-            title: isEdit ? 'Edit Thesis' : 'New Thesis',
-            subtitle: isEdit
-                ? 'Only drafts you submitted can be edited. Saving keeps it a draft.'
-                : 'Submits as a draft. An admin reviews and publishes it.',
+            title: isEdit ? 'Edit thesis record' : 'New thesis record',
+            subtitle: 'Register the manuscript, classify it, and credit the people behind it.',
+            action: const ThesisRequiredNote(),
           ),
           const SizedBox(height: 20),
           if (notMine)
@@ -138,90 +138,205 @@ class _FacultyThesisFormScreenState
             )
           else
             CScholarCard(
+              padding: const EdgeInsets.fromLTRB(26, 6, 26, 24),
               child: Form(
                 key: _formKey,
                 child: StaggerColumn(
-                  // Form sections cascade on the page rhythm.
                   pitch: MotionPitch.page,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    _label('Title *'),
-                    NeumorphField(
-                      controller: _titleCtrl,
-                      hintText: 'Study title',
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Title is required'
-                          : null,
-                    ),
-                    const SizedBox(height: 16),
-                    _label('Abstract *'),
-                    NeumorphField(
-                      controller: _abstractCtrl,
-                      maxLines: 6,
-                      hintText: 'Summary of the study',
-                      validator: (v) => (v == null || v.trim().isEmpty)
-                          ? 'Abstract is required'
-                          : null,
-                    ),
-                    const SizedBox(height: 16),
-                    _researchTypeField(),
-                    const SizedBox(height: 16),
-                    _programField(),
-                    const SizedBox(height: 16),
-                    _yearField(),
-                    const SizedBox(height: 16),
-                    // Classification first: categories and keywords describe
-                    // the study before its people do.
-                    _categoriesField(),
-                    const SizedBox(height: 16),
-                    _label('Keywords (comma or semicolon separated)'),
-                    NeumorphField(
-                      controller: _keywordsCtrl,
-                      hintText: 'e.g. machine learning; OCR, summarization',
-                    ),
-                    const SizedBox(height: 16),
-                    _authorsField(),
-                    const SizedBox(height: 16),
-                    _adviserField(),
-                    const SizedBox(height: 16),
-                    // The manuscript is deliberately the last field.
-                    _label('Manuscript (PDF, optional)'),
-                    _manuscriptRow(),
-                    const SizedBox(height: 24),
-                    Row(
+                    ThesisFormSection(
+                      first: true,
+                      title: 'Thesis details',
+                      meta: '2 required',
                       children: [
-                        Expanded(
-                          child: NeumorphButton(
-                            onPressed: _submitting
-                                ? null
-                                : () async {
-                                    if (!await confirmDiscardChanges(
-                                      context,
-                                      hasChanges: _hasDraftInput,
-                                      actionLabel: 'my theses',
-                                    )) {
-                                      return;
-                                    }
-                                    if (context.mounted) {
-                                      context.go('/faculty/theses');
-                                    }
-                                  },
-                            label: 'Cancel',
-                            gel: false,
-                            expand: true,
+                        ThesisFormField(
+                          label: const ThesisFormLabel(
+                            text: 'Title',
+                            required: true,
+                          ),
+                          child: NeumorphField(
+                            controller: _titleCtrl,
+                            hintText: 'Enter the complete thesis title',
+                            minLines: 2,
+                            maxLines: 4,
+                            textStyle: CScholarTextStyles.heading(
+                              16,
+                              FontWeight.w700,
+                              CScholarColors.textPrimary,
+                            ),
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Title is required'
+                                : null,
                           ),
                         ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: NeumorphButton(
-                            onPressed: _submitting ? null : _submit,
-                            loading: _submitting,
-                            icon: Icons.send_outlined,
-                            label: _submitting
-                                ? 'Submitting...'
-                                : (isEdit ? 'Save Changes' : 'Submit Draft'),
-                            expand: true,
+                        ThesisFormField(
+                          label: const ThesisFormLabel(
+                            text: 'Abstract',
+                            required: true,
                           ),
+                          child: NeumorphField(
+                            controller: _abstractCtrl,
+                            maxLines: 6,
+                            hintText: 'Summary of the study, its method, and its conclusions',
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Abstract is required'
+                                : null,
+                          ),
+                        ),
+                      ],
+                    ),
+                    ThesisFormSection(
+                      title: 'Classification',
+                      meta: '4 required',
+                      children: [
+                        ThesisFormTwoUp(
+                          ThesisFormField(
+                            label: const ThesisFormLabel(
+                              text: 'Program',
+                              required: true,
+                            ),
+                            child: _programField(),
+                          ),
+                          ThesisFormField(
+                            label: const ThesisFormLabel(
+                              text: 'Academic year',
+                              required: true,
+                            ),
+                            child: _yearField(),
+                          ),
+                        ),
+                        ThesisFormField(
+                          label: const ThesisFormLabel(
+                            text: 'Research type',
+                            required: true,
+                          ),
+                          child: _researchTypeField(),
+                        ),
+                        ThesisFormField(
+                          label: const ThesisFormLabel(
+                            text: 'Categories',
+                            required: true,
+                            note: 'choose all that apply',
+                          ),
+                          hint: 'Admin and faculty can both select more than one category.',
+                          child: _categoriesField(),
+                        ),
+                        ThesisFormField(
+                          label: const ThesisFormLabel(text: 'Keywords'),
+                          child: NeumorphField(
+                            controller: _keywordsCtrl,
+                            hintText: 'comma or semicolon separated',
+                          ),
+                        ),
+                      ],
+                    ),
+                    ThesisFormSection(
+                      title: 'People',
+                      meta: '2 required',
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              children: [
+                                const Expanded(
+                                  child: ThesisFormLabel(
+                                    text: 'Authors',
+                                    required: true,
+                                  ),
+                                ),
+                                Flexible(
+                                  child: TextButton.icon(
+                                    style: TextButton.styleFrom(
+                                      foregroundColor:
+                                          CScholarColors.primaryGreen,
+                                      visualDensity: VisualDensity.compact,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 8,
+                                      ),
+                                      textStyle: CScholarTextStyles.body(
+                                        11,
+                                        FontWeight.w700,
+                                        CScholarColors.primaryGreen,
+                                      ),
+                                    ),
+                                    onPressed: _addAuthor,
+                                    icon: const Icon(
+                                      Icons.person_add_alt_1,
+                                      size: 14,
+                                    ),
+                                    label: const Text(
+                                      'New author',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            _authorsField(),
+                            const ThesisFormHint(
+                              'Search the directory. Only the selected names stay on the form.',
+                            ),
+                          ],
+                        ),
+                        ThesisFormField(
+                          label: const ThesisFormLabel(
+                            text: 'Adviser',
+                            required: true,
+                          ),
+                          hint: 'Set automatically to your faculty account. It cannot be changed here.',
+                          child: _adviserField(),
+                        ),
+                      ],
+                    ),
+                    ThesisFormSection(
+                      title: 'Manuscript file',
+                      meta: 'optional',
+                      children: [
+                        ThesisFormField(
+                          label: const ThesisFormLabel(
+                            text: 'PDF manuscript',
+                            note: 'up to 50 MB',
+                          ),
+                          hint:
+                              'Attach the final PDF. It can be replaced later.',
+                          child: ThesisFileField(
+                            fileName: _pdfFileName,
+                            uploading: _uploadingPdf,
+                            onPick: _pickAndUploadPdf,
+                          ),
+                        ),
+                      ],
+                    ),
+                    ThesisFormActions(
+                      note: 'The record stays a draft until it is published.',
+                      children: [
+                        ThesisQuietButton(
+                          label: 'Cancel',
+                          onPressed: () async {
+                            if (!await confirmDiscardChanges(
+                              context,
+                              hasChanges: _hasDraftInput,
+                              actionLabel: 'my theses',
+                            )) {
+                              return;
+                            }
+                            if (context.mounted) {
+                              context.go('/faculty/theses');
+                            }
+                          },
+                        ),
+                        NeumorphButton(
+                          compact: true,
+                          flat: true,
+                          onPressed: _submitting ? null : _submit,
+                          loading: _submitting,
+                          label: _submitting
+                              ? 'Saving...'
+                              : (isEdit ? 'Save changes' : 'Submit for review'),
                         ),
                       ],
                     ),
@@ -238,109 +353,74 @@ class _FacultyThesisFormScreenState
       topbar: FacultyTopbar(user: me),
       mobileTitle: isEdit ? 'Edit Thesis' : 'New Thesis',
       backRoute: '/faculty/theses',
-      maxWidth: 860,
+      maxWidth: 920,
       child: body,
-    );
-  }
-
-  Widget _label(String text) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 6),
-      child: Text(
-        text,
-        style: CScholarTextStyles.body(
-          12.5,
-          FontWeight.w600,
-          CScholarColors.textPrimary,
-        ),
-      ),
     );
   }
 
   Widget _researchTypeField() {
     final types = ref.watch(researchTypesProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _label('Research Type *'),
-        types.when(
-          data: (list) => NeumorphSelect<String>(
-            initialValue: _researchType,
-            hintText: 'Select research type',
-            items: list
-                .map((t) => DropdownMenuItem(value: t, child: Text(t)))
-                .toList(),
-            onChanged: (v) => setState(() => _researchType = v),
-            validator: (v) => v == null ? 'Select a research type' : null,
-          ),
-          loading: () => const ClayLoader(height: 8),
-          error: (e, _) => InlineRetry(
-            message: userFacingError(
-              e,
-              fallback: 'Research types could not be loaded.',
-            ),
-            onRetry: () => ref.invalidate(researchTypesProvider),
-          ),
+    return types.when(
+      data: (list) => NeumorphSelect<String>(
+        initialValue: _researchType,
+        hintText: 'Select research type',
+        items: list
+            .map((t) => DropdownMenuItem(value: t, child: Text(t)))
+            .toList(),
+        onChanged: (v) => setState(() => _researchType = v),
+        validator: (v) => v == null ? 'Select a research type' : null,
+      ),
+      loading: () => const ClayLoader(height: 8),
+      error: (e, _) => InlineRetry(
+        message: userFacingError(
+          e,
+          fallback: 'Research types could not be loaded.',
         ),
-      ],
+        onRetry: () => ref.invalidate(researchTypesProvider),
+      ),
     );
   }
 
   Widget _programField() {
     final programs = ref.watch(programsProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _label('Program *'),
-        programs.when(
-          data: (list) => NeumorphSelect<int>(
-            initialValue: _programId,
-            hintText: 'Select program',
-            items: list
-                .map((p) => DropdownMenuItem(value: p.id, child: Text(p.name)))
-                .toList(),
-            onChanged: (v) => setState(() => _programId = v),
-            validator: (v) => v == null ? 'Select a program' : null,
-          ),
-          loading: () => const ClayLoader(height: 8),
-          error: (e, _) => InlineRetry(
-            message: userFacingError(
-              e,
-              fallback: 'Programs could not be loaded.',
-            ),
-            onRetry: () => ref.invalidate(programsProvider),
-          ),
-        ),
-      ],
+    return programs.when(
+      data: (list) => NeumorphSelect<int>(
+        initialValue: _programId,
+        hintText: 'Select program',
+        items: list
+            .map((p) => DropdownMenuItem(value: p.id, child: Text(p.name)))
+            .toList(),
+        onChanged: (v) => setState(() => _programId = v),
+        validator: (v) => v == null ? 'Select a program' : null,
+      ),
+      loading: () => const ClayLoader(height: 8),
+      error: (e, _) => InlineRetry(
+        message: userFacingError(e, fallback: 'Programs could not be loaded.'),
+        onRetry: () => ref.invalidate(programsProvider),
+      ),
     );
   }
 
   Widget _yearField() {
     final years = ref.watch(academicYearsProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _label('Academic Year *'),
-        years.when(
-          data: (list) => NeumorphSelect<int>(
-            initialValue: _yearId,
-            hintText: 'Select academic year',
-            items: list
-                .map((y) => DropdownMenuItem(value: y.id, child: Text(y.label)))
-                .toList(),
-            onChanged: (v) => setState(() => _yearId = v),
-            validator: (v) => v == null ? 'Select an academic year' : null,
-          ),
-          loading: () => const ClayLoader(height: 8),
-          error: (e, _) => InlineRetry(
-            message: userFacingError(
-              e,
-              fallback: 'Academic years could not be loaded.',
-            ),
-            onRetry: () => ref.invalidate(academicYearsProvider),
-          ),
+    return years.when(
+      data: (list) => NeumorphSelect<int>(
+        initialValue: _yearId,
+        hintText: 'Select academic year',
+        items: list
+            .map((y) => DropdownMenuItem(value: y.id, child: Text(y.label)))
+            .toList(),
+        onChanged: (v) => setState(() => _yearId = v),
+        validator: (v) => v == null ? 'Select an academic year' : null,
+      ),
+      loading: () => const ClayLoader(height: 8),
+      error: (e, _) => InlineRetry(
+        message: userFacingError(
+          e,
+          fallback: 'Academic years could not be loaded.',
         ),
-      ],
+        onRetry: () => ref.invalidate(academicYearsProvider),
+      ),
     );
   }
 
@@ -350,25 +430,10 @@ class _FacultyThesisFormScreenState
     // adviser row and ignores any adviser the client sends. Read-only here so
     // the form cannot imply a choice that does not exist.
     final name = me?.adviserName ?? me?.username ?? 'You';
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _label('Adviser *'),
-        AdviserField(
-          name: name,
-          subtitle: 'You are the adviser on this record',
-          locked: true,
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Set automatically to your faculty account. It cannot be changed here.',
-          style: CScholarTextStyles.body(
-            11.5,
-            FontWeight.w400,
-            CScholarColors.textMuted,
-          ),
-        ),
-      ],
+    return AdviserField(
+      name: name,
+      subtitle: 'You are the adviser on this record',
+      locked: true,
     );
   }
 
@@ -380,61 +445,29 @@ class _FacultyThesisFormScreenState
 
   Widget _authorsField() {
     final authors = ref.watch(authorsProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: _label('Authors * (${_authorIds.length} selected)'),
-            ),
-            Flexible(
-              child: TextButton.icon(
-                style: TextButton.styleFrom(
-                  foregroundColor: CScholarColors.primaryGreen,
-                  visualDensity: VisualDensity.compact,
-                  padding: const EdgeInsets.symmetric(horizontal: 8),
-                ),
-                onPressed: _addAuthor,
-                icon: const Icon(Icons.person_add_alt_1, size: 16),
-                label: const Text(
-                  'New author',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
-              ),
-            ),
-          ],
-        ),
-        authors.when(
-          data: (list) {
-            final byId = {for (final a in list) a.id: a};
-            final selected = [
-              for (final id in _authorIds)
-                if (byId[id] != null) byId[id]!.fullName,
-            ];
-            return SelectionField(
-              values: selected,
-              emptyLabel: 'Search or select authors',
-              subtitle: 'Filter by program',
-              icon: Icons.people_outline,
-              onTap: () => _openAuthorDialog(list),
-              onRemove: (name) => setState(
-                () =>
-                    _authorIds.removeWhere((id) => byId[id]?.fullName == name),
-              ),
-            );
-          },
-          loading: () => const ClayLoader(height: 8),
-          error: (e, _) => InlineRetry(
-            message: userFacingError(
-              e,
-              fallback: 'Authors could not be loaded.',
-            ),
-            onRetry: () => ref.invalidate(authorsProvider),
+    return authors.when(
+      data: (list) {
+        final byId = {for (final a in list) a.id: a};
+        final selected = [
+          for (final id in _authorIds)
+            if (byId[id] != null) byId[id]!.fullName,
+        ];
+        return SelectionField(
+          values: selected,
+          emptyLabel: 'Search or select authors',
+          subtitle: 'Filter by program',
+          icon: Icons.people_outline,
+          onTap: () => _openAuthorDialog(list),
+          onRemove: (name) => setState(
+            () => _authorIds.removeWhere((id) => byId[id]?.fullName == name),
           ),
-        ),
-      ],
+        );
+      },
+      loading: () => const ClayLoader(height: 8),
+      error: (e, _) => InlineRetry(
+        message: userFacingError(e, fallback: 'Authors could not be loaded.'),
+        onRetry: () => ref.invalidate(authorsProvider),
+      ),
     );
   }
 
@@ -442,7 +475,7 @@ class _FacultyThesisFormScreenState
     final result = await showSelectionDialog(
       context,
       title: 'Select authors',
-      searchHint: 'Search authors by name',
+      searchHint: 'Search authors',
       options: [
         for (final author in authors)
           SelectionOption(
@@ -457,6 +490,7 @@ class _FacultyThesisFormScreenState
       ],
       selected: _authorIds,
       maxWidth: 560,
+      height: 640,
       applyNoun: 'author',
       emptyTitle: 'No author matches',
     );
@@ -470,38 +504,31 @@ class _FacultyThesisFormScreenState
 
   Widget _categoriesField() {
     final categories = ref.watch(categoriesProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        _label('Categories * (${_categoryIds.length} selected)'),
-        categories.when(
-          data: (list) {
-            final byId = {for (final c in list) c.id: c};
-            final selected = [
-              for (final id in _categoryIds)
-                if (byId[id] != null) byId[id]!.name,
-            ];
-            return SelectionField(
-              values: selected,
-              emptyLabel: 'Choose categories',
-              subtitle: 'Choose all that apply',
-              icon: Icons.category_outlined,
-              onTap: () => _openCategoryDialog(list),
-              onRemove: (name) => setState(
-                () => _categoryIds.removeWhere((id) => byId[id]?.name == name),
-              ),
-            );
-          },
-          loading: () => const ClayLoader(height: 8),
-          error: (e, _) => InlineRetry(
-            message: userFacingError(
-              e,
-              fallback: 'Categories could not be loaded.',
-            ),
-            onRetry: () => ref.invalidate(categoriesProvider),
+    return categories.when(
+      data: (list) {
+        final byId = {for (final c in list) c.id: c};
+        final selected = [
+          for (final id in _categoryIds)
+            if (byId[id] != null) byId[id]!.name,
+        ];
+        return SelectionField(
+          values: selected,
+          emptyLabel: 'Choose categories',
+          icon: Icons.category_outlined,
+          onTap: () => _openCategoryDialog(list),
+          onRemove: (name) => setState(
+            () => _categoryIds.removeWhere((id) => byId[id]?.name == name),
           ),
+        );
+      },
+      loading: () => const ClayLoader(height: 8),
+      error: (e, _) => InlineRetry(
+        message: userFacingError(
+          e,
+          fallback: 'Categories could not be loaded.',
         ),
-      ],
+        onRetry: () => ref.invalidate(categoriesProvider),
+      ),
     );
   }
 
@@ -509,7 +536,6 @@ class _FacultyThesisFormScreenState
     final result = await showSelectionDialog(
       context,
       title: 'Select categories',
-      searchHint: 'Search categories',
       options: [
         for (final category in categories)
           SelectionOption(
@@ -522,6 +548,7 @@ class _FacultyThesisFormScreenState
       ],
       selected: _categoryIds,
       maxWidth: 460,
+      height: 480,
       applyNoun: 'category',
       emptyTitle: 'No category matches',
     );
@@ -531,82 +558,6 @@ class _FacultyThesisFormScreenState
         ..clear()
         ..addAll(result);
     });
-  }
-
-  Widget _manuscriptRow() {
-    if (_uploadingPdf) {
-      return const SizedBox(
-        height: 48,
-        child: Row(
-          children: [
-            SizedBox(
-              width: 20,
-              height: 20,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            ),
-            SizedBox(width: 12),
-            Text('Uploading PDF…', style: TextStyle(fontSize: 13)),
-          ],
-        ),
-      );
-    }
-    if (_pdfUrl != null) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(
-          color: CScholarColors.primaryGreen.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(
-            color: CScholarColors.primaryGreen.withValues(alpha: 0.3),
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(
-              Icons.picture_as_pdf_outlined,
-              size: 20,
-              color: CScholarColors.primaryGreen,
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                _pdfFileName ?? 'Manuscript attached',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: CScholarTextStyles.body(
-                  12.5,
-                  FontWeight.w600,
-                  CScholarColors.textPrimary,
-                ),
-              ),
-            ),
-            if (widget.thesisId == null)
-              TextButton(
-                onPressed: () => setState(() {
-                  _pdfUrl = null;
-                  _pdfFileName = null;
-                }),
-                child: const Text('Remove', style: TextStyle(fontSize: 12)),
-              )
-            else
-              Tooltip(
-                message: 'Uploading again replaces the attached file',
-                child: Icon(
-                  Icons.info_outline,
-                  size: 18,
-                  color: CScholarColors.textMuted,
-                ),
-              ),
-          ],
-        ),
-      );
-    }
-    return NeumorphButton(
-      onPressed: _pickAndUploadPdf,
-      icon: Icons.upload_file_outlined,
-      gel: false,
-      label: 'Attach PDF manuscript',
-    );
   }
 
   Future<void> _pickAndUploadPdf() async {

@@ -27,6 +27,7 @@ class ClayChip extends StatefulWidget {
     this.onTap,
     this.icon,
     this.onRemove,
+    this.flat = false,
   });
 
   final String label;
@@ -39,6 +40,10 @@ class ClayChip extends StatefulWidget {
   /// of the row, so a field can show "who is selected" without looking like a
   /// filter.
   final VoidCallback? onRemove;
+
+  /// Filter-pill face: flat fill, hairline outline, mint when selected, no
+  /// check glyph or shadow. Used by the selection dialog's filter row.
+  final bool flat;
 
   @override
   State<ClayChip> createState() => _ClayChipState();
@@ -66,8 +71,22 @@ class _ClayChipState extends State<ClayChip> {
       child: AnimatedContainer(
         duration: animate ? CScholarDurations.fast : Duration.zero,
         curve: CScholarCurves.standard,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
-        decoration: widget.selected
+        padding: widget.flat
+            ? const EdgeInsets.symmetric(horizontal: 11, vertical: 8)
+            : const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: widget.flat
+            ? BoxDecoration(
+                borderRadius: radius,
+                color: widget.selected
+                    ? CScholarColors.primaryGreenLight
+                    : Colors.transparent,
+                border: Border.all(
+                  color: widget.selected
+                      ? Colors.transparent
+                      : CScholarMaterial.rim,
+                ),
+              )
+            : widget.selected
             ? BoxDecoration(
                 borderRadius: radius,
                 color: CScholarMaterial.gelTop.withValues(alpha: 0.12),
@@ -86,7 +105,7 @@ class _ClayChipState extends State<ClayChip> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (selectable) ...[
+            if (selectable && !widget.flat) ...[
               // Reserved slot: the box is always 14px, so the pop never moves
               // the label. Reduced motion swaps instantly with no scale.
               SizedBox(
@@ -118,11 +137,15 @@ class _ClayChipState extends State<ClayChip> {
             Text(
               widget.label,
               style: CScholarTextStyles.body(
-                12,
-                FontWeight.w600,
-                widget.selected
-                    ? CScholarMaterial.gelTop
-                    : CScholarMaterial.textPrimary,
+                widget.flat ? 11 : 12,
+                widget.flat ? FontWeight.w700 : FontWeight.w600,
+                widget.flat
+                    ? (widget.selected
+                          ? CScholarColors.primaryGreen
+                          : CScholarMaterial.textMuted)
+                    : (widget.selected
+                          ? CScholarMaterial.gelTop
+                          : CScholarMaterial.textPrimary),
               ),
             ),
             if (widget.onRemove != null) ...[
