@@ -265,6 +265,8 @@ svg { display: block; }
   background: var(--soft); padding: 6px 10px; text-align: left;
 }
 .select-field:hover { background: var(--surface); border-color: var(--hairline); }
+.select-field.is-locked { cursor: default; }
+.select-field.is-locked:hover { background: var(--soft); border-color: var(--line); }
 .select-field .grow { flex: 1; min-width: 0; }
 .select-field b { display: block; font-size: 12.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .select-field span { display: block; font-size: 10.5px; color: var(--muted-ink); margin-top: 1px; }
@@ -445,8 +447,8 @@ svg { display: block; }
 <main class="page">
   <p class="page-note">
     <b>Web only.</b> Admin and faculty stay on the desktop layout. Authors, adviser, and categories are
-    selected in a centered dialog, never as an inline wall. Adviser is required, and categories accept
-    more than one.
+    selected in a centered dialog, never as an inline wall. Adviser is required: admin selects it, and a
+    faculty record uses the signed-in faculty member. Categories accept more than one.
   </p>
 
   <div class="stage">
@@ -472,7 +474,7 @@ svg { display: block; }
 
       <form class="sheet" onsubmit="return false">
         <section class="fsec">
-          <div class="fsec-head"><h2>Manuscript</h2><span>2 required</span></div>
+          <div class="fsec-head"><h2>Thesis details</h2><span>2 required</span></div>
           <div class="field">
             <label class="label" for="f-title">Title <span class="req">*</span></label>
             <textarea class="textarea title-area" id="f-title" rows="2">Document Management System of Incoming and Outgoing Communication of Caraga State University Cabadbaran Campus</textarea>
@@ -480,14 +482,6 @@ svg { display: block; }
           <div class="field">
             <label class="label" for="f-abstract">Abstract <span class="req">*</span></label>
             <textarea class="textarea" id="f-abstract">This study developed a web-based document management system for the incoming and outgoing communication of Caraga State University Cabadbaran Campus. The system replaces the manual logbook with a searchable registry, routes documents to the responsible office, and records every action with a timestamp and an accountable user. Thirty office staff and records custodians evaluated the system using the ISO/IEC 25010 software quality model.</textarea>
-          </div>
-          <div class="field">
-            <span class="label">Manuscript <span class="opt">optional</span></span>
-            <div class="file-row">
-              <span class="file-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></span>
-              <div style="min-width:0"><p class="file-name">DMS_Cabadbaran_Final_Manuscript.pdf</p><p class="file-meta">4.8 MB</p></div>
-              <div class="file-actions"><button type="button" class="ghost-btn">Replace</button></div>
-            </div>
           </div>
         </section>
 
@@ -523,8 +517,21 @@ svg { display: block; }
           </div>
           <div class="field">
             <span class="label">Adviser <span class="req">*</span></span>
-            <button type="button" class="select-field" id="adviserField"></button>
-            <p class="hint">Required on every thesis record. Advisers can be changed here.</p>
+            <div id="adviserField"></div>
+            <p class="hint" id="adviserHint">Required on every thesis record. Advisers can be changed here.</p>
+          </div>
+        </section>
+
+        <section class="fsec">
+          <div class="fsec-head"><h2>Manuscript file</h2><span>optional</span></div>
+          <div class="field">
+            <span class="label">PDF manuscript <span class="opt">up to 50 MB</span></span>
+            <div class="file-row">
+              <span class="file-icon"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></span>
+              <div style="min-width:0"><p class="file-name">DMS_Cabadbaran_Final_Manuscript.pdf</p><p class="file-meta">4.8 MB</p></div>
+              <div class="file-actions"><button type="button" class="ghost-btn">Replace</button></div>
+            </div>
+            <p class="hint">Attach the final PDF. It can be replaced later.</p>
           </div>
         </section>
 
@@ -749,11 +756,22 @@ svg { display: block; }
 
   function renderAdviserField() {
     var host = document.getElementById("adviserField");
+    var hint = document.getElementById("adviserHint");
     var adv = ADVISERS.filter(function (a) { return a.name === adviserSelected; })[0];
-    host.innerHTML = '<span class="av">' + (adv ? initials(adv.name) : "?") + "</span>" +
+    var faculty = document.documentElement.dataset.role === "faculty";
+    var body = '<span class="av">' + (adv ? initials(adv.name) : "?") + "</span>" +
       '<span class="grow"><b>' + (adv ? adv.name : "Select adviser") + "</b>" +
-      "<span>" + (adv ? "Advises " + adv.studies + (adv.studies === 1 ? " study" : " studies") : "Required on every record") + "</span></span>" +
-      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-ink);flex:none"><path d="m9 18 6-6-6-6"/></svg>';
+      "<span>" + (faculty ? "You are the adviser on this record" : adv ? "Advises " + adv.studies + (adv.studies === 1 ? " study" : " studies") : "Required on every record") + "</span></span>";
+
+    if (faculty) {
+      host.innerHTML = '<div class="select-field is-locked">' + body +
+        '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-ink);flex:none"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>';
+      hint.textContent = "Set automatically to your faculty account. It cannot be changed here.";
+    } else {
+      host.innerHTML = '<button type="button" class="select-field" data-open="advisers">' + body +
+        '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--muted-ink);flex:none"><path d="m9 18 6-6-6-6"/></svg></button>';
+      hint.textContent = "Required on every thesis record. Advisers can be changed here.";
+    }
   }
 
   function renderCategoryField() {
@@ -901,8 +919,6 @@ svg { display: block; }
       return;
     }
 
-    if (e.target.closest("#adviserField")) { openDialog("advisers"); return; }
-
     if (e.target.closest("[data-close]") || e.target.id === "scrim") { closeDialog(false); return; }
 
     if (e.target.closest("[data-program]")) {
@@ -959,6 +975,8 @@ svg { display: block; }
       document.documentElement.dataset.role = b.dataset.roleBtn;
       document.getElementById("roleAvatar").textContent = b.dataset.roleBtn === "faculty" ? "JV" : "JD";
       roleButtons.forEach(function (other) { other.classList.toggle("is-on", other === b); });
+      renderAdviserField();
+      if (b.dataset.roleBtn === "faculty" && overlay.dataset.kind === "advisers") closeDialog(false);
     });
   });
 

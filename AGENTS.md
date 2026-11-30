@@ -28,7 +28,9 @@ Long people and taxonomy lists (authors, advisers, categories) open in one
 centered desktop dialog: a title, search, an optional filter, a checkbox or
 radio list, a count, and one apply action. Never render the directory as an
 inline wall of chips. On the thesis form, the adviser is required, and
-categories accept more than one.
+categories accept more than one. Only admin chooses the adviser: on a faculty
+record the adviser is the signed-in faculty member, and the field is read-only.
+The manuscript file is the last field on the form.
 
 ## 🚫 Database schema is locked — never add tables
 
