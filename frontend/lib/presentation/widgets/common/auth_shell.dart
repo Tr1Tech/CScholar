@@ -36,9 +36,6 @@ class AuthShell extends StatelessWidget {
         fit: StackFit.expand,
         clipBehavior: Clip.hardEdge,
         children: [
-          // The switch floats in the corner here: the auth screens have no
-          // topbar to carry it, and they are the first screens a visitor sees.
-          const ThemeModeCorner(),
           Center(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(24),
@@ -108,6 +105,15 @@ class AuthShell extends StatelessWidget {
               ),
             ),
           ),
+          // LAST child on purpose, so it is painted above the centred scroll
+          // view. Once the card is taller than the window (any short browser
+          // window), the scroll view fills the whole viewport, and it is opaque
+          // to pointers across its entire box — a switch stacked underneath it
+          // would look right and take no clicks. On top, only the switch's own
+          // 44px round area captures a tap; everywhere else passes through to
+          // the page. The auth screens have no topbar to carry the switch, and
+          // they are the first screens a visitor sees.
+          const ThemeModeCorner(),
         ],
       ),
     );

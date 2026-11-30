@@ -906,7 +906,7 @@ does.
 | Check | Result |
 |---|---|
 | Flutter static analysis | Clean |
-| Flutter test suite | **594 passing** across 55 test files (latest recorded run, 2026-11-29) |
+| Flutter test suite | **595 passing** across 55 test files (latest recorded run, 2026-11-29) |
 | Backend compile/import check | Clean |
 | API contract | **PASS — 75 operations**, no drift |
 | Live demo preflight | **11/11 PASS** on the live corpus (including "19 published theses" and three published PDFs opened with a student token) |
@@ -917,7 +917,7 @@ does.
 | Audit writes | Sign-in, deactivation, category delete each leave a row |
 
 > Test-count note: the repository contains 318 top-level test declarations
-> across 55 files; the recorded passing count is 594 because several tests are
+> across 55 files; the recorded passing count is 595 because several tests are
 > parameterized/table-driven. Use the recorded run result, not the declaration
 > count, in the manuscript.
 
@@ -1090,7 +1090,7 @@ accuracy.
    pgvector + `all-MiniLM-L6-v2`; 19-record pilot; 10-query retrieval test;
    ISO 25010 acceptability instrument.
 4. Results: 19 records, 462 chunks; semantic hit@3 9/10 vs keyword 6/10; MRR
-   0.85 vs 0.60; 594 tests passing; 75-operation locked API.
+   0.85 vs 0.60; 595 tests passing; 75-operation locked API.
 5. Conclusion: the system meets its objective at pilot scale; corpus growth and
    blind evaluation are the next steps.
 
@@ -1114,7 +1114,7 @@ accuracy.
 | Keyword retrieval | hit@1 6/10, hit@3 6/10, MRR 0.60, ~10 ms |
 | Semantic retrieval | hit@1 8/10, hit@3 9/10, MRR 0.85, ~32 ms |
 | Semantic-only wins | 3/10; keyword-only wins 0/10 |
-| Frontend tests | 594 passing (55 files) |
+| Frontend tests | 595 passing (55 files) |
 | Preflight | 11/11 pass on the live corpus |
 | Restore drill | Counts matched the Nov 21 backup |
 | Lifecycle | `draft → approved → published → archived` |
@@ -1139,7 +1139,7 @@ after the account-state release:
 | Accounts | 31: 1 admin, 7 faculty, 23 students (includes Lab 5 test accounts) |
 | Corpus metadata | 58 authors, 10 advisers, 462 chunks, 3 programs |
 | Account-state rows | 0 bookmarks, 0 views (clean demo state) |
-| Tests | 594 passing; analyze clean; contract 75/75 |
+| Tests | 595 passing; analyze clean; contract 75/75 |
 | Preflight | **11/11 PASS**, including "19 published theses" (2026-11-29) |
 | Branding | CScholar mortarboard icon (green `#174F3D`) on the web favicon, PWA icons, Android launcher (adaptive + legacy) and iOS AppIcon; browser tab reads **CScholar** |
 
@@ -1209,7 +1209,7 @@ match.
 | 3 | Data dictionary numbered totals vs a raw schema count | **92 labeled domain attributes (+ `accession_no` = 93)**; a direct `schema.sql` count is **96** because `theses` has three approval columns (`approved_by`, `approved_at`, `review_notes`) outside the 11-row section | Use 93, or say "93 numbered attributes plus 3 approval columns" |
 | 4 | ERD says 26 FKs; its relationship list names 25 | The 26th is `security_audit_log.actor_id → users` (operational table, not drawn) | Add the row or the note |
 | 5 | `DESIGN.md` says admin Add Thesis is forced to `published` | Current UI sends `status: 'draft'` on create | Say "admin additions start as drafts" |
-| 6 | Old test count 536 | Latest recorded run: **594 passing across 55 test files** | Use 594 as "tests passed" |
+| 6 | Old test count 536 | Latest recorded run: **595 passing across 55 test files** | Use 595 as "tests passed" |
 | 7 | Older docs said 19 published while three were mid-review | Live database (2026-11-29): **19 published** after republishing 57–59 through the admin workflow | Say "19 published records" |
 | 8 | Docs say 23 or 26 users | Live database: **31 accounts** (1 admin, 7 faculty, 23 students), including Lab 5 test accounts | Use 31, or 23 when describing the Nov 21 backup; note the test accounts |
 | 9 | `DESIGN.md` says recommendations use "most recent record" | Current code uses the **last viewed or saved** account row | Use "last viewed or saved" |

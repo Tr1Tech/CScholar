@@ -117,6 +117,46 @@ void main() {
     expect(find.byKey(themeCurtainKey), findsNothing);
   });
 
+  testWidgets('the corner switch still takes a tap on a short window', (
+    tester,
+  ) async {
+    // A typical browser window is shorter than the auth card plus its footer.
+    // The centred scroll view then grows to the full viewport, and a
+    // SingleChildScrollView is opaque to pointers across its entire box, so a
+    // switch stacked BENEATH it never receives the click. Reported in
+    // production web: the corner switch was dead on the login form.
+    tester.view.physicalSize = const Size(1200, 700);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(const ProviderScope(child: CScholarApp()));
+    for (var i = 0; i < 6; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+
+    expect(find.byType(ThemeModeButton), findsOneWidget);
+    await tester.tap(find.byType(ThemeModeButton));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(
+      find.byKey(themeCurtainKey),
+      findsOneWidget,
+      reason: 'the overflowing scroll view must not swallow the corner switch',
+    );
+    expect(CScholarColors.textPrimary, CScholarMobileColors.inkDark);
+
+    // The page must still scroll: only the switch's own round area may sit
+    // above the scroll view.
+    await tester.pump(
+      CScholarMotion.themeSwap + const Duration(milliseconds: 120),
+    );
+    await tester.pump();
+    await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -120));
+    await tester.pump();
+    expect(find.byKey(themeCurtainKey), findsNothing);
+  });
+
   testWidgets('reduced motion swaps instantly with no overlay', (tester) async {
     tester.platformDispatcher.accessibilityFeaturesTestValue =
         const FakeAccessibilityFeatures(disableAnimations: true);
