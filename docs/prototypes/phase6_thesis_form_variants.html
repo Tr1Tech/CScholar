@@ -1,0 +1,1432 @@
+<!doctype html>
+<html lang="en" data-theme="light" data-role="admin">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Phase 6 · Add / Edit thesis form · five directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* ------------------------------------------------------------------ tokens
+   Same palette as frontend/lib/core/material/cscholar_mobile_tokens.dart.
+   Ink and fill are split: --action carries white labels in both modes. */
+:root {
+  --paper: #F8F6F0;
+  --surface: #FFFEFA;
+  --soft: #F1F3ED;
+  --cream: #F4EFE6;
+  --mint: #DCEEE5;
+  --green: #174F3D;
+  --green2: #2D7159;
+  --deep: #0F3B2E;
+  --ink: #17231E;
+  --muted: #748079;
+  --muted-ink: #5A665F;
+  --line: rgba(64, 62, 50, .13);
+  --hairline: #EAEAE6;
+  --coral: #F17B5B;
+  --coral-soft: #FFE3DA;
+  --coral-ink: #A63E25;
+  --lilac: #7369AD;
+  --lilac-soft: #E8E4F5;
+  --lilac-ink: #5B5194;
+  --action: #174F3D;
+  --action-pressed: #0F3B2E;
+  --accent-ink: #174F3D;
+  --role-ink: #A63E25;
+  --role-soft: #FFE3DA;
+  --shadow: 0 12px 28px rgba(35, 56, 45, .075), 0 2px 6px rgba(35, 56, 45, .035);
+  --overlay: 0 22px 54px rgba(35, 56, 45, .12), 0 6px 14px rgba(35, 56, 45, .06);
+  --ring: 0 0 0 3px rgba(23, 79, 61, .16);
+  --error-bg: #FFF7F4;
+  --radius: 23px;
+  --cta: 22px;
+  --well: 16px;
+  --font-head: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --font-body: "DM Sans", "Segoe UI", system-ui, sans-serif;
+}
+[data-theme="dark"] {
+  --paper: #17201C;
+  --surface: #202A25;
+  --soft: #26312B;
+  --cream: #1B2420;
+  --mint: #203C31;
+  --green: #80C4A6;
+  --green2: #93D1B5;
+  --deep: #0B2A21;
+  --ink: #EDF5EF;
+  --muted: #7F8C85;
+  --muted-ink: #A9B5AE;
+  --line: rgba(228, 243, 234, .10);
+  --hairline: #2E3A34;
+  --coral: #F17B5B;
+  --coral-soft: #492D27;
+  --coral-ink: #FF8F7A;
+  --lilac: #8C82C6;
+  --lilac-soft: #302D46;
+  --lilac-ink: #B7AEE8;
+  --accent-ink: #80C4A6;
+  --role-ink: #FF8F7A;
+  --role-soft: #492D27;
+  --shadow: 0 14px 30px rgba(0, 0, 0, .22), 0 2px 6px rgba(0, 0, 0, .16);
+  --overlay: 0 24px 56px rgba(0, 0, 0, .34);
+  --ring: 0 0 0 3px rgba(147, 209, 181, .24);
+  --error-bg: #2A1D18;
+}
+[data-role="faculty"] {
+  --role-ink: #5B5194;
+  --role-soft: #E8E4F5;
+}
+[data-theme="dark"][data-role="faculty"] {
+  --role-ink: #B7AEE8;
+  --role-soft: #302D46;
+}
+
+/* ------------------------------------------------------------------ base */
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+::selection { background: var(--mint); color: var(--ink); }
+[data-theme="dark"] ::selection { background: #2F5344; color: #EDF5EF; }
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--paper); }
+::-webkit-scrollbar-thumb {
+  background: var(--soft);
+  border: 3px solid var(--paper);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: var(--hairline); }
+[data-theme="dark"] ::-webkit-scrollbar-thumb:hover { background: #3C4A43; }
+html { scrollbar-color: var(--soft) var(--paper); }
+#s-abstract, #r-abstract, #c-abstract, #w-abstract, #e-abstract, .ed-abstract {
+  resize: none;
+  overflow: hidden;
+}
+textarea::-webkit-scrollbar { width: 10px; }
+textarea::-webkit-scrollbar-track { background: transparent; }
+textarea::-webkit-scrollbar-thumb {
+  background: var(--hairline);
+  border: 3px solid transparent;
+  background-clip: padding-box;
+  border-radius: 999px;
+}
+:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 10px; }
+button, input, textarea, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+svg { display: block; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; }
+
+/* ------------------------------------------------------------------ lab bar */
+.lab {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.lab-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.lab-title { display: flex; align-items: center; gap: 11px; min-width: 260px; }
+.lab-mark {
+  width: 34px; height: 34px; border-radius: 11px;
+  background: var(--action); color: #fff;
+  display: grid; place-items: center;
+  box-shadow: var(--shadow);
+}
+.lab-title strong { display: block; font-family: var(--font-head); font-size: 13.5px; font-weight: 800; letter-spacing: -.01em; }
+.lab-title span { display: block; font-size: 11.5px; color: var(--muted-ink); }
+.lab-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+.seg {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  background: var(--soft);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+}
+.seg button {
+  border: 0;
+  background: transparent;
+  color: var(--muted-ink);
+  font-size: 11.5px;
+  font-weight: 700;
+  padding: 7px 12px;
+  border-radius: 999px;
+  line-height: 1;
+  transition: background .16s ease, color .16s ease;
+}
+.seg button:hover { color: var(--ink); }
+.seg button[aria-selected="true"], .seg button.is-on {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(23, 56, 45, .08);
+}
+.icon-btn {
+  width: 36px; height: 36px;
+  display: grid; place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--muted-ink);
+}
+.icon-btn:hover { color: var(--ink); border-color: var(--hairline); }
+.switch {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-size: 11.5px; font-weight: 600; color: var(--muted-ink);
+  user-select: none;
+}
+.switch input { accent-color: var(--action); width: 15px; height: 15px; }
+
+/* ------------------------------------------------------------------ page */
+.pages { max-width: 1280px; margin: 0 auto; padding: 26px 24px 80px; }
+.lead {
+  max-width: 68ch;
+  font-size: 13px;
+  color: var(--muted-ink);
+  line-height: 1.6;
+  margin-bottom: 22px;
+}
+.lead strong { color: var(--ink); font-weight: 700; }
+
+.variant { animation: rise .28s cubic-bezier(.16, 1, .3, 1) both; }
+.variant[hidden] { display: none; }
+@keyframes rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .variant { animation: none; }
+  * { scroll-behavior: auto !important; }
+}
+
+.vhead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 0 2px 14px;
+  flex-wrap: wrap;
+}
+.vhead h2 {
+  font-family: var(--font-head);
+  font-size: 21px;
+  font-weight: 800;
+  letter-spacing: -.025em;
+}
+.vhead h2 span { color: var(--muted-ink); font-weight: 700; margin-right: 8px; font-size: 13px; }
+.vhead p { color: var(--muted-ink); font-size: 12.5px; max-width: 72ch; margin-top: 3px; }
+.vmeta { display: flex; gap: 8px; flex-wrap: wrap; }
+.meta-chip {
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted-ink);
+  background: var(--surface);
+}
+
+/* The stage is the app viewport. Every variant draws inside it. */
+.stage {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+}
+.appbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  height: 58px;
+  padding: 0 22px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+.appbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brandmark {
+  width: 28px; height: 28px; border-radius: 9px;
+  background: var(--action); color: #fff;
+  display: grid; place-items: center; flex: none;
+}
+.crumb { font-size: 12px; color: var(--muted-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.crumb b { color: var(--ink); font-weight: 700; }
+.crumb .sep { margin: 0 7px; color: var(--muted); }
+.appbar-right { display: flex; align-items: center; gap: 9px; flex: none; }
+.role-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 32px; padding: 0 11px 0 4px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  font-size: 11.5px; font-weight: 700;
+}
+.role-avatar {
+  width: 24px; height: 24px; border-radius: 999px;
+  background: var(--role-soft); color: var(--role-ink);
+  display: grid; place-items: center;
+  font-size: 10px; font-weight: 800; letter-spacing: .02em;
+}
+.role-pill small { display: block; font-size: 11px; font-weight: 500; color: var(--muted-ink); line-height: 1; margin-top: 1px; }
+.role-pill .role-admin-only,
+.role-pill .role-faculty-only {
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+
+/* ------------------------------------------------------------------ shared form atoms */
+.page-title { font-family: var(--font-head); font-weight: 800; letter-spacing: -.03em; }
+.page-sub { color: var(--muted-ink); font-size: 12.5px; line-height: 1.55; }
+.label {
+  display: flex; align-items: baseline; gap: 6px;
+  font-size: 11px; font-weight: 700;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--muted-ink);
+  margin-bottom: 6px;
+}
+.label .req { color: var(--coral-ink); font-size: 11px; }
+.label .opt { text-transform: none; letter-spacing: 0; font-weight: 500; font-size: 11px; color: var(--muted-ink); margin-left: auto; }
+
+.input, .textarea, .select {
+  width: 100%;
+  background: var(--soft);
+  color: var(--ink);
+  border: 1px solid transparent;
+  border-radius: var(--well);
+  padding: 11px 13px;
+  font-size: 13.5px;
+  line-height: 1.45;
+  transition: border-color .15s ease, box-shadow .15s ease, background .15s ease;
+}
+.title-area { min-height: 0; resize: none; overflow: hidden; }
+.input::placeholder, .textarea::placeholder { color: var(--muted); }
+.textarea { resize: vertical; min-height: 118px; }
+.select {
+  appearance: none;
+  padding-right: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23748079' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 13px center;
+}
+.input:hover, .textarea:hover, .select:hover { background: var(--surface); }
+.input:focus, .textarea:focus, .select:focus {
+  outline: none;
+  background: var(--surface);
+  border-color: var(--green2);
+  box-shadow: var(--ring);
+}
+.hint { font-size: 11px; color: var(--muted-ink); margin-top: 5px; line-height: 1.45; }
+.hint strong { color: var(--muted-ink); font-weight: 600; }
+.err-note {
+  display: none;
+  align-items: flex-start; gap: 6px;
+  margin-top: 6px;
+  font-size: 11.5px; font-weight: 600;
+  color: var(--coral-ink);
+}
+.err-note svg { margin-top: 2px; flex: none; }
+body.show-errors .err-note { display: flex; }
+body.show-errors .err-field { border-color: rgba(166, 62, 37, .55); background: var(--error-bg); }
+body.show-errors .err-field:focus { border-color: var(--coral-ink); box-shadow: 0 0 0 3px rgba(166, 62, 37, .14); }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 42px; padding: 0 18px;
+  border-radius: var(--cta);
+  border: 1px solid transparent;
+  font-family: var(--font-body);
+  font-size: 12.5px; font-weight: 700;
+  transition: transform .12s ease, background .15s ease, border-color .15s ease;
+}
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--action); color: #fff; }
+.btn-primary:hover { background: var(--action-pressed); }
+.btn-ghost { background: transparent; border-color: var(--line); color: var(--ink); }
+.btn-ghost:hover { border-color: var(--hairline); background: var(--surface); }
+.btn-quiet { background: transparent; color: var(--muted-ink); padding: 0 10px; }
+.btn-quiet:hover { color: var(--ink); }
+.btn svg { flex: none; }
+
+.tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; padding: 0 10px;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted-ink);
+  font-size: 11px; font-weight: 600;
+}
+.tag button {
+  border: 0; background: transparent; color: var(--muted);
+  width: 16px; height: 16px; display: grid; place-items: center;
+  border-radius: 999px; padding: 0;
+}
+.tag button:hover { color: var(--coral-ink); background: var(--coral-soft); }
+.status {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 26px; padding: 0 10px;
+  border-radius: 999px;
+  font-size: 11px; font-weight: 800;
+  letter-spacing: .02em;
+}
+.status.draft { background: var(--coral-soft); color: var(--coral-ink); }
+.status.published { background: var(--mint); color: var(--action); }
+[data-theme="dark"] .status.published { color: #BFE8D4; }
+.dot { width: 6px; height: 6px; border-radius: 999px; background: currentColor; }
+
+.author {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 5px 6px 5px 5px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: 11.5px; font-weight: 600;
+}
+.author .av {
+  width: 24px; height: 24px; border-radius: 999px;
+  background: var(--soft); color: var(--muted-ink);
+  display: grid; place-items: center;
+  font-size: 9.5px; font-weight: 800;
+}
+.author button {
+  border: 0; background: transparent; color: var(--muted);
+  width: 18px; height: 18px; display: grid; place-items: center;
+  padding: 0; border-radius: 999px;
+}
+.author button:hover { color: var(--coral-ink); background: var(--coral-soft); }
+.add-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 34px; padding: 0 12px;
+  border-radius: 999px;
+  border: 1px dashed var(--line);
+  background: transparent;
+  color: var(--muted-ink);
+  font-size: 11.5px; font-weight: 600;
+}
+.add-chip:hover { border-color: var(--green2); color: var(--accent-ink); }
+
+.file-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 12px 14px;
+  background: var(--soft);
+  border: 1px solid transparent;
+  border-radius: var(--well);
+  transition: border-color .15s ease, background .15s ease;
+}
+.file-row:hover { background: var(--surface); border-color: var(--line); }
+.file-icon {
+  width: 36px; height: 40px; border-radius: 8px;
+  background: var(--coral-soft); color: var(--coral-ink);
+  display: grid; place-items: center; flex: none;
+}
+.file-name { font-size: 12.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.file-meta { font-size: 11px; color: var(--muted-ink); margin-top: 1px; }
+.file-actions { margin-left: auto; display: flex; gap: 4px; flex: none; }
+.file-drop {
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--well);
+  background: var(--soft);
+}
+.file-drop .file-icon { background: var(--surface); color: var(--muted-ink); }
+.file-drop p { font-size: 12.5px; font-weight: 600; }
+.file-drop span { display: block; font-size: 11px; color: var(--muted-ink); margin-top: 2px; }
+
+.role-faculty-only, .role-admin-only { display: none !important; }
+[data-role="faculty"] .role-faculty-only { display: inline-flex !important; }
+[data-role="admin"] .role-admin-only { display: inline-flex !important; }
+
+/* ------------------------------------------------------------------ 01 registry */
+.registry {
+  max-width: 1000px;
+  margin: 0 auto;
+  padding: 34px 40px 0;
+}
+.reg-head {
+  display: flex; align-items: flex-start; justify-content: space-between;
+  gap: 28px;
+  padding-bottom: 26px;
+}
+.reg-head h1 { font-family: var(--font-head); font-size: 27px; font-weight: 800; letter-spacing: -.035em; }
+.reg-head .page-sub { margin-top: 5px; max-width: 54ch; }
+.accession { flex: none; text-align: right; padding-left: 26px; border-left: 1px solid var(--line); }
+.accession .acc-label { display: block; font-size: 11px; font-weight: 700; letter-spacing: .12em; color: var(--muted-ink); }
+.accession strong {
+  display: block; font-family: ui-monospace, "Cascadia Code", "Consolas", monospace;
+  font-size: 13px; letter-spacing: .02em; margin: 3px 0 7px;
+}
+.reg-section { border-top: 1px solid var(--line); padding: 22px 0 8px; }
+.reg-section-head {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-bottom: 4px;
+}
+.reg-section-head h2 {
+  font-family: var(--font-head); font-size: 12.5px; font-weight: 800;
+  letter-spacing: .1em; text-transform: uppercase;
+}
+.reg-section-head span { font-size: 11px; color: var(--muted-ink); }
+.reg-row {
+  display: grid; grid-template-columns: 178px minmax(0, 1fr);
+  gap: 32px; align-items: start;
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+}
+.reg-row:first-of-type { border-top: 0; margin-top: 8px; padding-top: 4px; }
+.reg-row > .label { margin: 10px 0 0; }
+.reg-row > .label .opt { margin-left: 6px; }
+.reg-row .input, .reg-row .textarea, .reg-row .select { background: transparent; border-color: transparent; padding-left: 0; padding-right: 0; border-bottom: 1px solid var(--line); border-radius: 0; }
+.reg-row .select { padding-right: 30px; background-position: right 4px center; }
+.reg-row .input:hover, .reg-row .textarea:hover { background: transparent; border-bottom-color: var(--green2); }
+.reg-row .input:focus, .reg-row .textarea:focus, .reg-row .select:focus { background: transparent; border-color: transparent; border-bottom-color: var(--green2); box-shadow: 0 2px 0 0 rgba(45, 113, 89, .18); }
+.reg-row .title-input { font-family: var(--font-head); font-size: 16.5px; font-weight: 700; letter-spacing: -.015em; line-height: 1.4; min-height: 0; resize: none; overflow: hidden; }
+.reg-row .textarea { min-height: 96px; }
+.reg-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 30px; }
+.counter { font-size: 11px; color: var(--muted-ink); text-align: right; margin-top: 4px; }
+.reg-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 18px;
+  border-top: 1px solid var(--line);
+  padding: 18px 0 22px;
+  margin-top: 10px;
+  flex-wrap: wrap;
+}
+.complete { display: flex; align-items: center; gap: 9px; font-size: 11.5px; color: var(--muted-ink); }
+.complete .bar { width: 76px; height: 4px; border-radius: 999px; background: var(--soft); overflow: hidden; }
+.complete .bar i { display: block; width: 80%; height: 100%; background: var(--green2); border-radius: inherit; }
+.reg-actions { display: flex; gap: 9px; align-items: center; }
+
+/* ------------------------------------------------------------------ 02 split */
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 336px;
+  gap: 30px;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 30px 34px 34px;
+}
+.split-main h1 { font-family: var(--font-head); font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
+.split-main > .page-sub { margin: 5px 0 20px; max-width: 58ch; }
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 24px;
+}
+.panel-section { padding-bottom: 20px; margin-bottom: 20px; border-bottom: 1px solid var(--line); }
+.panel-section:last-child { padding-bottom: 0; margin-bottom: 0; border-bottom: 0; }
+.panel-section > h2 {
+  font-family: var(--font-head); font-size: 12.5px; font-weight: 800;
+  letter-spacing: .08em; text-transform: uppercase; margin-bottom: 14px;
+}
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.grid-2 .select { font-size: 12.5px; padding: 10px 28px 10px 12px; background-position: right 10px center; }
+.split-rail { position: relative; }
+.rail-inner { position: sticky; top: 86px; display: flex; flex-direction: column; gap: 16px; }
+.rail-block {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+}
+.rail-block > .label { margin-bottom: 10px; }
+.rail-block.is-plain { background: transparent; border: 0; padding: 0; }
+.repo-card { display: flex; gap: 12px; }
+.repo-cover {
+  width: 64px; height: 86px; border-radius: 10px;
+  background: var(--action); color: #fff;
+  display: grid; place-items: center; flex: none;
+  box-shadow: 0 6px 14px rgba(15, 59, 46, .18);
+}
+.repo-eyebrow { font-size: 10.5px; font-weight: 800; letter-spacing: .08em; color: var(--green2); }
+[data-theme="dark"] .repo-eyebrow { color: var(--green2); }
+.repo-title { font-family: var(--font-head); font-size: 12.5px; font-weight: 700; line-height: 1.35; margin-top: 3px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.repo-meta { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.repo-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 7px; }
+.repo-tags span { font-size: 10.5px; font-weight: 600; color: var(--muted-ink); background: var(--soft); border-radius: 999px; padding: 3px 7px; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; }
+.checks li { display: flex; align-items: center; gap: 8px; font-size: 11.5px; color: var(--muted-ink); }
+.checks li svg { flex: none; }
+.checks .ok svg { color: var(--green2); }
+.checks .miss { color: var(--coral-ink); font-weight: 600; }
+.checks .miss svg { color: var(--coral-ink); }
+.rail-actions { display: grid; gap: 8px; }
+.rail-actions .btn { width: 100%; }
+.rail-note { font-size: 11px; color: var(--muted-ink); line-height: 1.5; text-align: center; }
+
+/* ------------------------------------------------------------------ 03 editorial */
+.editorial { max-width: 760px; margin: 0 auto; padding: 42px 34px 48px; }
+.ed-meta-top { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-bottom: 18px; }
+.ed-title {
+  width: 100%;
+  border: 0; background: transparent;
+  font-family: var(--font-head);
+  font-size: 33px; font-weight: 800;
+  line-height: 1.18; letter-spacing: -.04em;
+  resize: none;
+  padding: 0 0 10px;
+  border-bottom: 1px solid transparent;
+  overflow: hidden;
+}
+.ed-title:focus { outline: none; border-bottom-color: var(--green2); }
+.ed-people { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 14px; font-size: 12.5px; color: var(--muted-ink); }
+.ed-people b { color: var(--ink); font-weight: 600; }
+.ed-rule { height: 1px; background: var(--line); margin: 26px 0; }
+.ed-abstract {
+  width: 100%; min-height: 168px;
+  border: 0; background: transparent; resize: vertical;
+  font-family: var(--font-body);
+  font-size: 15.5px; line-height: 1.72;
+  color: var(--ink);
+  padding: 0;
+}
+.ed-abstract:focus { outline: none; }
+.ed-abstract-foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 8px; font-size: 11px; color: var(--muted-ink); }
+.ed-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 18px 24px; margin-top: 10px; }
+.ed-file { margin-top: 26px; }
+.ed-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  margin-top: 34px; padding-top: 20px;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.ed-actions p { font-size: 11px; color: var(--muted-ink); max-width: 32ch; }
+
+/* ------------------------------------------------------------------ 04 steps */
+.wizard {
+  display: grid; grid-template-columns: 232px minmax(0, 1fr);
+  max-width: 1000px; margin: 0 auto;
+  padding: 32px 34px 38px;
+  gap: 42px;
+}
+.steps { padding-top: 4px; }
+.steps ol { list-style: none; margin: 0; padding: 0; }
+.step {
+  display: grid; grid-template-columns: 26px 1fr; gap: 11px;
+  padding-bottom: 26px; position: relative;
+}
+.step:not(:last-child)::before {
+  content: ""; position: absolute; left: 12px; top: 28px; bottom: 4px;
+  width: 1px; background: var(--line);
+}
+.step .num {
+  width: 26px; height: 26px; border-radius: 999px;
+  display: grid; place-items: center;
+  background: var(--soft); color: var(--muted-ink);
+  font-size: 11px; font-weight: 800;
+}
+.step.done .num { background: var(--mint); color: var(--action); }
+[data-theme="dark"] .step.done .num { color: #BFE8D4; }
+.step.now .num { background: var(--action); color: #fff; }
+.step b { display: block; font-size: 12.5px; font-weight: 700; padding-top: 3px; }
+.step span { display: block; font-size: 11px; color: var(--muted-ink); line-height: 1.45; margin-top: 3px; }
+.step.now b { color: var(--ink); }
+.step:not(.now) b { color: var(--muted-ink); }
+.wizard-main { min-width: 0; }
+.step-head h1 { font-family: var(--font-head); font-size: 25px; font-weight: 800; letter-spacing: -.03em; }
+.step-head p { font-size: 12.5px; color: var(--muted-ink); margin-top: 5px; max-width: 54ch; }
+.step-body { margin-top: 24px; display: grid; gap: 20px; }
+.step-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px;
+  margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+.step-foot .next { font-size: 11px; color: var(--muted-ink); }
+.step-foot .next b { color: var(--ink); font-weight: 600; }
+.step-foot .go { display: flex; gap: 8px; }
+
+/* ------------------------------------------------------------------ 05 console */
+.console { max-width: 1120px; margin: 0 auto; padding: 28px 32px 36px; }
+.console-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+.console-head h1 { font-family: var(--font-head); font-size: 24px; font-weight: 800; letter-spacing: -.03em; }
+.console-head .page-sub { margin-top: 4px; }
+.console-head .head-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.console-grid { display: grid; grid-template-columns: minmax(0, 1fr) 268px; gap: 22px; margin-top: 22px; }
+.cblock {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 18px;
+  margin-bottom: 14px;
+}
+.cblock > header {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  margin-bottom: 13px;
+}
+.cblock h2 {
+  font-family: var(--font-head); font-size: 11.5px; font-weight: 800;
+  letter-spacing: .09em; text-transform: uppercase;
+}
+.cblock header span { font-size: 11px; color: var(--muted-ink); }
+.cgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 13px; }
+.cgrid .full { grid-column: 1 / -1; }
+.cblock .input, .cblock .select { padding: 9px 12px; font-size: 12.5px; border-radius: 12px; }
+.cblock .textarea { min-height: 92px; font-size: 12.5px; }
+.cblock .title-area { min-height: 0; resize: none; overflow: hidden; }
+.cblock .label { font-size: 11px; margin-bottom: 5px; }
+.console-rail { position: relative; }
+.console-aside { position: sticky; top: 86px; display: flex; flex-direction: column; gap: 14px; }
+.csum {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 16px;
+}
+.csum h2 { font-family: var(--font-head); font-size: 11.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; margin-bottom: 12px; }
+.csum .checks { gap: 8px; }
+.csum .checks li { font-size: 11px; }
+.csum .pct { font-family: var(--font-head); font-size: 30px; font-weight: 800; letter-spacing: -.04em; margin: 2px 0 2px; }
+.csum .pct small { font-size: 12px; color: var(--muted-ink); font-weight: 600; letter-spacing: 0; }
+.csum .bar { height: 5px; border-radius: 999px; background: var(--soft); overflow: hidden; margin: 10px 0 14px; }
+.csum .bar i { display: block; height: 100%; width: 80%; background: var(--green2); border-radius: inherit; }
+.csum .btn { width: 100%; }
+.csum .note { font-size: 11px; color: var(--muted-ink); text-align: center; margin-top: 9px; line-height: 1.45; }
+
+/* ------------------------------------------------------------------ choosing */
+.choosing {
+  margin-top: 42px;
+  border-top: 1px solid var(--line);
+  padding-top: 24px;
+}
+.choosing h2 { font-family: var(--font-head); font-size: 18px; font-weight: 800; letter-spacing: -.02em; }
+.choosing > p { font-size: 12.5px; color: var(--muted-ink); max-width: 80ch; margin-top: 5px; }
+.table-wrap { overflow-x: auto; margin-top: 16px; border: 1px solid var(--line); border-radius: 16px; }
+table { width: 100%; border-collapse: collapse; min-width: 780px; background: var(--surface); }
+th, td { text-align: left; padding: 12px 14px; font-size: 11.5px; vertical-align: top; border-bottom: 1px solid var(--line); }
+th { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted-ink); font-weight: 700; background: var(--soft); }
+tr:last-child td { border-bottom: 0; }
+td b { font-weight: 700; }
+.pick {
+  display: flex; gap: 12px; align-items: flex-start;
+  margin-top: 16px; padding: 16px 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+}
+.pick .badge {
+  flex: none; height: 22px; padding: 0 9px;
+  display: inline-flex; align-items: center;
+  border-radius: 999px;
+  background: var(--mint); color: var(--action);
+  font-size: 10px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase;
+}
+[data-theme="dark"] .pick .badge { color: #BFE8D4; }
+.pick p { font-size: 12px; color: var(--muted-ink); line-height: 1.6; }
+.pick b { color: var(--ink); }
+
+/* ------------------------------------------------------------------ responsive */
+@media (max-width: 860px) {
+  .split { grid-template-columns: 1fr; padding: 24px; }
+  .split-rail { margin-top: 4px; }
+  .rail-inner { position: static; }
+  .rail-block.checks-block { display: none; }
+  .wizard { grid-template-columns: 1fr; gap: 24px; padding: 24px; }
+  .steps ol { display: flex; gap: 6px; overflow-x: auto; }
+  .step { grid-template-columns: 1fr; padding-bottom: 0; min-width: 150px; }
+  .step:not(:last-child)::before { display: none; }
+  .step .num { margin-bottom: 7px; }
+  .console-grid { grid-template-columns: 1fr; }
+  .console-aside { position: static; }
+}
+@media (max-width: 720px) {
+  .pages { padding: 18px 14px 60px; }
+  .lab-inner { padding: 10px 14px; }
+  .lab-title span { display: none; }
+  .registry { padding: 24px 20px 0; }
+  .reg-head { flex-direction: column; gap: 14px; }
+  .accession { border-left: 0; padding-left: 0; text-align: left; }
+  .reg-row { grid-template-columns: 1fr; gap: 6px; padding: 12px 0; }
+  .reg-row > .label { margin-top: 0; }
+  .reg-pair { grid-template-columns: 1fr; gap: 14px; }
+  .editorial { padding: 26px 20px 34px; }
+  .ed-title { font-size: 26px; }
+  .ed-fields { grid-template-columns: 1fr; }
+  .grid-2 { grid-template-columns: 1fr; }
+  .console { padding: 22px 16px 30px; }
+  .cgrid { grid-template-columns: 1fr; }
+  .appbar { padding: 0 14px; }
+  .crumb .hide-sm { display: none; }
+  .role-pill small { display: none; }
+  .vhead { padding-bottom: 10px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ============================================================ lab bar -->
+<div class="lab">
+  <div class="lab-inner">
+    <div class="lab-title">
+      <span class="lab-mark" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 10-4 10 4-10 4Z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/><path d="M22 8v6"/></svg>
+      </span>
+      <div>
+        <strong>Phase 6 · Add / Edit thesis</strong>
+        <span>Five directions. One layout for admin and faculty.</span>
+      </div>
+    </div>
+    <div class="lab-controls">
+      <div class="seg" role="tablist" aria-label="Variant">
+        <button role="tab" aria-selected="true" data-v="1">01 Registry</button>
+        <button role="tab" aria-selected="false" data-v="2">02 Split</button>
+        <button role="tab" aria-selected="false" data-v="3">03 Editorial</button>
+        <button role="tab" aria-selected="false" data-v="4">04 Steps</button>
+        <button role="tab" aria-selected="false" data-v="5">05 Console</button>
+      </div>
+      <div class="seg" role="group" aria-label="Role">
+        <button class="is-on" data-role-btn="admin">Admin</button>
+        <button data-role-btn="faculty">Faculty</button>
+      </div>
+      <button class="icon-btn" id="themeBtn" aria-label="Switch to dark mode" title="Switch theme">
+        <svg id="themeIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+      </button>
+      <label class="switch" title="Show the inline validation state">
+        <input type="checkbox" id="errBtn"> Error state
+      </label>
+    </div>
+  </div>
+</div>
+
+<main class="pages">
+  <p class="lead">
+    Five structural directions for the shared Add / Edit thesis form, using the
+    product's own tokens, fonts and controls. Switch <strong>Admin / Faculty</strong>
+    to see that the layout is identical and only the role labels change. Press
+    <strong>Error state</strong> to inspect inline validation. Nothing here touches
+    <code>frontend/</code>; this is a decision page for after the freeze.
+  </p>
+
+  <!-- ========================================================== 01 REGISTRY -->
+  <section class="variant" id="v1" aria-labelledby="v1-title">
+    <div class="vhead">
+      <div>
+        <h2 id="v1-title"><span>01</span>Registry</h2>
+        <p>A record, not a card. Label-left rows on hairlines, an accession number, one sticky commit bar. Closest to the paper the record replaces.</p>
+      </div>
+      <div class="vmeta"><span class="meta-chip">Best for: admin accuracy</span><span class="meta-chip">Watch: less friendly to first-timers</span></div>
+    </div>
+    <div class="stage">
+      <div class="appbar">
+        <div class="appbar-left">
+          <span class="brandmark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 10-4 10 4-10 4Z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg></span>
+          <div class="crumb">Thesis management <span class="sep">/</span> <b>New record</b></div>
+        </div>
+        <div class="appbar-right">
+          <span class="role-pill" title="Signed in"><span class="role-avatar">JD</span><span class="role-admin-only">Admin<small>Records office</small></span><span class="role-faculty-only">Faculty<small>CEIT</small></span></span>
+        </div>
+      </div>
+
+      <div class="registry">
+        <div class="reg-head">
+          <div>
+            <h1>New thesis record</h1>
+            <p class="page-sub">Register a manuscript in the CEIT repository. Required fields are marked; a draft can be saved at any point.</p>
+          </div>
+          <div class="accession">
+            <span class="acc-label">ACCESSION</span>
+            <strong>CEIT-2026-0042</strong>
+            <span class="status draft"><i class="dot"></i>Draft</span>
+          </div>
+        </div>
+
+        <form onsubmit="return false">
+          <div class="reg-section">
+            <div class="reg-section-head"><h2>Manuscript</h2><span>2 required</span></div>
+            <div class="reg-row">
+              <label class="label" for="r-title">Title <span class="req">*</span></label>
+              <div>
+                <textarea class="textarea title-input err-field" id="r-title" rows="2">Document Management System of Incoming and Outgoing Communication of Caraga State University Cabadbaran Campus</textarea>
+                <p class="err-note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>Enter the complete title exactly as it appears on the title page.</p>
+                <p class="hint">Use the printed title, including the campus.</p>
+              </div>
+            </div>
+            <div class="reg-row">
+              <label class="label" for="r-abstract">Abstract <span class="req">*</span></label>
+              <div>
+                <textarea class="textarea" id="r-abstract" style="min-height:124px">This study developed a web-based document management system for the incoming and outgoing communication of Caraga State University Cabadbaran Campus. The system replaces the manual logbook with a searchable registry, routes documents to the responsible office, and records every action with a timestamp and an accountable user. Thirty office staff and records custodians evaluated the system using the ISO/IEC 25010 software quality model. Results show an overall mean of 4.41, interpreted as Very Good, with functional suitability and usability scoring highest.</textarea>
+                <div class="counter">112 / 300 words</div>
+              </div>
+            </div>
+            <div class="reg-row">
+              <label class="label">Manuscript <span class="opt">optional</span></label>
+              <div>
+                <div class="file-row">
+                  <span class="file-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/><path d="M9 13h6"/><path d="M9 17h4"/></svg></span>
+                  <div style="min-width:0">
+                    <p class="file-name">DMS_Cabadbaran_Final_Manuscript.pdf</p>
+                    <p class="file-meta">4.8 MB · uploaded 2 minutes ago</p>
+                  </div>
+                  <div class="file-actions">
+                    <button class="icon-btn" style="width:30px;height:30px" aria-label="Replace PDF"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 3v6h-6"/></svg></button>
+                    <button class="icon-btn" style="width:30px;height:30px" aria-label="Remove PDF"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="reg-section">
+            <div class="reg-section-head"><h2>Classification</h2><span>4 required</span></div>
+            <div class="reg-row">
+              <span class="label">Program and year <span class="req">*</span></span>
+              <div class="reg-pair">
+                <select class="select"><option>BSIT · Information Technology</option><option>BSCS · Computer Science</option><option>BSIS · Information Systems</option></select>
+                <select class="select"><option>2025-2026</option><option>2024-2025</option><option>2023-2024</option></select>
+              </div>
+            </div>
+            <div class="reg-row">
+              <span class="label">Type and category <span class="req">*</span></span>
+              <div class="reg-pair">
+                <select class="select"><option>Capstone Project</option><option>Thesis</option><option>Research Paper</option></select>
+                <select class="select"><option>Information Systems</option><option>Software Engineering</option><option>Networking</option></select>
+              </div>
+            </div>
+            <div class="reg-row">
+              <label class="label" for="r-keys">Keywords <span class="opt">optional</span></label>
+              <div>
+                <input class="input" id="r-keys" value="document management; records automation; workflow">
+                <p class="hint">Separate with semicolons. Two or three terms work best.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="reg-section">
+            <div class="reg-section-head"><h2>People</h2><span>1 required</span></div>
+            <div class="reg-row">
+              <span class="label">Authors <span class="req">*</span></span>
+              <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center;padding-top:3px">
+                <span class="author"><span class="av">JE</span>John Dominic T. Esma<button aria-label="Remove John Dominic T. Esma"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
+                <span class="author"><span class="av">GB</span>Glenn Michael B. Beriso<button aria-label="Remove Glenn Michael B. Beriso"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
+                <span class="author"><span class="av">CD</span>Cherry C. Durango<button aria-label="Remove Cherry C. Durango"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
+                <button class="add-chip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>New author</button>
+              </div>
+            </div>
+            <div class="reg-row">
+              <label class="label" for="r-adviser">Adviser <span class="opt">optional</span></label>
+              <select class="select" id="r-adviser"><option>Joseph Vistal</option><option>Maria Elena D. Cabrera</option><option>Rafael S. Banaag</option></select>
+            </div>
+          </div>
+
+          <div class="reg-foot">
+            <div class="complete"><span class="bar"><i></i></span>8 of 10 required fields</div>
+            <div class="reg-actions">
+              <button class="btn btn-quiet">Cancel</button>
+              <button class="btn btn-ghost role-faculty-only">Save draft</button>
+              <button class="btn btn-primary role-admin-only">Create record <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+              <button class="btn btn-primary role-faculty-only">Submit for review <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================== 02 SPLIT -->
+  <section class="variant" id="v2" aria-labelledby="v2-title" hidden>
+    <div class="vhead">
+      <div>
+        <h2 id="v2-title"><span>02</span>Split desk</h2>
+        <p>One surface for the form, one sticky rail for the student-facing card, completeness and the commit. You see the record the repository will show while you type.</p>
+      </div>
+      <div class="vmeta"><span class="meta-chip">Best for: admin and faculty parity</span><span class="meta-chip">Watch: narrower form column</span></div>
+    </div>
+    <div class="stage">
+      <div class="appbar">
+        <div class="appbar-left">
+          <span class="brandmark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 10-4 10 4-10 4Z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg></span>
+          <div class="crumb">Thesis management <span class="sep">/</span> <b>Edit record</b></div>
+        </div>
+        <div class="appbar-right">
+          <span class="status draft"><i class="dot"></i>Draft</span>
+          <span class="role-pill"><span class="role-avatar">JD</span><span class="role-admin-only">Admin<small>Records office</small></span><span class="role-faculty-only">Faculty<small>CEIT</small></span></span>
+        </div>
+      </div>
+
+      <div class="split">
+        <div class="split-main">
+          <h1>Edit thesis record</h1>
+          <p class="page-sub">Changes save to the draft until you publish. Required fields are checked before the record goes live.</p>
+
+          <div class="panel">
+            <div class="panel-section">
+              <h2>Manuscript</h2>
+              <div style="margin-bottom:16px">
+                <label class="label" for="s-title">Title <span class="req">*</span></label>
+                <textarea class="input title-area err-field" id="s-title" rows="2" data-preview-title>Document Management System of Incoming and Outgoing Communication of Caraga State University Cabadbaran Campus</textarea>
+                <p class="err-note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>Enter the complete title exactly as it appears on the title page.</p>
+              </div>
+              <div>
+                <label class="label" for="s-abstract">Abstract <span class="req">*</span><span class="opt">112 / 300 words</span></label>
+                <textarea class="textarea" id="s-abstract" style="min-height:176px" data-preview-abstract>This study developed a web-based document management system for the incoming and outgoing communication of Caraga State University Cabadbaran Campus. The system replaces the manual logbook with a searchable registry, routes documents to the responsible office, and records every action with a timestamp and an accountable user. Thirty office staff and records custodians evaluated the system using the ISO/IEC 25010 software quality model.</textarea>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h2>Classification</h2>
+              <div class="grid-2" style="margin-bottom:16px">
+                <div><span class="label">Program <span class="req">*</span></span><select class="select"><option>BSIT · Information Technology</option></select></div>
+                <div><span class="label">Academic year <span class="req">*</span></span><select class="select"><option>2025-2026</option></select></div>
+              </div>
+              <div class="grid-2">
+                <div><span class="label">Research type <span class="req">*</span></span><select class="select"><option>Capstone Project</option></select></div>
+                <div><span class="label">Category <span class="req">*</span></span><select class="select"><option>Information Systems</option></select></div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h2>People</h2>
+              <div style="margin-bottom:16px">
+                <span class="label">Authors <span class="req">*</span></span>
+                <div style="display:flex;gap:7px;flex-wrap:wrap;align-items:center">
+                  <span class="author"><span class="av">JE</span>John Dominic T. Esma<button aria-label="Remove John Dominic T. Esma"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
+                  <span class="author"><span class="av">GB</span>Glenn Michael B. Beriso<button aria-label="Remove Glenn Michael B. Beriso"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
+                  <span class="author"><span class="av">CD</span>Cherry C. Durango<button aria-label="Remove Cherry C. Durango"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
+                  <button class="add-chip"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Add</button>
+                </div>
+              </div>
+              <div class="grid-2">
+                <div><span class="label">Adviser</span><select class="select"><option>Joseph Vistal</option></select></div>
+                <div><span class="label">Keywords</span><input class="input" value="document management; records automation"></div>
+              </div>
+            </div>
+
+            <div class="panel-section">
+              <h2>Manuscript file</h2>
+              <div class="file-row">
+                <span class="file-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></span>
+                <div style="min-width:0"><p class="file-name">DMS_Cabadbaran_Final_Manuscript.pdf</p><p class="file-meta">4.8 MB</p></div>
+                <div class="file-actions"><button class="btn btn-ghost" style="height:32px;padding:0 11px;font-size:11px">Replace</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="split-rail" aria-label="Record preview and checks">
+          <div class="rail-inner">
+            <div class="rail-block is-plain">
+              <span class="label">Repository preview</span>
+              <article class="repo-card">
+                <span class="repo-cover"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z"/></svg></span>
+                <div style="min-width:0">
+                  <p class="repo-eyebrow">BSIT</p>
+                  <h3 class="repo-title" data-preview-out>Document Management System of Incoming and Outgoing Communication of Caraga State University Cabadbaran Campus</h3>
+                  <p class="repo-meta">Esma, Beriso, Durango · 2025-2026</p>
+                  <div class="repo-tags"><span>document management</span><span>workflow</span></div>
+                </div>
+              </article>
+            </div>
+            <div class="rail-block checks-block">
+              <span class="label">Before it goes live</span>
+              <ul class="checks">
+                <li class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Title and abstract</li>
+                <li class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Program, year and type</li>
+                <li class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Three authors</li>
+                <li class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Manuscript attached</li>
+                <li class="miss"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>Adviser confirmation</li>
+              </ul>
+            </div>
+            <div class="rail-actions">
+              <button class="btn btn-primary role-admin-only">Publish record</button>
+              <button class="btn btn-primary role-faculty-only">Submit for review</button>
+              <button class="btn btn-ghost role-faculty-only">Save draft</button>
+              <button class="btn btn-quiet role-admin-only" style="width:100%">Save as draft</button>
+            </div>
+            <p class="rail-note">The preview uses the same card as the repository.</p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================== 03 EDITORIAL -->
+  <section class="variant" id="v3" aria-labelledby="v3-title" hidden>
+    <div class="vhead">
+      <div>
+        <h2 id="v3-title"><span>03</span>Editorial</h2>
+        <p>The record reads like the title page it becomes. Title and abstract carry the page; classification and people sit below as a compact colophon.</p>
+      </div>
+      <div class="vmeta"><span class="meta-chip">Best for: faculty submissions</span><span class="meta-chip">Watch: slow for bulk admin work</span></div>
+    </div>
+    <div class="stage">
+      <div class="appbar">
+        <div class="appbar-left">
+          <span class="brandmark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 10-4 10 4-10 4Z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg></span>
+          <div class="crumb">My theses <span class="sep">/</span> <b>New thesis</b></div>
+        </div>
+        <div class="appbar-right">
+          <span class="role-pill"><span class="role-avatar">JD</span><span class="role-admin-only">Admin<small>Records office</small></span><span class="role-faculty-only">Faculty<small>CEIT</small></span></span>
+        </div>
+      </div>
+
+      <div class="editorial">
+        <div class="ed-meta-top">
+          <span class="status draft"><i class="dot"></i>Draft</span>
+        </div>
+
+        <textarea class="ed-title err-field" rows="3" aria-label="Thesis title">Document Management System of Incoming and Outgoing Communication of Caraga State University Cabadbaran Campus</textarea>
+        <p class="err-note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>Enter the complete title exactly as it appears on the title page.</p>
+
+        <div class="ed-people">
+          <b>John Dominic T. Esma</b><span aria-hidden="true">·</span><b>Glenn Michael B. Beriso</b><span aria-hidden="true">·</span><b>Cherry C. Durango</b>
+          <button class="add-chip" style="margin-left:4px"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Author</button>
+        </div>
+
+        <div class="ed-rule"></div>
+
+        <label class="label" for="e-abstract">Abstract <span class="req">*</span><span class="opt">112 / 300 words</span></label>
+        <textarea class="ed-abstract" id="e-abstract">This study developed a web-based document management system for the incoming and outgoing communication of Caraga State University Cabadbaran Campus. The system replaces the manual logbook with a searchable registry, routes documents to the responsible office, and records every action with a timestamp and an accountable user.
+
+Thirty office staff and records custodians evaluated the system using the ISO/IEC 25010 software quality model. Results show an overall mean of 4.41, interpreted as Very Good, with functional suitability and usability scoring highest. The study recommends integration with the university's official email and records retention policy.</textarea>
+        <div class="ed-abstract-foot"><span>Plain text. Paragraphs are preserved.</span><span>Last edited just now</span></div>
+
+        <div class="ed-rule"></div>
+
+        <div class="ed-fields">
+          <div><span class="label">Program <span class="req">*</span></span><select class="select"><option>BSIT · Information Technology</option></select></div>
+          <div><span class="label">Academic year <span class="req">*</span></span><select class="select"><option>2025-2026</option></select></div>
+          <div><span class="label">Research type <span class="req">*</span></span><select class="select"><option>Capstone Project</option></select></div>
+          <div><span class="label">Category <span class="req">*</span></span><select class="select"><option>Information Systems</option></select></div>
+          <div><span class="label">Adviser</span><select class="select"><option>Joseph Vistal</option></select></div>
+          <div><span class="label">Keywords</span><input class="input" value="document management; records automation; workflow"></div>
+        </div>
+
+        <div class="ed-file">
+          <span class="label">Manuscript <span class="opt">optional</span></span>
+          <div class="file-drop">
+            <span class="file-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
+            <div style="min-width:0">
+              <p>Attach the final manuscript</p>
+              <span>PDF only, up to 50 MB. You can replace it later.</span>
+            </div>
+            <button class="btn btn-ghost" style="margin-left:auto;flex:none">Choose PDF</button>
+          </div>
+        </div>
+
+        <div class="ed-actions">
+          <p>The record stays private until an administrator publishes it.</p>
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn btn-quiet">Cancel</button>
+            <button class="btn btn-primary role-faculty-only">Submit draft</button>
+            <button class="btn btn-primary role-admin-only">Publish record</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================== 04 STEPS -->
+  <section class="variant" id="v4" aria-labelledby="v4-title" hidden>
+    <div class="vhead">
+      <div>
+        <h2 id="v4-title"><span>04</span>Guided steps</h2>
+        <p>Three short steps with a permanent progress rail. The form asks for one kind of information at a time and summarizes before submit.</p>
+      </div>
+      <div class="vmeta"><span class="meta-chip">Best for: first-time faculty</span><span class="meta-chip">Watch: extra clicks for bulk admin</span></div>
+    </div>
+    <div class="stage">
+      <div class="appbar">
+        <div class="appbar-left">
+          <span class="brandmark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 10-4 10 4-10 4Z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg></span>
+          <div class="crumb">Thesis management <span class="sep">/</span> <b>New record</b></div>
+        </div>
+        <div class="appbar-right">
+          <span class="role-pill"><span class="role-avatar">JD</span><span class="role-admin-only">Admin<small>Records office</small></span><span class="role-faculty-only">Faculty<small>CEIT</small></span></span>
+        </div>
+      </div>
+
+      <div class="wizard">
+        <aside class="steps">
+          <ol>
+            <li class="step now"><span class="num">1</span><div><b>Manuscript</b><span>Title, abstract, PDF</span></div></li>
+            <li class="step"><span class="num">2</span><div><b>Classification</b><span>Program, year, type, category</span></div></li>
+            <li class="step"><span class="num">3</span><div><b>People and files</b><span>Authors, adviser, keywords</span></div></li>
+          </ol>
+          <p class="hint" style="margin-top:8px">Your draft saves after each step. Nothing is published until the final review.</p>
+        </aside>
+
+        <div class="wizard-main">
+          <div class="step-head">
+            <h1>Manuscript</h1>
+            <p>Start with the title and abstract as they appear on the printed manuscript. The file can be attached now or later.</p>
+          </div>
+
+          <div class="step-body">
+            <div>
+              <label class="label" for="w-title">Title <span class="req">*</span></label>
+              <textarea class="input title-area err-field" id="w-title" rows="2">Document Management System of Incoming and Outgoing Communication of Caraga State University Cabadbaran Campus</textarea>
+              <p class="err-note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>Enter the complete title exactly as it appears on the title page.</p>
+            </div>
+            <div>
+              <label class="label" for="w-abstract">Abstract <span class="req">*</span><span class="opt">150 to 300 words</span></label>
+              <textarea class="textarea" id="w-abstract" style="min-height:196px">This study developed a web-based document management system for the incoming and outgoing communication of Caraga State University Cabadbaran Campus. The system replaces the manual logbook with a searchable registry, routes documents to the responsible office, and records every action with a timestamp and an accountable user. Thirty office staff and records custodians evaluated the system using the ISO/IEC 25010 software quality model.</textarea>
+            </div>
+            <div>
+              <span class="label">Manuscript <span class="opt">optional</span></span>
+              <div class="file-drop">
+                <span class="file-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m7 9 5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg></span>
+                <div style="min-width:0"><p>Drop the PDF here</p><span>or choose a file, up to 50 MB</span></div>
+                <button class="btn btn-ghost" style="margin-left:auto;flex:none">Choose file</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="step-foot">
+            <button class="btn btn-quiet"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>Cancel</button>
+            <span class="next">Step 1 of 3 · Next: <b>Classification</b></span>
+            <div class="go">
+              <button class="btn btn-primary">Continue<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg></button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================== 05 CONSOLE -->
+  <section class="variant" id="v5" aria-labelledby="v5-title" hidden>
+    <div class="vhead">
+      <div>
+        <h2 id="v5-title"><span>05</span>Console</h2>
+        <p>Everything on one screen for people who enter records all day: a dense two-column grid, a sticky checks rail, and no step to click through.</p>
+      </div>
+      <div class="vmeta"><span class="meta-chip">Best for: bulk admin entry</span><span class="meta-chip">Watch: dense for occasional users</span></div>
+    </div>
+    <div class="stage">
+      <div class="appbar">
+        <div class="appbar-left">
+          <span class="brandmark" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m2 8 10-4 10 4-10 4Z"/><path d="M6 10v5c0 1.7 2.7 3 6 3s6-1.3 6-3v-5"/></svg></span>
+          <div class="crumb">Thesis management <span class="sep">/</span> <b>New record</b></div>
+        </div>
+        <div class="appbar-right">
+          <span class="role-pill"><span class="role-avatar">JD</span><span class="role-admin-only">Admin<small>Records office</small></span><span class="role-faculty-only">Faculty<small>CEIT</small></span></span>
+        </div>
+      </div>
+
+      <div class="console">
+        <div class="console-head">
+          <div>
+            <h1>New thesis record</h1>
+            <p class="page-sub">CEIT repository · accession assigned on save</p>
+          </div>
+          <div class="head-right">
+            <div class="seg" role="group" aria-label="Record status">
+              <button class="is-on">Draft</button><button>Published</button>
+            </div>
+            <button class="btn btn-ghost">Cancel</button>
+            <button class="btn btn-primary role-admin-only">Save record</button>
+            <button class="btn btn-primary role-faculty-only">Submit draft</button>
+          </div>
+        </div>
+
+        <div class="console-grid">
+          <div>
+            <section class="cblock">
+              <header><h2>Manuscript</h2><span>2 required</span></header>
+              <div class="cgrid">
+                <div class="full">
+                  <label class="label" for="c-title">Title <span class="req">*</span></label>
+                  <textarea class="textarea title-area err-field" id="c-title" rows="2">Document Management System of Incoming and Outgoing Communication of Caraga State University Cabadbaran Campus</textarea>
+                  <p class="err-note"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>Enter the complete title.</p>
+                </div>
+                <div class="full">
+                  <label class="label" for="c-abstract">Abstract <span class="req">*</span><span class="opt">112 / 300</span></label>
+                  <textarea class="textarea" id="c-abstract" style="min-height:118px">This study developed a web-based document management system for the incoming and outgoing communication of Caraga State University Cabadbaran Campus. The system replaces the manual logbook with a searchable registry, routes documents to the responsible office, and records every action with a timestamp and an accountable user.</textarea>
+                </div>
+              </div>
+            </section>
+
+            <section class="cblock">
+              <header><h2>Classification</h2><span>4 required</span></header>
+              <div class="cgrid">
+                <div><span class="label">Program <span class="req">*</span></span><select class="select"><option>BSIT · Information Technology</option></select></div>
+                <div><span class="label">Academic year <span class="req">*</span></span><select class="select"><option>2025-2026</option></select></div>
+                <div><span class="label">Research type <span class="req">*</span></span><select class="select"><option>Capstone Project</option></select></div>
+                <div><span class="label">Category <span class="req">*</span></span><select class="select"><option>Information Systems</option></select></div>
+                <div class="full"><span class="label">Keywords</span><input class="input" value="document management; records automation; workflow"></div>
+              </div>
+            </section>
+
+            <section class="cblock">
+              <header><h2>People and file</h2><span>1 required</span></header>
+              <div class="cgrid">
+                <div class="full">
+                  <span class="label">Authors <span class="req">*</span></span>
+                  <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+                    <span class="author" style="font-size:11px"><span class="av">JE</span>John Dominic T. Esma<button aria-label="Remove John Dominic T. Esma"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
+                    <span class="author" style="font-size:11px"><span class="av">GB</span>Glenn Michael B. Beriso<button aria-label="Remove Glenn Michael B. Beriso"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
+                    <span class="author" style="font-size:11px"><span class="av">CD</span>Cherry C. Durango<button aria-label="Remove Cherry C. Durango"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button></span>
+                    <button class="add-chip" style="height:30px">Add</button>
+                  </div>
+                </div>
+                <div><span class="label">Adviser</span><select class="select"><option>Joseph Vistal</option></select></div>
+                <div><span class="label">Accession</span><input class="input" value="CEIT-2026-0042" readonly style="font-family:ui-monospace,Consolas,monospace"></div>
+                <div class="full">
+                  <span class="label">Manuscript</span>
+                  <div class="file-row" style="padding:9px 11px">
+                    <span class="file-icon" style="width:30px;height:34px"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6"/></svg></span>
+                    <div style="min-width:0"><p class="file-name" style="font-size:11.5px">DMS_Cabadbaran_Final_Manuscript.pdf</p><p class="file-meta">4.8 MB</p></div>
+                    <div class="file-actions"><button class="btn btn-quiet" style="height:28px;font-size:10.5px">Replace</button></div>
+                  </div>
+                </div>
+              </div>
+            </section>
+          </div>
+
+          <aside class="console-rail">
+            <div class="console-aside">
+              <div class="csum">
+                <h2>Record readiness</h2>
+                <p class="pct">4/6 <small>checks</small></p>
+                <div class="bar"><i style="width:66%"></i></div>
+                <ul class="checks">
+                  <li class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Title and abstract</li>
+                  <li class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Classification</li>
+                  <li class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Authors</li>
+                  <li class="ok"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>Category</li>
+                  <li class="miss"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>Adviser confirmation</li>
+                  <li class="miss"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8v5"/><path d="M12 16h.01"/></svg>Manuscript PDF</li>
+                </ul>
+              </div>
+              <div class="csum">
+                <h2>Record</h2>
+                <div style="display:grid;gap:9px">
+                  <div style="display:flex;justify-content:space-between;font-size:11px"><span style="color:var(--muted-ink)">Created</span><b style="font-weight:600">Just now</b></div>
+                  <div style="display:flex;justify-content:space-between;font-size:11px"><span style="color:var(--muted-ink)">Owner</span><b style="font-weight:600">Records office</b></div>
+                  <div style="display:flex;justify-content:space-between;font-size:11px"><span style="color:var(--muted-ink)">Visibility</span><b style="font-weight:600">Private draft</b></div>
+                </div>
+                <button class="btn btn-primary" style="margin-top:14px">Save record</button>
+                <p class="note">A draft can be edited until it is published.</p>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================== choosing -->
+  <section class="choosing">
+    <h2>How to choose</h2>
+    <p>The five share the same tokens, type and controls; the difference is structure. Admin and faculty use the same layout, with role only changing the action label and the status control.</p>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>Direction</th><th>Structure</th><th>Best fit</th><th>Trade-off</th><th>Build cost</th></tr></thead>
+        <tbody>
+          <tr><td><b>01 Registry</b></td><td>Label-left rows on hairlines, no page card</td><td>Admin accuracy; one record at a time</td><td>Reads formal; less inviting to first-time faculty</td><td>Medium</td></tr>
+          <tr><td><b>02 Split desk</b></td><td>Form surface + sticky preview and checks rail</td><td>Both roles; verifying the public result</td><td>Form column is narrower on laptops</td><td>Medium</td></tr>
+          <tr><td><b>03 Editorial</b></td><td>Title-page composition, compact colophon below</td><td>Faculty submissions; pride in the record</td><td>Slow for entering many records</td><td>Medium</td></tr>
+          <tr><td><b>04 Guided steps</b></td><td>Three steps with a progress rail</td><td>First-time faculty; fewer validation surprises</td><td>Extra clicks; hides fields until later</td><td>Higher</td></tr>
+          <tr><td><b>05 Console</b></td><td>Dense two-column grid + sticky checks</td><td>Bulk admin entry</td><td>Dense for occasional users</td><td>Medium</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pick">
+      <span class="badge">My pick</span>
+      <p><b>02 Split desk</b> for the shared screen, with <b>01 Registry</b> as the runner-up. Both keep the record first, both work at 1040px, and both give faculty the same shape as admin. The split rail earns its space twice: it previews the repository card and holds the publish or submit decision, so the form never needs a second card or a floating bar. If bulk entry is the priority, take <b>05 Console</b>; if submission completion is the priority, take <b>04 Guided steps</b>.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function () {
+  var root = document.documentElement;
+  var tabs = Array.prototype.slice.call(document.querySelectorAll("[data-v]"));
+  var variants = Array.prototype.slice.call(document.querySelectorAll(".variant"));
+
+  function show(n) {
+    variants.forEach(function (section) {
+      section.hidden = section.id !== "v" + n;
+    });
+    tabs.forEach(function (tab) {
+      tab.setAttribute("aria-selected", String(tab.dataset.v === String(n)));
+    });
+    growTitles();
+  }
+
+  tabs.forEach(function (tab) {
+    tab.addEventListener("click", function () { show(tab.dataset.v); });
+  });
+
+  // A hash lets a screenshot or a shared link open one direction directly.
+  var fromHash = (location.hash || "").replace("#v", "");
+  if (["1", "2", "3", "4", "5"].indexOf(fromHash) !== -1) {
+    show(fromHash);
+  }
+
+  var roleButtons = Array.prototype.slice.call(document.querySelectorAll("[data-role-btn]"));
+  roleButtons.forEach(function (button) {
+    button.addEventListener("click", function () {
+      root.dataset.role = button.dataset.roleBtn;
+      roleButtons.forEach(function (other) {
+        other.classList.toggle("is-on", other === button);
+      });
+    });
+  });
+
+  var themeBtn = document.getElementById("themeBtn");
+  var themeIcon = document.getElementById("themeIcon");
+  var moon = '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/>';
+  var sun = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.9 4.9 1.4 1.4"/><path d="m17.7 17.7 1.4 1.4"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.3 17.7-1.4 1.4"/><path d="m19.1 4.9-1.4 1.4"/>';
+  themeBtn.addEventListener("click", function () {
+    var dark = root.dataset.theme === "light";
+    root.dataset.theme = dark ? "dark" : "light";
+    themeIcon.innerHTML = dark ? sun : moon;
+    themeBtn.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  });
+
+  document.getElementById("errBtn").addEventListener("change", function (event) {
+    document.body.classList.toggle("show-errors", event.target.checked);
+  });
+
+  // Title fields hold a full printed title, so they grow with their content.
+  function growTitles() {
+    var fields = document.querySelectorAll("textarea.title-area, textarea.title-input, textarea.ed-title, textarea.ed-abstract, #s-abstract, #r-abstract, #c-abstract, #w-abstract, #e-abstract");
+    Array.prototype.forEach.call(fields, function (field) {
+      if (!field.offsetParent) return;
+      field.style.height = "auto";
+      field.style.height = field.scrollHeight + "px";
+    });
+  }
+  window.addEventListener("resize", growTitles);
+  Array.prototype.forEach.call(
+    document.querySelectorAll("textarea.title-area, textarea.title-input, textarea.ed-title, textarea.ed-abstract, #s-abstract, #r-abstract, #c-abstract, #w-abstract, #e-abstract"),
+    function (field) { field.addEventListener("input", growTitles); }
+  );
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(growTitles);
+  growTitles();
+
+  // The split preview follows the two fields it shows.
+  var previewTitle = document.querySelector("[data-preview-title]");
+  var previewOut = document.querySelector("[data-preview-out]");
+  if (previewTitle && previewOut) {
+    previewTitle.addEventListener("input", function () {
+      previewOut.textContent = previewTitle.value;
+    });
+  }
+})();
+</script>
+</body>
+</html>
