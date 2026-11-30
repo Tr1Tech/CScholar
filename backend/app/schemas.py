@@ -158,7 +158,8 @@ class BulkStatusRequest(_Base):
 class PurgeThesisRequest(_Base):
     model_config = ConfigDict(extra="ignore", json_schema_extra={
         "example": {
-            "reason": "Duplicate of thesis 41 created by a failed import"
+            "reason": "Duplicate of thesis 41 created by a failed import",
+            "password": "<the signed-in admin's current password>",
         }
     })
     reason: str | None = Field(
@@ -166,6 +167,15 @@ class PurgeThesisRequest(_Base):
         description=(
             "Why the record is being destroyed. Required, at least 10 "
             "characters, and stored in the security audit log."
+        ),
+    )
+    password: str | None = Field(
+        default=None,
+        description=(
+            "The signed-in admin's current password. The token proves the "
+            "session, not the person, so it is re-checked here before anything "
+            "is destroyed: a wrong password returns 401 and leaves the record "
+            "untouched. Never stored or logged."
         ),
     )
 

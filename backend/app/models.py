@@ -243,6 +243,14 @@ def serialize_thesis(row):
     """Convert a DB row to a thesis dict."""
     ever_published = bool(row[26]) if len(row) > 26 else False
     accession_no = row[27] if len(row) > 27 else None
+    # The submitting account is bibliographic metadata's counterpart: authors
+    # name the people behind the study, the creator names who filed it. List
+    # rows include it too, so admin can tell whose submission is in the queue.
+    creator_name = row[28] if len(row) > 28 else None
+    last_returned_at = row[29] if len(row) > 29 else None
+    resubmitted_at = row[30] if len(row) > 30 else None
+    last_decision = row[31] if len(row) > 31 else None
+    last_decision_at = row[32] if len(row) > 32 else None
     data = {
         "id": row[0],
         "title": row[1],
@@ -276,6 +284,15 @@ def serialize_thesis(row):
         "approved_at": row[23].isoformat() if len(row) > 23 and row[23] else None,
         "review_notes": row[24] if len(row) > 24 else None,
         "approved_by_name": row[25] if len(row) > 25 else None,
+        "creator_name": creator_name,
+        # Submission state is derived, not stored: a return is a thesis_reviews
+        # row, and a resubmission is the audit event written when the submitter
+        # saves after that return. Comparing the two keeps the marker honest
+        # even after a record is returned again.
+        "last_returned_at": last_returned_at.isoformat() if last_returned_at else None,
+        "resubmitted_at": resubmitted_at.isoformat() if resubmitted_at else None,
+        "last_decision": last_decision,
+        "last_decision_at": last_decision_at.isoformat() if last_decision_at else None,
         # Retention is history, not status. The commands use it to decide
         # whether a record may be deleted or only archived; list rows shorten
         # to defaults when the query did not select these columns.
@@ -366,7 +383,8 @@ def _load_thesis_reviews(cur, thesis_id):
     every decision so a re-approval cannot erase the reason for a past return.
     """
     cur.execute(
-        "SELECT r.id, r.decision, r.notes, r.reviewer_id, u.username, r.created_at "
+        "SELECT r.id, r.decision, r.notes, r.reviewer_id, u.username, "
+        "       r.created_at AT TIME ZONE current_setting('TimeZone') AS created_at "
         "FROM thesis_reviews r "
         "LEFT JOIN users u ON r.reviewer_id = u.id "
         "WHERE r.thesis_id = %s "
@@ -514,11 +532,25 @@ def get_thesis_by_id(thesis_id):
                 "       t.approved_by, t.approved_at, t.review_notes, u.username, "
                 "       EXISTS (SELECT 1 FROM thesis_reviews r "
                 "               WHERE r.thesis_id = t.id AND r.decision = 'published') AS ever_published, "
-                "       t.accession_no "
+                "       t.accession_no, c.username, "
+                "       (SELECT MAX(r.created_at) AT TIME ZONE current_setting('TimeZone') FROM thesis_reviews r "
+                "         WHERE r.thesis_id = t.id AND r.decision = 'draft' "
+                "           AND COALESCE(btrim(r.notes), '') <> '') AS last_returned_at, "
+                "       (SELECT MAX(sal.created_at) FROM security_audit_log sal "
+                "         WHERE sal.action = 'thesis_resubmitted' "
+                "           AND sal.entity_id = t.id) AS resubmitted_at, "
+                "       (SELECT r.decision FROM thesis_reviews r "
+                "         WHERE r.thesis_id = t.id "
+                "         ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS last_decision, "
+                "       (SELECT r.created_at AT TIME ZONE current_setting('TimeZone') "
+                "          FROM thesis_reviews r "
+                "         WHERE r.thesis_id = t.id "
+                "         ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS last_decision_at "
                 "FROM theses t "
                 "LEFT JOIN programs p ON t.program_id = p.id "
                 "LEFT JOIN academic_years ay ON t.academic_year_id = ay.id "
                 "LEFT JOIN users u ON t.approved_by = u.id "
+                "LEFT JOIN users c ON t.creator_id = c.id "
                 "WHERE t.id = %s",
                 (thesis_id,),
             )
@@ -562,12 +594,12 @@ def list_theses(q=None, program_id=None, year_id=None, research_type=None, statu
                     "("
                     "t.title ILIKE %s OR t.abstract ILIKE %s "
                     "OR EXISTS (SELECT 1 FROM thesis_keywords tk2 JOIN keywords k2 ON tk2.keyword_id = k2.id WHERE tk2.thesis_id = t.id AND k2.term ILIKE %s) "
-                    "OR EXISTS (SELECT 1 FROM thesis_authors ta2 JOIN authors a2 ON ta2.author_id = a2.id WHERE ta2.thesis_id = t.id AND (a2.first_name ILIKE %s OR a2.last_name ILIKE %s)) "
-                    "OR EXISTS (SELECT 1 FROM thesis_advisers tadv2 JOIN advisers adv2 ON tadv2.adviser_id = adv2.id WHERE tadv2.thesis_id = t.id AND (adv2.first_name ILIKE %s OR adv2.last_name ILIKE %s))"
+                    "OR EXISTS (SELECT 1 FROM thesis_authors ta2 JOIN authors a2 ON ta2.author_id = a2.id WHERE ta2.thesis_id = t.id AND (a2.first_name ILIKE %s OR a2.last_name ILIKE %s OR (a2.first_name || ' ' || COALESCE(a2.middle_name || ' ', '') || a2.last_name) ILIKE %s)) "
+                    "OR EXISTS (SELECT 1 FROM thesis_advisers tadv2 JOIN advisers adv2 ON tadv2.adviser_id = adv2.id WHERE tadv2.thesis_id = t.id AND (adv2.first_name ILIKE %s OR adv2.last_name ILIKE %s OR (adv2.first_name || ' ' || COALESCE(adv2.middle_name || ' ', '') || adv2.last_name) ILIKE %s))"
                     ")"
                 )
                 pattern = f"%{q}%"
-                params.extend([pattern, pattern, pattern, pattern, pattern, pattern, pattern])
+                params.extend([pattern] * 9)
             if program_id:
                 conditions.append("t.program_id = %s")
                 params.append(program_id)
@@ -644,11 +676,25 @@ def list_theses(q=None, program_id=None, year_id=None, research_type=None, statu
                 f"       t.approved_by, t.approved_at, t.review_notes, u.username, "
                 f"       EXISTS (SELECT 1 FROM thesis_reviews r "
                 f"               WHERE r.thesis_id = t.id AND r.decision = 'published') AS ever_published, "
-                f"       t.accession_no "
+                f"       t.accession_no, c.username, "
+                f"       (SELECT MAX(r.created_at) AT TIME ZONE current_setting('TimeZone') FROM thesis_reviews r "
+                f"         WHERE r.thesis_id = t.id AND r.decision = 'draft' "
+                f"           AND COALESCE(btrim(r.notes), '') <> '') AS last_returned_at, "
+                f"       (SELECT MAX(sal.created_at) FROM security_audit_log sal "
+                f"         WHERE sal.action = 'thesis_resubmitted' "
+                f"           AND sal.entity_id = t.id) AS resubmitted_at, "
+                f"       (SELECT r.decision FROM thesis_reviews r "
+                f"         WHERE r.thesis_id = t.id "
+                f"         ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS last_decision, "
+                f"       (SELECT r.created_at AT TIME ZONE current_setting('TimeZone') "
+                f"          FROM thesis_reviews r "
+                f"         WHERE r.thesis_id = t.id "
+                f"         ORDER BY r.created_at DESC, r.id DESC LIMIT 1) AS last_decision_at "
                 f"FROM theses t "
                 f"LEFT JOIN programs p ON t.program_id = p.id "
                 f"LEFT JOIN academic_years ay ON t.academic_year_id = ay.id "
                 f"LEFT JOIN users u ON t.approved_by = u.id "
+                f"LEFT JOIN users c ON t.creator_id = c.id "
                 f"{where} "
                 f"ORDER BY {order_by_sql} "
                 f"LIMIT %s OFFSET %s",
@@ -788,6 +834,11 @@ def update_thesis(thesis_id, **kwargs):
             if fields:
                 set_parts = [f"{k} = %s" for k in fields]
                 params = list(fields.values())
+                # The column default only covers INSERT. Without an explicit
+                # stamp, an edit or a review decision leaves updated_at at the
+                # creation time, so "last edited" and the resubmission marker
+                # cannot be trusted.
+                set_parts.append("updated_at = NOW()")
                 if target_status == "approved":
                     # Stamp the release decision server-side; the API passes
                     # the acting admin as approved_by. Review notes are kept —
@@ -802,7 +853,6 @@ def update_thesis(thesis_id, **kwargs):
                 set_clause = ", ".join(set_parts)
                 params.append(thesis_id)
                 where_clause = "id = %s"
-
                 if target_status is not None:
                     required_statuses = THESIS_STATUS_SOURCES.get(target_status)
                     if required_statuses is None:
@@ -836,6 +886,13 @@ def update_thesis(thesis_id, **kwargs):
                         "VALUES (%s, %s, %s, %s)",
                         (thesis_id, actor_id, target_status, fields.get("review_notes")),
                     )
+            else:
+                # Relation-only edits (authors, adviser, categories, keywords)
+                # still change the record, so the timestamp must move.
+                cur.execute(
+                    "UPDATE theses SET updated_at = NOW() WHERE id = %s",
+                    (thesis_id,),
+                )
 
             _persist_thesis_relations(
                 cur, thesis_id,
@@ -905,6 +962,44 @@ def thesis_retention(thesis_id):
                 "ever_published": bool(ever_published),
                 "retained": bool(accession_no) or bool(ever_published),
             }
+    finally:
+        put_conn(conn)
+
+
+def list_removed_submissions(user_id, days=90, limit=10):
+    """Removal tombstones for records this account submitted.
+
+    A purge deletes the thesis row, and its review trail cascades with it. The
+    append-only audit row is the only remaining trace, so faculty need a narrow
+    read of their own removals: title, who removed it, when, and the reason.
+    Rows written before the creator was recorded simply do not match.
+    """
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, action, entity_id, summary, details->>'title', "
+                "       details->>'reason', actor_username, created_at "
+                "FROM security_audit_log "
+                "WHERE action IN ('thesis_purged', 'thesis_deleted') "
+                "  AND details->>'creator_id' = %s "
+                "  AND (actor_id IS NULL OR actor_id <> %s) "
+                "  AND created_at >= NOW() - (%s::text || ' days')::interval "
+                "ORDER BY created_at DESC LIMIT %s",
+                (str(user_id), user_id, str(int(days)), int(limit)),
+            )
+            return [
+                {
+                    "id": r[0],
+                    "action": r[1],
+                    "thesis_id": r[2],
+                    "title": r[4] or r[3] or "A submission",
+                    "reason": r[5],
+                    "actor_name": r[6],
+                    "removed_at": r[7].isoformat() if r[7] else None,
+                }
+                for r in cur.fetchall()
+            ]
     finally:
         put_conn(conn)
 
@@ -2073,22 +2168,33 @@ def recent_activity(limit=10, offset=0, include_admin=False):
     """Get one page of recent activity for the admin dashboard.
 
     The public-safe feed is submissions only. Admins also see review
-    decisions and import batches, because those rows name a reviewer and
-    describe internal work. ``include_admin`` is set by the route after it
-    checks the caller's role.
+    decisions, import batches, resubmissions, and the removal tombstones, because
+    those rows name an actor and describe internal work. ``include_admin`` is set
+    by the route after it checks the caller's role.
 
     Returns ``(items, total)`` so the caller can render pagination. Authors are
     aggregated per thesis: the old author join duplicated a multi-author thesis
     once per author, which made a page look like repeated rows and would have
     made LIMIT/OFFSET walk the wrong rows.
     """
+    # The submitter is internal account context, so it only rides the admin
+    # feed. The public-safe feed keeps the author list.
+    submitter_sql = (
+        "'Submitted by ' || COALESCE(c.username, 'library staff') || ' · Author: '"
+        if include_admin
+        else "'Author: '"
+    )
     submissions = (
-        "SELECT t.id AS ref_id, t.title, t.created_at, p.name AS program, "
+        "SELECT t.id AS ref_id, t.title, "
+        "       t.created_at AT TIME ZONE current_setting('TimeZone') AS created_at, "
+        "       p.name AS program, "
         "       'New thesis added' AS activity_type, "
-        "       'Author: ' || COALESCE(a.authors, 'Unknown') AS subtitle, "
+        f"       {submitter_sql} "
+        "         || COALESCE(a.authors, 'Unknown') AS subtitle, "
         "       'submission' AS kind "
         "FROM theses t "
         "LEFT JOIN programs p ON t.program_id = p.id "
+        "LEFT JOIN users c ON t.creator_id = c.id "
         "LEFT JOIN ("
         "    SELECT ta.thesis_id, "
         "           string_agg(au.first_name || ' ' || au.last_name, ', ') AS authors "
@@ -2099,15 +2205,18 @@ def recent_activity(limit=10, offset=0, include_admin=False):
     )
     if include_admin:
         reviews = (
-            " SELECT tr.id AS ref_id, t.title, tr.created_at, p.name AS program, "
+            " SELECT tr.id AS ref_id, t.title, "
+            "        tr.created_at AT TIME ZONE current_setting('TimeZone') AS created_at, "
+            "        p.name AS program, "
             "        CASE tr.decision "
-            "            WHEN 'draft' THEN 'Review: returned to draft' "
-            "            WHEN 'approved' THEN 'Review: approved' "
-            "            WHEN 'published' THEN 'Review: published' "
-            "            WHEN 'archived' THEN 'Review: archived' "
-            "            ELSE 'Review: ' || tr.decision END AS activity_type, "
+            "            WHEN 'draft' THEN 'Returned for revision' "
+            "            WHEN 'approved' THEN 'Thesis approved' "
+            "            WHEN 'published' THEN 'Thesis published' "
+            "            WHEN 'archived' THEN 'Thesis archived' "
+            "            ELSE 'Thesis ' || tr.decision END AS activity_type, "
             "        'By ' || COALESCE(u.username, 'System') AS subtitle, "
-            "        'review' AS kind "
+            "        CASE tr.decision WHEN 'archived' THEN 'archive' "
+            "                         ELSE 'review' END AS kind "
             " FROM thesis_reviews tr "
             " JOIN theses t ON t.id = tr.thesis_id "
             " LEFT JOIN programs p ON p.id = t.program_id "
@@ -2116,7 +2225,8 @@ def recent_activity(limit=10, offset=0, include_admin=False):
         imports = (
             " SELECT ij.id AS ref_id, "
             "        'Import: ' || COALESCE(ij.csv_filename, 'batch') AS title, "
-            "        ij.created_at, NULL::text AS program, "
+            "        ij.created_at AT TIME ZONE current_setting('TimeZone') AS created_at, "
+            "        NULL::text AS program, "
             "        CASE ij.status "
             "            WHEN 'completed' THEN 'Import completed' "
             "            WHEN 'failed' THEN 'Import failed' "
@@ -2128,7 +2238,82 @@ def recent_activity(limit=10, offset=0, include_admin=False):
             "        'import' AS kind "
             " FROM import_jobs ij"
         )
-        feed = f"{submissions} UNION ALL {reviews} UNION ALL {imports}"
+        removals = (
+            " SELECT sal.entity_id AS ref_id, "
+            "        COALESCE(sal.details->>'title', "
+            "                 regexp_replace(sal.summary, "
+            "                   '^(Purged|Deleted) study (.*)$', '\\2'), "
+            "                 'Removed study') AS title, "
+            "        sal.created_at, NULL::text AS program, "
+            "        CASE sal.action "
+            "            WHEN 'thesis_purged' THEN 'Thesis purged' "
+            "            ELSE 'Thesis deleted' END AS activity_type, "
+            "        'By ' || COALESCE(sal.actor_username, 'System') "
+            "          || CASE WHEN COALESCE(sal.details->>'reason', '') <> '' "
+            "                  THEN ' · Reason: ' || (sal.details->>'reason') ELSE '' END AS subtitle, "
+            "        'removal' AS kind "
+            " FROM security_audit_log sal "
+            " WHERE sal.entity_type = 'thesis' "
+            "   AND sal.action IN ('thesis_deleted', 'thesis_purged')"
+        )
+        # A submission whose thesis has since been destroyed. The main
+        # submissions branch reads the live table, so the creation event would
+        # vanish with the row and the feed would keep only the tombstone --
+        # showing a deletion of something it never said was added. The title
+        # comes from the entry's own details, or from the summary for entries
+        # written before the payload carried it.
+        gone_submissions = (
+            " SELECT sal.entity_id AS ref_id, "
+            "        COALESCE(sal.details->>'title', "
+            "                 regexp_replace(sal.summary, "
+            "                   '^Created study (.*)$', '\\1'), "
+            "                 'Removed study') AS title, "
+            "        sal.created_at, NULL::text AS program, "
+            "        'New thesis added' AS activity_type, "
+            "        'Submitted by ' "
+            "          || COALESCE(sal.details->>'creator_username', "
+            "                      sal.actor_username, 'library staff') AS subtitle, "
+            "        'submission' AS kind "
+            " FROM security_audit_log sal "
+            " WHERE sal.entity_type = 'thesis' "
+            "   AND sal.action = 'thesis_created' "
+            "   AND NOT EXISTS ("
+            "     SELECT 1 FROM theses t WHERE t.id = sal.entity_id"
+            "   )"
+        )
+        resubmissions = (
+            " SELECT sal.entity_id AS ref_id, "
+            "        COALESCE(sal.details->>'title', "
+            "                 regexp_replace(sal.summary, "
+            "                   '^Resubmitted study (.*) for review$', '\\1'), "
+            "                 'Study') AS title, "
+            "        sal.created_at, NULL::text AS program, "
+            "        'Thesis resubmitted' AS activity_type, "
+            "        'By ' || COALESCE(sal.actor_username, 'System') AS subtitle, "
+            "        'resubmission' AS kind "
+            " FROM security_audit_log sal "
+            " WHERE sal.entity_type = 'thesis' "
+            "   AND sal.action = 'thesis_resubmitted'"
+        )
+        edits = (
+            " SELECT sal.entity_id AS ref_id, "
+            "        COALESCE(sal.details->>'title', "
+            "                 regexp_replace(sal.summary, "
+            "                   '^Updated study (.*)$', '\\1'), "
+            "                 'Study') AS title, "
+            "        sal.created_at, NULL::text AS program, "
+            "        'Thesis edited' AS activity_type, "
+            "        'By ' || COALESCE(sal.actor_username, 'System') AS subtitle, "
+            "        'update' AS kind "
+            " FROM security_audit_log sal "
+            " WHERE sal.entity_type = 'thesis' "
+            "   AND sal.action = 'thesis_updated'"
+        )
+        feed = (
+            f"{submissions} UNION ALL {gone_submissions} UNION ALL {reviews} "
+            f"UNION ALL {imports} UNION ALL {removals} "
+            f"UNION ALL {resubmissions} UNION ALL {edits}"
+        )
     else:
         feed = submissions
 
@@ -2339,23 +2524,79 @@ def get_faculty_stats(email):
         put_conn(conn)
 
 
-def get_faculty_activity(email, limit=10):
-    """Get activity for a faculty's advisees."""
+def get_faculty_activity(email, limit=10, user_id=None):
+    """Recent thesis events for a faculty's advisees and their own records.
+
+    This reads the append-only audit trail instead of deriving a state from
+    ``theses.updated_at``. A first submission is therefore "New thesis added",
+    an edit is "Thesis edited", a review decision names the decision, and a
+    removal keeps the tombstone after the row is gone.
+    """
+    uid = int(user_id) if user_id is not None else -1
     conn = get_conn()
     try:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT t.id, t.title, t.created_at, t.status, "
-                "       p.name as program_name, "
-                "       'Thesis update: ' || t.title as activity_type, "
-                "       'Status: ' || t.status || ' • Program: ' || p.name as subtitle "
-                "FROM theses t "
-                "JOIN thesis_advisers ta ON t.id = ta.thesis_id "
-                "JOIN programs p ON t.program_id = p.id "
-                "JOIN advisers a ON ta.adviser_id = a.id "
-                "WHERE LOWER(a.email) = LOWER(%s) "
-                "ORDER BY t.updated_at DESC LIMIT %s",
-                (email, limit),
+                "WITH visible AS ("
+                "  SELECT t.id, t.title, t.status, t.program_id "
+                "  FROM theses t "
+                "  WHERE EXISTS ("
+                "    SELECT 1 FROM thesis_advisers ta "
+                "    JOIN advisers a ON ta.adviser_id = a.id "
+                "    WHERE ta.thesis_id = t.id AND LOWER(a.email) = LOWER(%s)"
+                "  ) OR t.creator_id = %s"
+                ") "
+                "SELECT sal.entity_id AS id, "
+                "       COALESCE(v.title, sal.details->>'title', "
+                "                regexp_replace(sal.summary, "
+                "                  '^Created study (.*)$', '\\1'), "
+                "                sal.summary, 'Study') AS title, "
+                "       sal.created_at, v.status, p.name AS program_name, "
+                "       CASE sal.action "
+                "         WHEN 'thesis_created' THEN 'New thesis added' "
+                "         WHEN 'thesis_updated' THEN 'Thesis edited' "
+                "         WHEN 'thesis_resubmitted' THEN 'Thesis resubmitted' "
+                "         WHEN 'thesis_status_changed' THEN CASE sal.details->>'to' "
+                "             WHEN 'approved' THEN 'Thesis approved' "
+                "             WHEN 'published' THEN 'Thesis published' "
+                "             WHEN 'archived' THEN 'Thesis archived' "
+                "             WHEN 'draft' THEN 'Returned for revision' "
+                "             ELSE 'Thesis status changed' END "
+                "         WHEN 'thesis_deleted' THEN 'Thesis deleted' "
+                "         WHEN 'thesis_purged' THEN 'Thesis purged' "
+                "         ELSE 'Thesis activity' END AS activity_type, "
+                "       CASE sal.action WHEN 'thesis_created' THEN 'Submitted by ' "
+                "                       ELSE 'By ' END "
+                "         || COALESCE(sal.actor_username, 'System') "
+                "         || CASE WHEN COALESCE(sal.details->>'reason', '') <> '' "
+                "                 THEN ' · Reason: ' || (sal.details->>'reason') ELSE '' END "
+                "         || CASE WHEN v.status IS NOT NULL "
+                "                 THEN ' · Status: ' || v.status ELSE '' END AS subtitle, "
+                "       CASE sal.action "
+                "         WHEN 'thesis_created' THEN 'submission' "
+                "         WHEN 'thesis_updated' THEN 'update' "
+                "         WHEN 'thesis_resubmitted' THEN 'resubmission' "
+                "         WHEN 'thesis_status_changed' THEN CASE sal.details->>'to' "
+                "             WHEN 'archived' THEN 'archive' ELSE 'review' END "
+                "         WHEN 'thesis_deleted' THEN 'removal' "
+                "         WHEN 'thesis_purged' THEN 'removal' "
+                "         ELSE 'update' END AS kind "
+                "FROM security_audit_log sal "
+                "LEFT JOIN visible v ON v.id = sal.entity_id "
+                "LEFT JOIN programs p ON p.id = v.program_id "
+                "WHERE sal.entity_type = 'thesis' "
+                "  AND sal.action IN ('thesis_created', 'thesis_updated', "
+                "                     'thesis_resubmitted', 'thesis_status_changed', "
+                "                     'thesis_deleted', 'thesis_purged') "
+                "  AND (v.id IS NOT NULL "
+                "       OR sal.details->>'creator_id' = %s "
+                # Entries written before the creation payload carried the
+                # creator still name the actor, and the actor of a creation is
+                # the person who filed it. Without this, a thesis they deleted
+                # takes their own submission row out of their feed.
+                "       OR sal.actor_id = %s) "
+                "ORDER BY sal.created_at DESC LIMIT %s",
+                (email, uid, str(uid), uid, limit),
             )
             rows = cur.fetchall()
             return [
@@ -2367,6 +2608,7 @@ def get_faculty_activity(email, limit=10):
                     "program": r[4],
                     "activity_type": r[5],
                     "subtitle": r[6],
+                    "kind": r[7],
                 }
                 for r in rows
             ]

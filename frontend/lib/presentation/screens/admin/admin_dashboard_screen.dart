@@ -16,6 +16,7 @@ import 'package:frontend/presentation/widgets/common/page_header.dart';
 import 'package:frontend/presentation/widgets/common/kpi_card.dart';
 import 'package:frontend/presentation/widgets/common/empty_state.dart';
 import 'package:frontend/presentation/widgets/common/loading_skeleton.dart';
+import 'package:frontend/presentation/widgets/common/activity_style.dart';
 import 'package:frontend/presentation/widgets/common/motion.dart';
 import 'package:frontend/presentation/widgets/admin_sidebar.dart';
 import 'package:frontend/presentation/widgets/admin_topbar.dart';
@@ -440,8 +441,9 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
             }
             // Dense feed rows step on the tight rhythm — one gesture, not a
             // second cascade competing with the page.
-            final style = _activityStyle(
-              item['activity_type'] as String? ?? '',
+            final style = activityStyleFor(
+              kind: item['kind'] as String?,
+              type: item['activity_type'] as String?,
             );
             // Explicit presentation fields from the API still win; the style
             // derived from `activity_type` is the fallback.
@@ -463,7 +465,10 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
                       ? style.tint
                       : _colorFor(iconColorHex),
                   title: item['title'] as String? ?? '',
-                  subtitle: item['subtitle'] as String? ?? '',
+                  subtitle: [
+                    (item['activity_type'] as String? ?? '').trim(),
+                    (item['subtitle'] as String? ?? '').trim(),
+                  ].where((part) => part.isNotEmpty).join(' · '),
                   // The endpoint sends ISO timestamps; the row shows how long
                   // ago the thesis landed instead of a raw date.
                   time: relativeTime(
@@ -517,59 +522,6 @@ class _AdminDashboardScreenState extends ConsumerState<AdminDashboardScreen> {
           ),
         ],
       ],
-    );
-  }
-
-  /// Icon and tint for a feed row, chosen from the API's `activity_type`.
-  ///
-  /// The dashboard endpoint currently only emits "New thesis added", but the
-  /// tags keep the feed legible if it starts reporting other kinds of events
-  /// (updates, publishes, user events) without a client change.
-  ({IconData icon, Color background, Color tint}) _activityStyle(String type) {
-    final tag = type.toLowerCase();
-    if (tag.contains('update') || tag.contains('edit')) {
-      return (
-        icon: Icons.edit_note_outlined,
-        background: CScholarColors.infoLight,
-        tint: CScholarColors.info,
-      );
-    }
-    if (tag.contains('publish') || tag.contains('approve')) {
-      return (
-        icon: Icons.verified_outlined,
-        background: CScholarColors.thesisChipBg,
-        tint: CScholarColors.primaryGreen,
-      );
-    }
-    if (tag.contains('delete') ||
-        tag.contains('archive') ||
-        tag.contains('remove')) {
-      return (
-        icon: Icons.delete_outline,
-        background: CScholarColors.errorLight,
-        tint: CScholarColors.error,
-      );
-    }
-    if (tag.contains('user') ||
-        tag.contains('person') ||
-        tag.contains('account')) {
-      return (
-        icon: Icons.person_add_outlined,
-        background: CScholarColors.violetTint,
-        tint: CScholarColors.violetInk,
-      );
-    }
-    if (tag.contains('search')) {
-      return (
-        icon: Icons.search,
-        background: CScholarColors.infoLight,
-        tint: CScholarColors.info,
-      );
-    }
-    return (
-      icon: Icons.add_circle_outline,
-      background: CScholarColors.thesisChipBg,
-      tint: CScholarColors.primaryGreen,
     );
   }
 

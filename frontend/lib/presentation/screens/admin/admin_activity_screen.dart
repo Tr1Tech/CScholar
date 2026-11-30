@@ -8,6 +8,7 @@ import 'package:frontend/core/utils/relative_time.dart';
 import 'package:frontend/core/utils/user_facing_error.dart';
 import 'package:frontend/presentation/widgets/admin_sidebar.dart';
 import 'package:frontend/presentation/widgets/admin_topbar.dart';
+import 'package:frontend/presentation/widgets/common/activity_style.dart';
 import 'package:frontend/presentation/widgets/common/app_shell.dart';
 import 'package:frontend/presentation/widgets/common/cscholar_card.dart';
 import 'package:frontend/presentation/widgets/common/empty_state.dart';
@@ -42,6 +43,8 @@ class _AdminActivityScreenState extends ConsumerState<AdminActivityScreen> {
     'thesis_updated': 'Thesis updated',
     'thesis_status_changed': 'Thesis status changed',
     'thesis_deleted': 'Thesis deleted',
+    'thesis_purge_failed': 'Purge password rejected',
+    'thesis_purge_blocked': 'Purge throttled',
     'thesis_bulk_status': 'Bulk status change',
     'program_deleted': 'Program deleted',
     'academic_year_deleted': 'Academic year deleted',
@@ -262,27 +265,15 @@ class _AdminActivityScreenState extends ConsumerState<AdminActivityScreen> {
 
   Widget _activityRow(Map<String, dynamic> item) {
     final kind = (item['kind'] ?? 'submission').toString();
-    final style = switch (kind) {
-      'review' => (
-        icon: Icons.fact_check_outlined,
-        bg: CScholarColors.infoLight,
-        tint: CScholarColors.info,
-      ),
-      'import' => (
-        icon: Icons.upload_file_outlined,
-        bg: CScholarColors.violetTint,
-        tint: CScholarColors.violetInk,
-      ),
-      _ => (
-        icon: Icons.add_circle_outline,
-        bg: CScholarColors.thesisChipBg,
-        tint: CScholarColors.primaryGreen,
-      ),
-    };
+    final style = activityStyleFor(
+      kind: kind,
+      type: item['activity_type'] as String?,
+    );
     final program = (item['program'] ?? '').toString();
     return InkWell(
       borderRadius: BorderRadius.circular(CScholarRadius.md),
-      onTap: kind == 'submission' && item['id'] != null
+      onTap: (kind == 'submission' || kind == 'resubmission') &&
+              item['id'] != null
           ? () => context.go('/thesis/${item['id']}')
           : null,
       child: Padding(
@@ -295,7 +286,7 @@ class _AdminActivityScreenState extends ConsumerState<AdminActivityScreen> {
               width: 36,
               height: 36,
               decoration: BoxDecoration(
-                color: style.bg,
+                color: style.background,
                 borderRadius: BorderRadius.circular(CScholarRadius.md),
               ),
               child: Icon(style.icon, size: 18, color: style.tint),
@@ -580,7 +571,10 @@ class _AdminActivityScreenState extends ConsumerState<AdminActivityScreen> {
 
   Widget _auditRow(Map<String, dynamic> item) {
     final action = (item['action'] ?? '').toString();
-    final visual = _auditVisual(action);
+    final style = activityStyleFor(
+      kind: auditActivityKind(action),
+      type: action,
+    );
     final actor = (item['actor_username'] ?? 'unknown').toString();
     final role = (item['actor_role'] ?? '').toString();
     final ip = (item['ip_address'] ?? '').toString();
@@ -594,10 +588,10 @@ class _AdminActivityScreenState extends ConsumerState<AdminActivityScreen> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: visual.bg,
+              color: style.background,
               borderRadius: BorderRadius.circular(CScholarRadius.md),
             ),
-            child: Icon(visual.icon, size: 18, color: visual.tint),
+            child: Icon(style.icon, size: 18, color: style.tint),
           ),
           const SizedBox(width: 12),
           Expanded(
@@ -643,42 +637,6 @@ class _AdminActivityScreenState extends ConsumerState<AdminActivityScreen> {
           ),
         ],
       ),
-    );
-  }
-
-  ({IconData icon, Color bg, Color tint}) _auditVisual(String action) {
-    if (action.contains('failed') || action.contains('deleted')) {
-      return (
-        icon: Icons.gpp_bad_outlined,
-        bg: CScholarColors.errorLight,
-        tint: CScholarColors.error,
-      );
-    }
-    if (action.contains('login') || action.contains('password')) {
-      return (
-        icon: Icons.lock_outline,
-        bg: CScholarColors.infoLight,
-        tint: CScholarColors.info,
-      );
-    }
-    if (action.contains('user_')) {
-      return (
-        icon: Icons.person_outline,
-        bg: CScholarColors.violetTint,
-        tint: CScholarColors.violetInk,
-      );
-    }
-    if (action.contains('created')) {
-      return (
-        icon: Icons.add_circle_outline,
-        bg: CScholarColors.thesisChipBg,
-        tint: CScholarColors.primaryGreen,
-      );
-    }
-    return (
-      icon: Icons.edit_note_outlined,
-      bg: CScholarColors.thesisChipBg,
-      tint: CScholarColors.primaryGreen,
     );
   }
 

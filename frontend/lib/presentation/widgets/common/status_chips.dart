@@ -127,6 +127,37 @@ class ThesisStatusChip extends StatelessWidget {
   }
 }
 
+/// A draft that came back, or a revision that went back to the queue. Draft
+/// alone cannot say either, so the list carries this beside the status chip.
+enum SubmissionState { returnedForRevision, resubmitted }
+
+class SubmissionStateChip extends StatelessWidget {
+  final SubmissionState state;
+  const SubmissionStateChip(this.state, {super.key});
+
+  const SubmissionStateChip.returned({super.key})
+    : state = SubmissionState.returnedForRevision;
+
+  const SubmissionStateChip.resubmitted({super.key})
+    : state = SubmissionState.resubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final returned = state == SubmissionState.returnedForRevision;
+    return _TactileChip(
+      text: returned ? 'RETURNED FOR REVISION' : 'RESUBMITTED',
+      bg: returned ? CScholarColors.errorLight : CScholarColors.infoLight,
+      fg: returned ? CScholarColors.warningFg : CScholarColors.info,
+      rim: (returned ? CScholarColors.warningFg : CScholarColors.info)
+          .withValues(alpha: 0.35),
+      isPill: true,
+      semanticLabel: returned
+          ? 'Returned for revision'
+          : 'Resubmitted and waiting for review',
+    );
+  }
+}
+
 /// Tactile role badge. Student = green, Faculty = lilac, Admin = coral.
 class RoleChip extends StatelessWidget {
   final String role;

@@ -132,7 +132,7 @@ Rules to show:
 | PUT | `/api/theses/{id}` | admin; faculty only own drafts | partial body | `200` thesis object |
 | POST | `/api/theses/bulk-status` | admin | body: `ids`, `status` (`approved` or `published`) | `200 {requested,status,updated,skipped}` |
 | DELETE | `/api/theses/{id}` | admin; faculty only own drafts | path id | `200` for a draft never published; `409` for a retained record |
-| POST | `/api/theses/{id}/purge` | admin | path id + body: `reason` (10–500 chars) | `200 {"message":"Thesis purged","id":...,"pdf_removed":...}` |
+| POST | `/api/theses/{id}/purge` | admin | path id + body: `reason` (10–500 chars), `password` (the admin's own, re-checked) | `200 {"message":"Thesis purged","id":...,"pdf_removed":...}`; `403` wrong password, record untouched and session still valid; `429` after 5 failed attempts |
 | GET | `/api/theses/{thesis_id}/pdf` | any login | path id (+ header token) | `200` PDF file, `404` when none |
 
 Useful query examples (all map to the repository filters):
@@ -205,7 +205,7 @@ Lifecycle rules (the DB enforces these):
 - `POST /api/theses` missing title/abstract/research_type/program_id/academic_year_id → `400`; unknown program/year → `400`; unknown adviser → `404`.
 - A near-duplicate title/abstract returns `409` with `possible_duplicates`; resubmit with `"confirm_duplicate": true` (the UI shows a duplicate warning dialog).
 - A faculty submission is forced to `draft`, and a faculty can edit/delete only their own draft.
-- A record that was **ever published** or carries a library `accession_no` is retained: `DELETE` returns `409` whatever its current status, and restoring it to draft does not unlock deletion. Archive it instead. Permanent removal is the admin-only `POST /api/theses/{id}/purge` with a reason of at least 10 characters; the reason is stored in the security audit log, which survives the deleted record.
+- A record that was **ever published** or carries a library `accession_no` is retained: `DELETE` returns `409` whatever its current status, and restoring it to draft does not unlock deletion. Archive it instead. Permanent removal is the admin-only `POST /api/theses/{id}/purge` with a reason of at least 10 characters and the admin's own password; the reason is stored in the security audit log, which survives the deleted record. A wrong password returns `403` and the record is untouched, and the session stays valid (only a `401` ends a session in this app); five wrong attempts throttle the pair for 15 minutes.
 - An invalid status transition returns `409` with `current_status` and `required_statuses`.
 - `GET /api/theses` without `status` shows **published only**. `show_all=true` needs an admin token (`403` otherwise).
 - PDF id example: `GET /api/theses/59/pdf` opens the 5-page PDF.
@@ -279,6 +279,8 @@ while the model loads; later calls are fast.
 | GET | `/api/faculty/analytics` | faculty | none | `200` totals by status/program/year |
 
 Wrong role returns `403` ("Faculty access required" or "Admin access required").
+
+Both activity feeds read the append-only audit trail, so history survives the record: a study that is deleted or purged keeps its "New thesis added" row beside the removal, with the title and the submitting account taken from the event itself. Only a live study is read from the `theses` table; the admin feed adds the destroyed ones from `security_audit_log`, and the faculty feed keeps a row when the study still exists or the entry is theirs (creator id, or the actor for entries written before that id was stored).
 
 ### Metadata (UI: Programs / Categories / Authors / Advisers screens)
 
@@ -417,7 +419,8 @@ Deleting a running import returns `409`.
 12. Bulk import: template → preview → run → status → report → discard.
 13. Clean up the records you created. A draft you never published can be
     `DELETE`d. Once a study has been published, archive it instead; removing it
-    for real needs the admin `purge` call with a recorded reason.
+    for real needs the admin `purge` call with a recorded reason and the admin's
+    own password.
 
 ## 5. Expected errors are also "working"
 

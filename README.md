@@ -1,6 +1,6 @@
 # CScholar
 
-> **Status (2026-11-29):** implementation frozen for the 2026-12-04 defense.
+> **Status (2026-12-01):** implementation frozen for the 2026-12-04 defense.
 > Live app: <https://tr1tech.github.io/CScholar/> · Live API:
 > <https://cscholar-api.onrender.com>. Freeze record:
 > [`docs/freeze_20261129.md`](docs/freeze_20261129.md).

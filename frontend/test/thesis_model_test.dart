@@ -119,4 +119,89 @@ void main() {
     // Non-drafts carry no origin note; the status chip says it.
     expect(Thesis.fromJson(baseJson()).draftOrigin, isNull);
   });
+
+  test('parses the submitter and the resubmission timestamps', () {
+    final thesis = Thesis.fromJson({
+      ...baseJson(),
+      'status': 'draft',
+      'creator_name': 'demo_faculty',
+      'last_returned_at': '2026-11-20T09:00:00',
+      'resubmitted_at': '2026-11-20T10:00:00',
+    });
+
+    expect(thesis.creatorName, 'demo_faculty');
+    expect(thesis.lastReturnedAt, DateTime.parse('2026-11-20T09:00:00'));
+    expect(thesis.resubmittedAt, DateTime.parse('2026-11-20T10:00:00'));
+  });
+
+  test('a return note means returned until a later resubmission', () {
+    Map<String, dynamic> returned() => {
+      ...baseJson(),
+      'status': 'draft',
+      'review_notes': 'Tighten the methodology.',
+      'last_returned_at': '2026-11-20T09:00:00',
+      'last_decision': 'draft',
+      'last_decision_at': '2026-11-20T09:00:00',
+    };
+
+    // Fresh return: still with the submitter.
+    final waiting = Thesis.fromJson(returned());
+    expect(waiting.isReturnedForRevision, isTrue);
+    expect(waiting.isResubmitted, isFalse);
+
+    // A save after the return flips it into the admin queue.
+    final revised = Thesis.fromJson({
+      ...returned(),
+      'resubmitted_at': '2026-11-20T10:00:00',
+    });
+    expect(revised.isReturnedForRevision, isFalse);
+    expect(revised.isResubmitted, isTrue);
+
+    // A new return after that resubmission is not the old one.
+    final returnedAgain = Thesis.fromJson({
+      ...returned(),
+      'last_returned_at': '2026-11-21T09:00:00',
+      'last_decision_at': '2026-11-21T09:00:00',
+      'resubmitted_at': '2026-11-20T10:00:00',
+    });
+    expect(returnedAgain.isReturnedForRevision, isTrue);
+    expect(returnedAgain.isResubmitted, isFalse);
+
+    // Approve, publish, archive, then restore to draft. The latest decision is
+    // newer than the old return note, so the old resubmission is not live.
+    final restored = Thesis.fromJson({
+      ...returned(),
+      'last_decision_at': '2026-11-25T09:00:00',
+      'resubmitted_at': '2026-11-20T10:00:00',
+    });
+    expect(restored.isReturnedForRevision, isFalse);
+    expect(restored.isResubmitted, isFalse);
+
+    // A note left on a record that later left draft is history, not a state.
+    final published = Thesis.fromJson({
+      ...returned(),
+      'status': 'published',
+      'last_decision': 'published',
+    });
+    expect(published.isReturnedForRevision, isFalse);
+    expect(published.isResubmitted, isFalse);
+  });
+
+  test('parses a removal tombstone from the audit payload', () {
+    final removed = RemovedSubmission.fromJson({
+      'id': 9,
+      'action': 'thesis_purged',
+      'thesis_id': 40,
+      'title': 'Old Draft',
+      'reason': 'Violated the deposit agreement.',
+      'actor_name': 'admin1',
+      'removed_at': '2026-11-29T12:00:00',
+    });
+
+    expect(removed.wasPurged, isTrue);
+    expect(removed.title, 'Old Draft');
+    expect(removed.actorName, 'admin1');
+    expect(removed.reason, 'Violated the deposit agreement.');
+    expect(removed.removedAt, DateTime.parse('2026-11-29T12:00:00'));
+  });
 }

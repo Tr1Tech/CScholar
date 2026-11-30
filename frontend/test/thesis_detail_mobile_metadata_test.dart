@@ -22,6 +22,8 @@ Thesis _thesis() => Thesis(
   status: 'published',
   programId: 1,
   academicYearId: 1,
+  creatorId: 8,
+  creatorName: 'sam',
   createdAt: DateTime(2024),
   updatedAt: DateTime(2024),
   program: Program(
@@ -270,4 +272,35 @@ void main() {
       );
     });
   }
+
+  testWidgets('only an admin sees who submitted the record', (tester) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_host(user: _staff('admin')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.textContaining('SUBMITTED BY'), findsOneWidget);
+    expect(find.text('sam'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('the public record never shows the submitting account', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1440, 1000);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_host());
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    expect(find.textContaining('SUBMITTED BY'), findsNothing);
+    expect(find.text('sam'), findsNothing);
+  });
 }

@@ -1327,6 +1327,23 @@ final facultyThesesProvider = FutureProvider.autoDispose<List<Thesis>>((
   return raw.map((e) => Thesis.fromJson(e as Map<String, dynamic>)).toList();
 });
 
+/// Removal tombstones for the signed-in faculty member's submissions. The
+/// record itself is gone after a purge, so this is the only trace the submitter
+/// can be shown. It rides on the faculty theses response instead of adding an
+/// endpoint to the locked surface.
+final removedSubmissionsProvider =
+    FutureProvider.autoDispose<List<RemovedSubmission>>((ref) async {
+      final data = await ref
+          .read(apiServiceProvider)
+          .get('/api/faculty/theses?per_page=1');
+      final raw =
+          (data as Map<String, dynamic>)['removed'] as List<dynamic>? ??
+          const <dynamic>[];
+      return raw
+          .map((e) => RemovedSubmission.fromJson(e as Map<String, dynamic>))
+          .toList();
+    });
+
 /// Authors linked to the faculty member's advised theses.
 final facultyAdviseesProvider =
     FutureProvider.autoDispose<List<Map<String, dynamic>>>((ref) async {

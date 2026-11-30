@@ -278,106 +278,225 @@ class _AdminAddEditThesisScreenState
   Future<void> _confirmPurge(Thesis thesis) async {
     final reasonCtrl = TextEditingController();
     final confirmCtrl = TextEditingController();
+    final passwordCtrl = TextEditingController();
     String? reasonError;
     String? confirmError;
+    String? passwordError;
+    String? actionError;
+    var busy = false;
+    var showPassword = false;
 
-    final confirmed = await showClayDialog<bool>(
+    final purged = await showClayDialog<bool>(
       context: context,
+      // An irreversible action is not something a stray scrim tap should close
+      // mid-flight. Cancel is disabled while the request runs, so nothing can
+      // dismiss the dialog out from under a purge that is already in progress.
+      barrierDismissible: false,
       builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialog) => GlassDialog(
-          title: const Text('Purge record permanently'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                '"${thesis.title}" will be destroyed: the study, its PDF, '
-                'authorship links, embeddings, and review history. This cannot '
-                'be undone. If it only needs to leave public view, archive it '
-                'instead.',
-                style: CScholarTextStyles.body(
-                  12.5,
-                  FontWeight.w400,
-                  CScholarColors.textSecondary,
+        builder: (ctx, setDialog) {
+          /// Clear every error, then keep only the ones a caller names, so a
+          /// stale message never sits beside a fresh one.
+          void showErrors({
+            String? reason,
+            String? confirm,
+            String? password,
+            String? action,
+          }) {
+            reasonError = reason;
+            confirmError = confirm;
+            passwordError = password;
+            actionError = action;
+          }
+
+          /// Validate the three gates, then let the server destroy the record.
+          ///
+          /// The request runs while the dialog is still open: a wrong password
+          /// re-prompts instead of closing and discarding the reason that was
+          /// already typed. The server answers 403, not 401, for that case,
+          /// because the client ends the whole session on any 401.
+          Future<void> submit() async {
+            final reason = reasonCtrl.text.trim();
+            final typed = confirmCtrl.text.trim();
+            final password = passwordCtrl.text;
+
+            if (reason.length < 10) {
+              setDialog(
+                () => showErrors(
+                  reason: 'Give a reason of at least 10 characters',
                 ),
+              );
+              return;
+            }
+            if (typed != 'PURGE') {
+              setDialog(() => showErrors(confirm: 'Type PURGE exactly'));
+              return;
+            }
+            if (password.isEmpty) {
+              setDialog(
+                () => showErrors(password: 'Enter your password to confirm'),
+              );
+              return;
+            }
+
+            setDialog(() {
+              showErrors();
+              busy = true;
+            });
+            try {
+              await ref
+                  .read(thesisApiProvider)
+                  .purge(thesis.id, reason, password);
+              // Both the screen and the dialog must still be on screen: the
+              // admin may have closed the dialog while the request was running.
+              if (!mounted || !ctx.mounted) return;
+              // Never leave the typed password sitting in a controller.
+              passwordCtrl.clear();
+              Navigator.pop(ctx, true);
+            } catch (e) {
+              if (!mounted) return;
+              final detail = apiErrorDetail(e);
+              setDialog(() {
+                busy = false;
+                if (e is ApiException && e.statusCode == 403) {
+                  showErrors(
+                    password: detail ??
+                        'That password is not correct. Nothing was changed.',
+                  );
+                } else if (e is ApiException && e.statusCode == 429) {
+                  showErrors(
+                    action: detail ??
+                        'Too many failed attempts. Wait 15 minutes, then try '
+                            'again.',
+                  );
+                } else {
+                  showErrors(
+                    action: userFacingError(
+                      e,
+                      fallback: "The record wasn't purged. Check your "
+                          'connection and try again.',
+                    ),
+                  );
+                }
+              });
+            }
+          }
+
+          return GlassDialog(
+            title: const Text('Purge record permanently'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              // Stretch, not start: every gate fills the panel's inner width, so
+              // the three fields can never disagree about their right edge. A
+              // Column that hugs its children would let one field's intrinsic
+              // width set its own size.
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '"${thesis.title}" will be destroyed: the study, its PDF, '
+                  'authorship links, embeddings, and review history. This '
+                  'cannot be undone. If it only needs to leave public view, '
+                  'archive it instead.',
+                  style: CScholarTextStyles.body(
+                    12.5,
+                    FontWeight.w400,
+                    CScholarColors.textSecondary,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                NeumorphField(
+                  controller: reasonCtrl,
+                  label: 'Reason *',
+                  hintText:
+                      'Why must this record cease to exist? (10+ characters)',
+                  // One line at rest so the three gates read as one column, then
+                  // grows to three lines as the reason is typed. minLines must be
+                  // explicit: omitted, a multiline TextField defaults it to
+                  // maxLines and the field opens three lines tall.
+                  minLines: 1,
+                  maxLines: 3,
+                  enabled: !busy,
+                  errorText: reasonError,
+                ),
+                const SizedBox(height: 12),
+                NeumorphField(
+                  controller: confirmCtrl,
+                  label: 'Type PURGE to confirm *',
+                  hintText: 'PURGE',
+                  enabled: !busy,
+                  errorText: confirmError,
+                ),
+                const SizedBox(height: 12),
+                // The token proves the session, not the person. The server
+                // re-checks this against the admin's own account, so a session
+                // left open on a shared desk cannot destroy a record.
+                NeumorphField(
+                  controller: passwordCtrl,
+                  label: 'Your password *',
+                  hintText: 'Re-enter the password you signed in with',
+                  obscureText: !showPassword,
+                  textInputAction: TextInputAction.done,
+                  autofillHints: const [AutofillHints.password],
+                  enabled: !busy,
+                  errorText: passwordError,
+                  onSubmitted: (_) => submit(),
+                  // A typo costs one of the five attempts before the throttle
+                  // locks the pair, so the field offers the same reveal control
+                  // the change-password dialog uses.
+                  suffixIcon: IconButton(
+                    tooltip: showPassword ? 'Hide password' : 'Show password',
+                    icon: MorphIcon(
+                      icon: Icons.visibility_outlined,
+                      selectedIcon: Icons.visibility_off_outlined,
+                      selected: showPassword,
+                      color: CScholarColors.textMuted,
+                      selectedColor: CScholarColors.textMuted,
+                      size: 18,
+                    ),
+                    onPressed: () =>
+                        setDialog(() => showPassword = !showPassword),
+                  ),
+                ),
+                if (actionError != null) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    actionError!,
+                    style: CScholarTextStyles.body(
+                      12,
+                      FontWeight.w600,
+                      CScholarColors.error,
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            actions: [
+              NeumorphButton(
+                onPressed: busy ? null : () => Navigator.pop(ctx, false),
+                label: 'Cancel',
+                gel: false,
               ),
-              const SizedBox(height: 14),
-              NeumorphField(
-                controller: reasonCtrl,
-                label: 'Reason *',
-                hintText:
-                    'Why must this record cease to exist? (10+ characters)',
-                minLines: 2,
-                maxLines: 3,
-                errorText: reasonError,
-              ),
-              const SizedBox(height: 12),
-              NeumorphField(
-                controller: confirmCtrl,
-                label: 'Type PURGE to confirm *',
-                hintText: 'PURGE',
-                errorText: confirmError,
+              NeumorphButton(
+                loading: busy,
+                onPressed: busy ? null : submit,
+                label: 'Purge permanently',
+                danger: true,
               ),
             ],
-          ),
-          actions: [
-            NeumorphButton(
-              onPressed: () => Navigator.pop(ctx, false),
-              label: 'Cancel',
-              gel: false,
-            ),
-            NeumorphButton(
-              onPressed: () {
-                final reason = reasonCtrl.text.trim();
-                final typed = confirmCtrl.text.trim();
-                if (reason.length < 10) {
-                  setDialog(
-                    () =>
-                        reasonError = 'Give a reason of at least 10 characters',
-                  );
-                  return;
-                }
-                if (typed != 'PURGE') {
-                  setDialog(() => confirmError = 'Type PURGE exactly');
-                  return;
-                }
-                Navigator.pop(ctx, true);
-              },
-              label: 'Purge permanently',
-              danger: true,
-            ),
-          ],
-        ),
+          );
+        },
       ),
     );
-    if (confirmed != true || !mounted) return;
+    if (purged != true || !mounted) return;
 
-    try {
-      await ref
-          .read(thesisApiProvider)
-          .purge(thesis.id, reasonCtrl.text.trim());
-      ref.invalidate(thesisDetailProvider(thesis.id));
-      ref.invalidate(thesisListProvider(const ThesisListParams()));
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Thesis purged permanently')),
-      );
-      context.go('/admin/thesis/management');
-    } catch (e) {
-      if (!mounted) return;
-      // A snackbar, not the form banner: the danger zone sits at the bottom of
-      // a long form, so a banner above the submit row would be out of view.
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            userFacingError(
-              e,
-              fallback: "The record wasn't purged. Check your connection and try again.",
-            ),
-          ),
-        ),
-      );
-    }
+    // The server already destroyed the record; this only refreshes what the
+    // admin sees next and takes them back to the list.
+    ref.invalidate(thesisDetailProvider(thesis.id));
+    ref.invalidate(thesisListProvider(const ThesisListParams()));
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Thesis purged permanently')),
+    );
+    context.go('/admin/thesis/management');
   }
 
   @override

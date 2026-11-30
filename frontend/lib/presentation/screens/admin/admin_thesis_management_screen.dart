@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/core/material/material_tokens.dart';
 import 'package:frontend/core/providers/providers.dart';
+import 'package:frontend/core/utils/relative_time.dart';
 import 'package:frontend/core/utils/user_facing_error.dart';
 import 'package:frontend/models/thesis.dart';
 import 'package:frontend/presentation/widgets/common/app_shell.dart';
@@ -356,12 +357,16 @@ class _AdminThesisManagementScreenState
     // arbitrary. The label rides in the subtitle, which ellipsizes, instead of
     // adding a fixed-width chip that would crowd the actions on narrow rows.
     final draftOrigin = t.draftOrigin;
+    final submitter = (t.creatorName ?? '').trim().isEmpty
+        ? 'Library staff'
+        : t.creatorName!.trim();
     final subtitle = Text.rich(
       TextSpan(
         children: [
           TextSpan(
             text:
-                '${t.program?.name ?? '—'} · ${t.academicYear?.label ?? '—'}',
+                '${t.program?.name ?? '—'} · ${t.academicYear?.label ?? '—'} · '
+                'Submitted by $submitter',
           ),
           if (draftOrigin != null)
             TextSpan(
@@ -446,6 +451,18 @@ class _AdminThesisManagementScreenState
             ),
           ),
           const SizedBox(width: 12),
+          if (t.isReturnedForRevision) ...[
+            const SubmissionStateChip.returned(),
+            const SizedBox(width: 8),
+          ] else if (t.isResubmitted) ...[
+            Tooltip(
+              message: t.resubmittedAt != null
+                  ? 'Resubmitted for review ${relativeTime(t.resubmittedAt!.toIso8601String())}'
+                  : 'Resubmitted for review',
+              child: const SubmissionStateChip.resubmitted(),
+            ),
+            const SizedBox(width: 8),
+          ],
           // The status control: the chip plus a caret and a hover rim, so it
           // reads as something to click rather than a read-only badge.
           _StatusMenu(

@@ -68,6 +68,64 @@ def _clear_login_failures(key):
         _login_failures.pop(key, None)
 
 
+def verify_step_up_password(
+    request,
+    user,
+    password,
+    *,
+    action,
+    entity_type=None,
+    entity_id=None,
+):
+    """Re-check the signed-in user's password before a high-risk action.
+
+    A bearer token proves the session, not the person. On a shared admin
+    workstation a borrowed session stays valid for the token's full lifetime,
+    so a destructive route has to ask for the password itself. This shares the
+    login throttle, so a stolen session cannot be used as a password oracle:
+    five wrong attempts lock the pair for 15 minutes.
+
+    Raises 403 for a wrong password and 429 while throttled. Callers validate
+    their own fields first, so a rejected reason never burns an attempt.
+    """
+    key = _throttle_key(request, user.get("email") or user.get("username") or "")
+    if _login_blocked(key):
+        log_security_event(
+            f"{action}_blocked",
+            actor=user,
+            request=request,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            summary=f"Re-authentication throttled for {user.get('username')}",
+        )
+        raise HTTPException(
+            status_code=429,
+            detail="Too many failed attempts. Try again in 15 minutes.",
+            headers={"Retry-After": "900"},
+        )
+
+    stored = user.get("password_hash") or ""
+    if not password or not stored or not verify_password(password, stored):
+        _record_login_failure(key)
+        log_security_event(
+            f"{action}_failed",
+            actor=user,
+            request=request,
+            entity_type=entity_type,
+            entity_id=entity_id,
+            summary=f"Re-authentication failed for {user.get('username')}",
+        )
+        # 403, never 401. The session is still valid -- only the confirmation
+        # failed -- and the client ends the session centrally on any 401
+        # (`ApiService._checkError`), so a mistyped password would sign the
+        # admin out of the app instead of re-prompting inside the dialog.
+        raise HTTPException(
+            status_code=403,
+            detail="That password is not correct. Nothing was changed.",
+        )
+    _clear_login_failures(key)
+
+
 @router.post("/api/auth/register", status_code=201, tags=["Auth"])
 def register(request: Request, data: RegisterRequest = Body(default=None)):
     data = data.model_dump(exclude_unset=True) if data is not None else None

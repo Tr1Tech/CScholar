@@ -171,6 +171,93 @@ void main() {
     expect(find.textContaining('PUBLISHED BEFORE'), findsOneWidget);
   });
 
+  testWidgets('a resubmitted draft names its submitter and its new state', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 1000);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          thesisListProvider.overrideWith(
+            (ref, params) async => [
+              Thesis(
+                id: 4,
+                title: 'A Revised Study',
+                abstract: 'Abstract.',
+                researchType: 'Thesis',
+                status: 'draft',
+                programId: 1,
+                academicYearId: 1,
+                creatorId: 8,
+                creatorName: 'demo_faculty',
+                reviewNotes: 'Tighten the methodology.',
+                lastReturnedAt: DateTime(2026, 11, 20, 9),
+                resubmittedAt: DateTime(2026, 11, 20, 10),
+                lastDecision: 'draft',
+                lastDecisionAt: DateTime(2026, 11, 20, 9),
+                createdAt: DateTime(2026, 11, 19),
+                updatedAt: DateTime(2026, 11, 20, 10),
+              ),
+            ],
+          ),
+        ],
+        child: _host(const AdminThesisManagementScreen()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    // Who filed it, not just who wrote it.
+    expect(find.textContaining('Submitted by demo_faculty'), findsOneWidget);
+    // The queue can tell a resubmission from a first draft.
+    expect(find.text('RESUBMITTED'), findsOneWidget);
+  });
+
+  testWidgets('a returned draft shows the return marker in the admin queue', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(1440, 1000);
+    addTearDown(tester.view.reset);
+
+    await tester.pumpWidget(
+      ProviderScope(
+        overrides: [
+          thesisListProvider.overrideWith(
+            (ref, params) async => [
+              Thesis(
+                id: 5,
+                title: 'A Returned Study',
+                abstract: 'Abstract.',
+                researchType: 'Thesis',
+                status: 'draft',
+                programId: 1,
+                academicYearId: 1,
+                creatorId: 8,
+                creatorName: 'demo_faculty',
+                reviewNotes: 'Tighten the methodology.',
+                lastReturnedAt: DateTime(2026, 11, 20, 9),
+                lastDecision: 'draft',
+                lastDecisionAt: DateTime(2026, 11, 20, 9),
+                createdAt: DateTime(2026, 11, 19),
+                updatedAt: DateTime(2026, 11, 20, 9),
+              ),
+            ],
+          ),
+        ],
+        child: _host(const AdminThesisManagementScreen()),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+
+    expect(find.text('RETURNED FOR REVISION'), findsOneWidget);
+    expect(find.text('RESUBMITTED'), findsNothing);
+  });
+
   testWidgets('a user row carries its avatar, chips, and actions', (
     tester,
   ) async {

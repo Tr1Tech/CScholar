@@ -14,6 +14,7 @@ import 'package:frontend/core/providers/providers.dart';
 import 'package:frontend/core/utils/user_facing_error.dart';
 import 'package:frontend/models/thesis.dart';
 import 'package:frontend/presentation/widgets/common/page_header.dart';
+import 'package:frontend/presentation/widgets/common/activity_style.dart';
 import 'package:frontend/presentation/widgets/common/app_shell.dart';
 import 'package:frontend/presentation/widgets/common/cscholar_card.dart';
 import 'package:frontend/presentation/widgets/common/kpi_card.dart';
@@ -281,22 +282,35 @@ class FacultyDashboardScreen extends ConsumerWidget {
                 // Dense feed rows step on the tight rhythm (see the admin
                 // dashboard): one gesture, not a cascade competing with the
                 // page.
-                children: items.take(5).toList().asMap().entries.map((entry) {
+                children: items.take(5).toList().asMap().entries.expand((entry) {
                   final item = entry.value;
-                  return Stagger(
+                  final style = activityStyleFor(
+                    kind: item['kind'] as String?,
+                    type: item['activity_type'] as String?,
+                  );
+                  final row = Stagger(
                     index: entry.key,
                     step: MotionPitch.tight.step,
                     max: MotionPitch.tight.max,
                     rise: MotionPitch.tight.rise,
                     child: _activityItem(
-                      icon: Icons.article_outlined,
-                      iconBg: CScholarColors.thesisChipBg,
-                      iconColor: CScholarColors.primaryGreen,
+                      icon: style.icon,
+                      iconBg: style.background,
+                      iconColor: style.tint,
                       title: item['title'] ?? 'Untitled',
-                      subtitle: item['subtitle'] ?? 'No details',
+                      subtitle: [
+                        (item['activity_type'] ?? '').toString().trim(),
+                        (item['subtitle'] ?? '').toString().trim(),
+                      ].where((part) => part.isNotEmpty).join(' · '),
                       time: relativeTime(item['created_at'] as String?),
                     ),
                   );
+                  // Same rim rule the admin feed puts between its rows: the
+                  // separator is the card's shared divider, not a second
+                  // hand-rolled line.
+                  return entry.key == 0
+                      ? [row]
+                      : [Divider(color: CScholarMaterial.rim, height: 16), row];
                 }).toList(),
               );
             },

@@ -20,6 +20,7 @@ import 'package:frontend/presentation/widgets/common/thesis_form_kit.dart';
 import 'package:frontend/presentation/widgets/common/page_header.dart';
 import 'package:frontend/presentation/widgets/common/empty_state.dart';
 import 'package:frontend/presentation/widgets/common/motion.dart';
+import 'package:frontend/presentation/widgets/common/revision_notice.dart';
 import 'package:frontend/presentation/widgets/common/new_author_dialog.dart';
 import 'package:frontend/presentation/widgets/faculty_sidebar.dart';
 import 'package:frontend/presentation/widgets/faculty_topbar.dart';
@@ -53,6 +54,11 @@ class _FacultyThesisFormScreenState
   String? _pdfUrl;
   String? _pdfFileName;
   bool _uploadingPdf = false;
+
+  /// The record arrived with a return note, so saving is a resubmission, not a
+  /// routine draft edit. Kept off the loaded object so `_submit` can word the
+  /// confirmation without re-reading the provider.
+  bool _hadRevisionNote = false;
 
   @override
   void dispose() {
@@ -107,6 +113,8 @@ class _FacultyThesisFormScreenState
                 .join(', ');
             _pdfUrl ??= t.pdfUrl;
             _pdfFileName ??= t.pdfUrl != null ? 'Attached manuscript' : null;
+            _hadRevisionNote =
+                t.isReturnedForRevision || t.isResubmitted;
           });
         });
       }
@@ -117,14 +125,29 @@ class _FacultyThesisFormScreenState
         (loaded.status != 'draft' ||
             (loaded.creatorId != null && loaded.creatorId != me?.id));
 
+    // The admin's name, so the notice says who asked for the change.
+    String? revisionReviewer;
+    for (final review in loaded?.reviews ?? const <ThesisReview>[]) {
+      if ((review.notes ?? '').trim().isNotEmpty) {
+        revisionReviewer = review.reviewerName;
+        break;
+      }
+    }
+
     final body = SingleChildScrollView(
       padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           PageHeader(
-            title: isEdit ? 'Edit thesis record' : 'New thesis record',
-            subtitle: 'Register the manuscript, classify it, and credit the people behind it.',
+            title: _hadRevisionNote
+                ? 'Revise and resubmit'
+                : isEdit
+                ? 'Edit thesis record'
+                : 'New thesis record',
+            subtitle: _hadRevisionNote
+                ? 'Apply the reviewer’s notes, then send it back for review.'
+                : 'Register the manuscript, classify it, and credit the people behind it.',
             action: const ThesisRequiredNote(),
           ),
           const SizedBox(height: 20),
@@ -145,6 +168,16 @@ class _FacultyThesisFormScreenState
                   pitch: MotionPitch.page,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (loaded != null && _hadRevisionNote)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 18),
+                        child: RevisionNotice(
+                          notes: loaded.reviewNotes!,
+                          resubmitted: loaded.isResubmitted,
+                          reviewerName: revisionReviewer,
+                          returnedAt: loaded.lastReturnedAt,
+                        ),
+                      ),
                     ThesisFormSection(
                       first: true,
                       title: 'Thesis details',
@@ -340,6 +373,8 @@ class _FacultyThesisFormScreenState
                           loading: _submitting,
                           label: _submitting
                               ? 'Saving...'
+                              : _hadRevisionNote
+                              ? 'Resubmit for review'
                               : (isEdit ? 'Save changes' : 'Submit for review'),
                         ),
                       ],
@@ -671,7 +706,11 @@ class _FacultyThesisFormScreenState
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
               content: Text(
-                ok ? 'Draft saved' : 'Saved on server, but the list did not refresh. Reload the page.',
+                ok
+                    ? (_hadRevisionNote
+                          ? 'Resubmitted for review. An admin will review the revision'
+                          : 'Draft saved')
+                    : 'Saved on server, but the list did not refresh. Reload the page.',
               ),
               backgroundColor: ok ? CScholarColors.success : null,
             ),

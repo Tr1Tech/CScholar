@@ -194,10 +194,17 @@ class ThesisApi {
   /// Break-glass permanent removal. Admin only: the server refuses a normal
   /// delete for a record that was ever published or carries a library
   /// accession number. The reason is stored in the append-only audit log and
-  /// cannot be edited later.
-  Future<Map<String, dynamic>> purge(int id, String reason) async {
+  /// cannot be edited later. [password] is the signed-in admin's own password:
+  /// the session token is not enough for a route that destroys a record, so
+  /// the server re-checks it and answers 401 when it does not match.
+  Future<Map<String, dynamic>> purge(
+    int id,
+    String reason,
+    String password,
+  ) async {
     return await _api.post('/api/theses/$id/purge', {
       'reason': reason,
+      'password': password,
     }) as Map<String, dynamic>;
   }
 

@@ -21,6 +21,7 @@ from ..schemas import (
     ThesisCreateRequest,
     ThesisUpdateRequest,
 )
+from .auth import verify_step_up_password
 
 router = APIRouter()
 
@@ -376,7 +377,11 @@ def faculty_activity(request: Request, limit: int = Query(10)):
         raise HTTPException(status_code=403, detail="Faculty access required")
     if limit is None or not 1 <= limit <= 100:
         raise HTTPException(status_code=400, detail="limit must be between 1 and 100")
-    activity = db.get_faculty_activity(request.state.current_user["email"], limit=limit)
+    activity = db.get_faculty_activity(
+        request.state.current_user["email"],
+        limit=limit,
+        user_id=request.state.current_user["id"],
+    )
     return {"activity": activity}
 
 
@@ -417,6 +422,9 @@ def faculty_theses(request: Request, page: int = Query(1), per_page: int = Query
     user = _require_faculty(request)
     page, per_page = _pagination_args(page, per_page)
     result = db.get_faculty_theses(user["email"], user_id=user["id"], page=page, per_page=per_page)
+    # Additive: the removal tombstones for this account. A purged row is gone,
+    # so this is the only way the submitter learns what happened to it.
+    result["removed"] = db.list_removed_submissions(user["id"])
     return result
 
 
@@ -564,7 +572,16 @@ def create_thesis(request: Request, data: ThesisCreateRequest = Body(default=Non
         entity_type="thesis",
         entity_id=thesis_id,
         summary=f"Created study {data['title']}",
-        details={"status": thesis.get("status")},
+        # The same tombstone shape the delete and purge entries carry. If this
+        # record is destroyed later, both activity feeds still have to say that
+        # it was added, by whom, and under which title -- otherwise the feed
+        # shows a deletion of something it claims never existed.
+        details={
+            "status": thesis.get("status"),
+            "title": thesis.get("title") or data["title"],
+            "creator_id": thesis.get("creator_id"),
+            "creator_username": thesis.get("creator_name"),
+        },
     )
     return thesis
 
@@ -639,6 +656,24 @@ def update_thesis(id: int, request: Request, data: ThesisUpdateRequest = Body(de
         raise HTTPException(status_code=400, detail=f"Update failed: {str(e)}")
     thesis = db.get_thesis_by_id(id)
 
+    # A faculty save on a returned draft is the resubmission. Status stays
+    # 'draft' (the lifecycle has no submitted state), so the event is recorded
+    # in the audit log where the list can date it. A brand-new draft does not
+    # carry review notes, and a draft restored from the archive keeps an old
+    # note, so both timestamps must point at the same review before this fires.
+    same_return_review = (
+        existing.get("last_decision") == "draft"
+        and existing.get("last_returned_at") is not None
+        and existing.get("last_returned_at") == existing.get("last_decision_at")
+    )
+    resubmitted = (
+        role == "faculty"
+        and data.get("status") is None
+        and existing.get("status") == "draft"
+        and bool((existing.get("review_notes") or "").strip())
+        and same_return_review
+    )
+
     # Admin PUTs can set pdf_url directly, bypassing /api/upload/pdf. Keep
     # thesis_files in sync so v_thesis_admin_overview.file_count never
     # disagrees with theses.pdf_url.
@@ -690,13 +725,21 @@ def update_thesis(id: int, request: Request, data: ThesisUpdateRequest = Body(de
             pass
     if data.get("status") is None:
         log_security_event(
-            "thesis_updated",
+            "thesis_resubmitted" if resubmitted else "thesis_updated",
             actor=request.state.current_user,
             request=request,
             entity_type="thesis",
             entity_id=id,
-            summary=f"Updated study {thesis.get('title', '')}",
-            details={"fields": sorted(k for k in data if k != "actor_id")},
+            summary=(
+                f"Resubmitted study {thesis.get('title', '')} for review"
+                if resubmitted
+                else f"Updated study {thesis.get('title', '')}"
+            ),
+            details={
+                "fields": sorted(k for k in data if k != "actor_id"),
+                "title": thesis.get("title"),
+                **({"resubmitted": True} if resubmitted else {}),
+            },
         )
     else:
         log_security_event(
@@ -870,7 +913,15 @@ def delete_thesis(id: int, request: Request):
         entity_type="thesis",
         entity_id=id,
         summary=f"Deleted study {existing.get('title', '')}",
-        details={"status": existing.get("status"), "pdf_removed": pdf_removed},
+        details={
+            "status": existing.get("status"),
+            "pdf_removed": pdf_removed,
+            # The tombstone has to name whose submission it was, or the
+            # submitter cannot be told why the record disappeared.
+            "title": existing.get("title"),
+            "creator_id": existing.get("creator_id"),
+            "creator_username": existing.get("creator_name"),
+        },
     )
     return {"message": "Thesis deleted"}
 
@@ -885,9 +936,10 @@ def purge_thesis(id: int, request: Request, data: PurgeThesisRequest = Body(defa
     """Break-glass permanent removal, admin only, with a recorded reason.
 
     Delete and archive preserve the record; this is the only route that
-    destroys a published or accessioned study. The security audit row is
-    append-only and has no foreign key to the thesis, so it survives the purge
-    as the tombstone: who destroyed what, when, and why.
+    destroys a published or accessioned study. The admin re-enters their
+    password, so a borrowed session cannot destroy a record on its own. The
+    security audit row is append-only and has no foreign key to the thesis, so
+    it survives the purge as the tombstone: who destroyed what, when, and why.
     """
     existing = db.get_thesis_by_id(id)
     if not existing:
@@ -907,6 +959,17 @@ def purge_thesis(id: int, request: Request, data: PurgeThesisRequest = Body(defa
             status_code=400, detail="Reason must be 500 characters or fewer"
         )
 
+    # Checked after the reason, so a rejected reason never costs a password
+    # attempt. A wrong password is a 401 and the record stays untouched.
+    verify_step_up_password(
+        request,
+        request.state.current_user,
+        (data.password if data else "") or "",
+        action="thesis_purge",
+        entity_type="thesis",
+        entity_id=id,
+    )
+
     retention = db.thesis_retention(id)
     pdf_removed = _hard_delete_thesis(id, existing)
     log_security_event(
@@ -922,6 +985,11 @@ def purge_thesis(id: int, request: Request, data: PurgeThesisRequest = Body(defa
             "accession_no": retention["accession_no"],
             "ever_published": retention["ever_published"],
             "pdf_removed": pdf_removed,
+            # Survives the cascade: this is how the submitter can be shown
+            # which record was removed, by whom, and why.
+            "title": existing.get("title"),
+            "creator_id": existing.get("creator_id"),
+            "creator_username": existing.get("creator_name"),
         },
     )
     return {

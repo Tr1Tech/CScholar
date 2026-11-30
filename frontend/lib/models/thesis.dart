@@ -539,6 +539,43 @@ class ThesisReview {
   );
 }
 
+/// A removed submission, reconstructed from the audit tombstone. The thesis
+/// row is gone, so this is the only record the submitter can be shown.
+class RemovedSubmission {
+  final int auditId;
+  final int? thesisId;
+  final String title;
+  final String action; // 'thesis_purged' | 'thesis_deleted'
+  final String? reason;
+  final String? actorName;
+  final DateTime? removedAt;
+
+  const RemovedSubmission({
+    required this.auditId,
+    this.thesisId,
+    required this.title,
+    required this.action,
+    this.reason,
+    this.actorName,
+    this.removedAt,
+  });
+
+  bool get wasPurged => action == 'thesis_purged';
+
+  factory RemovedSubmission.fromJson(Map<String, dynamic> json) =>
+      RemovedSubmission(
+        auditId: json['id'] as int,
+        thesisId: json['thesis_id'] as int?,
+        title: json['title'] as String? ?? 'A submission',
+        action: json['action'] as String? ?? '',
+        reason: json['reason'] as String?,
+        actorName: json['actor_name'] as String?,
+        removedAt: json['removed_at'] != null
+            ? DateTime.tryParse(json['removed_at'] as String)
+            : null,
+      );
+}
+
 /// Main Thesis model with relations
 class Thesis {
   final int id;
@@ -563,6 +600,53 @@ class Thesis {
 
   /// Admin feedback recorded when an approved study is returned to draft.
   final String? reviewNotes;
+
+  /// The account that filed the record. Authors name the people behind the
+  /// study; this names whose submission is in the admin queue.
+  final String? creatorName;
+
+  /// When the newest return-with-notes review landed.
+  final DateTime? lastReturnedAt;
+
+  /// When the submitter last saved after a return. Written as an audit event,
+  /// so it survives a re-return and is not confused with a plain edit.
+  final DateTime? resubmittedAt;
+
+  /// The newest lifecycle decision. A stale note left on a record that was
+  /// later archived or published must not read as a live return.
+  final String? lastDecision;
+
+  /// When that newest decision landed. If it is later than the newest return
+  /// note, the current draft came from a restore, not from a return.
+  final DateTime? lastDecisionAt;
+
+  /// The current draft really is the latest return, not an old note left on a
+  /// record that was approved, published, archived, and restored since.
+  bool get _draftCameBack {
+    if (status != 'draft') return false;
+    // Null means an older payload that predates the decision fields; keep the
+    // note visible rather than silently dropping it.
+    if (lastDecision != null && lastDecision != 'draft') return false;
+    if ((reviewNotes ?? '').trim().isEmpty) return false;
+    if (lastReturnedAt == null) return false;
+    if (lastDecisionAt != null && lastDecisionAt!.isAfter(lastReturnedAt!)) {
+      return false;
+    }
+    return true;
+  }
+
+  /// The record is back with the submitter and still needs work.
+  bool get isReturnedForRevision {
+    if (!_draftCameBack) return false;
+    if (resubmittedAt == null) return true;
+    return !resubmittedAt!.isAfter(lastReturnedAt!);
+  }
+
+  /// The submitter has saved since the last return; the queue has new work.
+  bool get isResubmitted {
+    if (!_draftCameBack) return false;
+    return resubmittedAt != null && resubmittedAt!.isAfter(lastReturnedAt!);
+  }
 
   /// True when the record must be kept: it was published at least once, or it
   /// carries a library accession number. The server refuses a normal delete,
@@ -611,6 +695,11 @@ class Thesis {
     this.approvedByName,
     this.approvedAt,
     this.reviewNotes,
+    this.creatorName,
+    this.lastReturnedAt,
+    this.resubmittedAt,
+    this.lastDecision,
+    this.lastDecisionAt,
     this.retained = false,
     this.everPublished,
     this.accessionNo,
@@ -670,6 +759,17 @@ class Thesis {
         ? DateTime.tryParse(json['approved_at'] as String)
         : null,
     reviewNotes: json['review_notes'] as String?,
+    creatorName: json['creator_name'] as String?,
+    lastReturnedAt: json['last_returned_at'] != null
+        ? DateTime.tryParse(json['last_returned_at'] as String)
+        : null,
+    resubmittedAt: json['resubmitted_at'] != null
+        ? DateTime.tryParse(json['resubmitted_at'] as String)
+        : null,
+    lastDecision: json['last_decision'] as String?,
+    lastDecisionAt: json['last_decision_at'] != null
+        ? DateTime.tryParse(json['last_decision_at'] as String)
+        : null,
     retained: json['retained'] as bool? ?? false,
     everPublished: json['ever_published'] as bool?,
     accessionNo: json['accession_no'] as String?,

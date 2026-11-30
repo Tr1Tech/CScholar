@@ -19,6 +19,7 @@ import 'package:frontend/core/providers/providers.dart';
 import 'package:frontend/core/utils/user_facing_error.dart';
 import 'package:frontend/models/thesis.dart';
 import 'package:frontend/presentation/widgets/common/empty_state.dart';
+import 'package:frontend/presentation/widgets/common/revision_notice.dart';
 import 'package:frontend/presentation/widgets/mobile/mobile_student_scaffold.dart';
 import 'package:frontend/presentation/widgets/student_layout.dart';
 import 'package:frontend/presentation/widgets/faculty_sidebar.dart';
@@ -1233,16 +1234,25 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
     // record only learns that it was approved.
     final role = ref.watch(currentUserProvider)?.role;
     final isStaff = role == 'admin' || role == 'faculty';
+    final isAdmin = role == 'admin';
+    final submitter = (thesis.creatorName ?? '').trim();
 
     // Every return note, newest first. On a current draft the newest note is
     // already in the banner below, so it is not repeated in the history.
     final noteHistory = (thesis.reviews ?? [])
         .where((r) => (r.notes ?? '').trim().isNotEmpty)
         .toList();
-    final isReturnedDraft =
-        thesis.status == 'draft' &&
-        (thesis.reviewNotes ?? '').trim().isNotEmpty;
-    final earlierNotes = isReturnedDraft && noteHistory.isNotEmpty
+    // The note stays visible after a resubmission, with the panel switching to
+    // "waiting for review"; only the duplicate in the history list is dropped.
+    // A later approve/archive/restore clears the panel: the note is history by
+    // then, not a live state.
+    final hasRevisionNote =
+        (thesis.reviewNotes ?? '').trim().isNotEmpty &&
+        (thesis.isReturnedForRevision || thesis.isResubmitted);
+    final latestNoteReviewer = noteHistory.isEmpty
+        ? null
+        : noteHistory.first.reviewerName;
+    final earlierNotes = hasRevisionNote && noteHistory.isNotEmpty
         ? noteHistory.sublist(1)
         : noteHistory;
 
@@ -1267,98 +1277,118 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
       children: [
         // Category / Type Badge + lifecycle state. The status chip is not
         // decoration: `approved` is internal, so whoever can open this record
-        // needs to see what it currently is.
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          children: [
-            if (thesis.researchType.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: CScholarColors.primaryGreenVeryLight,
-                  borderRadius: BorderRadius.circular(CScholarRadius.sm),
-                  border: Border.all(
-                    color: CScholarColors.primaryGreen.withValues(alpha: 0.25),
-                  ),
-                ),
-                child: Text(
-                  thesis.researchType.toUpperCase(),
-                  style: CScholarTextStyles.body(
-                    11,
-                    FontWeight.w700,
-                    CScholarColors.primaryGreen,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ),
-            ThesisStatusChip(thesis.status),
-            if (thesis.approvedAt != null)
-              Text(
-                _approvalLine(thesis, isStaff: isStaff),
-                style: CScholarTextStyles.body(
-                  11.5,
-                  FontWeight.w500,
-                  CScholarColors.textMuted,
-                ),
-              ),
-          ],
-        ),
-
-        // A returned study must say why, otherwise the revert is silent.
-        if (isReturnedDraft) ...[
-          const SizedBox(height: 16),
-          Container(
-            width: double.infinity,
-            padding: const EdgeInsets.all(14),
-            decoration: BoxDecoration(
-              color: CScholarColors.errorLight,
-              borderRadius: BorderRadius.circular(CScholarRadius.md),
-              border: Border.all(
-                color: CScholarColors.warningFg.withValues(alpha: 0.35),
-              ),
-            ),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+        // needs to see what it currently is. The submitter is an admin-only
+        // cue and sits opposite the chips; the public record has no account
+        // context to show (and most records have no creator at all).
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final chips = Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Icon(
-                  Icons.rate_review_outlined,
-                  size: 18,
-                  color: CScholarColors.warningFg,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                if (thesis.researchType.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: CScholarColors.primaryGreenVeryLight,
+                      borderRadius: BorderRadius.circular(CScholarRadius.sm),
+                      border: Border.all(
+                        color: CScholarColors.primaryGreen.withValues(
+                          alpha: 0.25,
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      thesis.researchType.toUpperCase(),
+                      style: CScholarTextStyles.body(
+                        11,
+                        FontWeight.w700,
+                        CScholarColors.primaryGreen,
+                        letterSpacing: 0.5,
+                      ),
+                    ),
+                  ),
+                ThesisStatusChip(thesis.status),
+                if (thesis.approvedAt != null)
+                  Text(
+                    _approvalLine(thesis, isStaff: isStaff),
+                    style: CScholarTextStyles.body(
+                      11.5,
+                      FontWeight.w500,
+                      CScholarColors.textMuted,
+                    ),
+                  ),
+              ],
+            );
+
+            final submittedBy = isAdmin && submitter.isNotEmpty
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
                     children: [
+                      Icon(
+                        Icons.account_circle_outlined,
+                        size: 15,
+                        color: CScholarColors.textMuted,
+                      ),
+                      const SizedBox(width: 6),
                       Text(
-                        'RETURNED FOR REVISION',
+                        'SUBMITTED BY ',
                         style: CScholarTextStyles.body(
-                          11,
+                          10.5,
                           FontWeight.w700,
-                          CScholarColors.warningFg,
+                          CScholarColors.textMuted,
                           letterSpacing: 0.5,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      Text(
-                        thesis.reviewNotes!.trim(),
-                        style: CScholarTextStyles.body(
-                          13,
-                          FontWeight.w400,
-                          CScholarColors.warningFg,
-                          height: 1.45,
+                      Flexible(
+                        child: Text(
+                          submitter,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: CScholarTextStyles.body(
+                            11.5,
+                            FontWeight.w600,
+                            CScholarColors.textSecondary,
+                          ),
                         ),
                       ),
                     ],
-                  ),
+                  )
+                : null;
+
+            if (submittedBy == null) return chips;
+            if (constraints.maxWidth < 560) {
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [chips, const SizedBox(height: 8), submittedBy],
+              );
+            }
+            return Row(
+              children: [
+                Expanded(child: chips),
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 280),
+                  child: submittedBy,
                 ),
               ],
-            ),
+            );
+          },
+        ),
+
+        // A returned study must say why, otherwise the revert is silent. After
+        // the submitter revises, the same panel says the revision is waiting.
+        if (hasRevisionNote) ...[
+          const SizedBox(height: 16),
+          RevisionNotice(
+            notes: thesis.reviewNotes!,
+            resubmitted: thesis.isResubmitted,
+            reviewerName: latestNoteReviewer,
+            returnedAt: thesis.lastReturnedAt,
           ),
         ],
 

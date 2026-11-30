@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/core/providers/providers.dart';
+import 'package:frontend/core/utils/relative_time.dart';
 import 'package:frontend/core/utils/user_facing_error.dart';
 import 'package:frontend/models/thesis.dart';
 import 'package:frontend/presentation/widgets/common/app_shell.dart';
@@ -47,7 +48,10 @@ class _FacultyThesesScreenState extends ConsumerState<FacultyThesesScreen> {
       mobileTitle: 'My Theses',
       backRoute: '/faculty/dashboard',
       child: RefreshIndicator(
-        onRefresh: () => ref.refresh(facultyThesesProvider.future),
+        onRefresh: () async {
+          final _ = await ref.refresh(facultyThesesProvider.future);
+          ref.invalidate(removedSubmissionsProvider);
+        },
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           physics: const AlwaysScrollableScrollPhysics(),
@@ -66,6 +70,7 @@ class _FacultyThesesScreenState extends ConsumerState<FacultyThesesScreen> {
                 ),
               ),
               const SizedBox(height: 20),
+              _removedNotice(context),
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
@@ -178,10 +183,14 @@ class _FacultyThesesScreenState extends ConsumerState<FacultyThesesScreen> {
     // deletable, so name which kind of draft this is.
     final draftOrigin = t.draftOrigin;
     final isOwner = me != null && t.creatorId == me.id;
-    // A returned draft must announce itself in the list; the full note is on
-    // the detail page, but the submitter should not have to open every row.
-    final returned =
-        t.status == 'draft' && (t.reviewNotes ?? '').trim().isNotEmpty;
+    // A draft alone cannot say whether it came back or went back. The model
+    // derives both from the review trail and the resubmission event, so a
+    // re-return replaces "resubmitted" with "returned" again.
+    final stateChip = t.isReturnedForRevision
+        ? const SubmissionStateChip.returned()
+        : t.isResubmitted
+        ? const SubmissionStateChip.resubmitted()
+        : null;
     // Side by side where there is room; on a phone the two chips stack so the
     // long "returned" label cannot overflow the row. The right column is
     // capped so 200% text wraps instead of running past the card edge.
@@ -270,16 +279,16 @@ class _FacultyThesesScreenState extends ConsumerState<FacultyThesesScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
-                  if (returned && stackChips) ...[
-                    _returnedChip(),
+                  if (stateChip != null && stackChips) ...[
+                    stateChip,
                     const SizedBox(height: 6),
                     ThesisStatusChip(t.status),
                   ] else
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        if (returned) ...[
-                          _returnedChip(),
+                        if (stateChip != null) ...[
+                          stateChip,
                           const SizedBox(width: 6),
                         ],
                         ThesisStatusChip(t.status),
@@ -394,27 +403,165 @@ class _FacultyThesesScreenState extends ConsumerState<FacultyThesesScreen> {
     }
   }
 
-  /// Compact return marker shown beside the status chip. The note itself is
-  /// on the detail page, so the list only flags that the study came back.
-  Widget _returnedChip() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(
-        color: CScholarColors.errorLight,
-        borderRadius: BorderRadius.circular(CScholarRadius.full),
-        border: Border.all(
-          color: CScholarColors.warningFg.withValues(alpha: 0.35),
+  /// The audit tombstones for this account. A purge deletes the row and its
+  /// review trail, so without this panel the record simply disappears. Only
+  /// rows written after the creator was added to the tombstone can match.
+  ///
+  /// One removal stays readable inline. Several collapse to a count, with the
+  /// full list behind the shared dialog, so a long history cannot push the
+  /// theses off the page.
+  Widget _removedNotice(BuildContext context) {
+    final removed = ref.watch(removedSubmissionsProvider);
+    final items = removed.asData?.value ?? const <RemovedSubmission>[];
+    if (items.isEmpty) return const SizedBox.shrink();
+    final single = items.length == 1;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: CScholarCard(
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.delete_outline,
+                  size: 18,
+                  color: CScholarColors.error,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Removed submissions',
+                        style: CScholarTextStyles.body(
+                          13,
+                          FontWeight.w700,
+                          CScholarColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        single
+                            ? 'An administrator removed this submission.'
+                            : '${items.length} submissions were removed by an administrator.',
+                        style: CScholarTextStyles.body(
+                          12,
+                          FontWeight.w400,
+                          CScholarColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (!single) ...[
+                  const SizedBox(width: 12),
+                  NeumorphButton(
+                    compact: true,
+                    gel: false,
+                    label: 'View all',
+                    onPressed: () => _showRemovedDialog(context, items),
+                  ),
+                ],
+              ],
+            ),
+            if (single) ...[
+              const SizedBox(height: 12),
+              _removedItem(items.first),
+            ],
+          ],
         ),
       ),
-      child: Text(
-        'RETURNED FOR REVISION',
-        style: CScholarTextStyles.body(
-          10,
-          FontWeight.w700,
-          CScholarColors.warningFg,
-          letterSpacing: 0.4,
+    );
+  }
+
+  Future<void> _showRemovedDialog(
+    BuildContext context,
+    List<RemovedSubmission> items,
+  ) {
+    return showClayDialog<void>(
+      context: context,
+      builder: (ctx) => GlassDialog(
+        title: const Text('Removed submissions'),
+        content: SizedBox(
+          width: 560,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 420),
+            child: SingleChildScrollView(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'The audit log keeps the title, who removed each record, '
+                    'and the reason.',
+                    style: CScholarTextStyles.body(
+                      12.5,
+                      FontWeight.w400,
+                      CScholarColors.textSecondary,
+                    ),
+                  ),
+                  for (final item in items) ...[
+                    const SizedBox(height: 16),
+                    _removedItem(item),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ),
+        actions: [
+          NeumorphButton(
+            label: 'Close',
+            gel: false,
+            onPressed: () => Navigator.pop(ctx),
+          ),
+        ],
       ),
+    );
+  }
+
+  Widget _removedItem(RemovedSubmission item) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          item.title,
+          style: CScholarTextStyles.body(
+            13,
+            FontWeight.w600,
+            CScholarColors.textPrimary,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          [
+            item.wasPurged ? 'Purged permanently' : 'Deleted',
+            if ((item.actorName ?? '').trim().isNotEmpty)
+              'by ${item.actorName!.trim()}',
+            if (item.removedAt != null)
+              relativeTime(item.removedAt!.toIso8601String()),
+          ].join(' · '),
+          style: CScholarTextStyles.body(
+            11.5,
+            FontWeight.w400,
+            CScholarColors.textSecondary,
+          ),
+        ),
+        if ((item.reason ?? '').trim().isNotEmpty) ...[
+          const SizedBox(height: 2),
+          Text(
+            'Reason: ${item.reason!.trim()}',
+            style: CScholarTextStyles.body(
+              11.5,
+              FontWeight.w400,
+              CScholarColors.textMuted,
+            ),
+          ),
+        ],
+      ],
     );
   }
 
