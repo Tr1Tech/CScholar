@@ -960,7 +960,7 @@ def purge_thesis(id: int, request: Request, data: PurgeThesisRequest = Body(defa
         )
 
     # Checked after the reason, so a rejected reason never costs a password
-    # attempt. A wrong password is a 401 and the record stays untouched.
+    # attempt. A wrong password is a 403 and the record stays untouched.
     verify_step_up_password(
         request,
         request.state.current_user,

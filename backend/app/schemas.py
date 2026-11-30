@@ -174,7 +174,7 @@ class PurgeThesisRequest(_Base):
         description=(
             "The signed-in admin's current password. The token proves the "
             "session, not the person, so it is re-checked here before anything "
-            "is destroyed: a wrong password returns 401 and leaves the record "
+            "is destroyed: a wrong password returns 403 and leaves the record "
             "untouched. Never stored or logged."
         ),
     )
