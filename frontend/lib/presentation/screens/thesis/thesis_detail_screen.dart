@@ -843,22 +843,11 @@ class _ThesisDetailScreenState extends ConsumerState<ThesisDetailScreen> {
                   // the flex the row overflowed horizontally on long bylines
                   // (the yellow/black strip in the mobile detail).
                   Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          authorsStr,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.dmSans(11, FontWeight.w700, t.ink),
-                        ),
-                        Text(
-                          'Undergraduate researcher',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: t.dmSans(9, FontWeight.w400, t.muted),
-                        ),
-                      ],
+                    child: Text(
+                      authorsStr,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.dmSans(11, FontWeight.w700, t.ink),
                     ),
                   ),
                 ],
