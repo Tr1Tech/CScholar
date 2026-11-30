@@ -100,6 +100,9 @@ implementation, not the scope of the rule.
     `NeumorphSegmented`, `ClayChip`, `ThesisCard`, `ResultCard`, `RecRail`,
     `EmptyState`, `PageHeader`, `KpiCard`, `ClayNavList`, `GlassDialog` +
     `showClayDialog`, `CScholarFooter`.
+  - Long people/taxonomy lists: `showSelectionDialog` (the one centered
+    picker), `SelectionField` (the trigger/chip surface on a form), and
+    `AdviserField` (selectable for admin, locked for faculty).
   - Phone student screens: `MobileThesisCard`, `MobileToast`,
     `MobileFilterSheet`, `MobileStudentScaffold`, `MobileStudentNav`,
     `EmptyState(mobile: true)`, all styles from `CScholarMobileTheme`.

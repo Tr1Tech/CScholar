@@ -26,12 +26,19 @@ class ClayChip extends StatefulWidget {
     this.selected = false,
     this.onTap,
     this.icon,
+    this.onRemove,
   });
 
   final String label;
   final bool selected;
   final VoidCallback? onTap;
   final IconData? icon;
+
+  /// Removable display chip: shows a close glyph that removes the value.
+  /// A display chip (`onTap: null`) plus [onRemove] keeps the check slot out
+  /// of the row, so a field can show "who is selected" without looking like a
+  /// filter.
+  final VoidCallback? onRemove;
 
   @override
   State<ClayChip> createState() => _ClayChipState();
@@ -118,6 +125,31 @@ class _ClayChipState extends State<ClayChip> {
                     : CScholarMaterial.textPrimary,
               ),
             ),
+            if (widget.onRemove != null) ...[
+              const SizedBox(width: 4),
+              Semantics(
+                button: true,
+                label: 'Remove ${widget.label}',
+                child: MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    onTap: widget.onRemove,
+                    behavior: HitTestBehavior.opaque,
+                    child: SizedBox(
+                      width: 22,
+                      height: 22,
+                      child: Icon(
+                        Icons.close_rounded,
+                        size: 14,
+                        color: widget.selected
+                            ? CScholarMaterial.gelTop
+                            : CScholarMaterial.textMuted,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),

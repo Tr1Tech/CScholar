@@ -101,6 +101,13 @@ class Author {
   final String? studentId;
   final DateTime createdAt;
 
+  /// Program codes derived from the studies this author is credited on, plus
+  /// how many studies that is. Read-only hints for the selection dialog: the
+  /// `authors` table has no program column, and the filter must match the
+  /// repository's own grouping.
+  final List<String> programs;
+  final int thesisCount;
+
   const Author({
     required this.id,
     required this.firstName,
@@ -109,6 +116,8 @@ class Author {
     this.email,
     this.studentId,
     required this.createdAt,
+    this.programs = const [],
+    this.thesisCount = 0,
   });
 
   String get fullName {
@@ -128,6 +137,12 @@ class Author {
     email: json['email'] as String?,
     studentId: json['student_id'] as String?,
     createdAt: _parseDate(json['created_at']),
+    programs:
+        (json['programs'] as List<dynamic>?)
+            ?.map((p) => p as String)
+            .toList(growable: false) ??
+        const <String>[],
+    thesisCount: (json['thesis_count'] as num?)?.toInt() ?? 0,
   );
 
   Map<String, dynamic> toJson() => {
@@ -138,6 +153,8 @@ class Author {
     'email': email,
     'student_id': studentId,
     'created_at': createdAt.toIso8601String(),
+    'programs': programs,
+    'thesis_count': thesisCount,
   };
 }
 
@@ -423,6 +440,12 @@ class User {
   final DateTime createdAt;
   final DateTime updatedAt;
 
+  /// For a faculty account, the adviser row that will be recorded on the
+  /// studies they submit. `/api/auth/me` supplies it; a student or admin has
+  /// neither.
+  final int? adviserId;
+  final String? adviserName;
+
   const User({
     required this.id,
     required this.username,
@@ -432,7 +455,28 @@ class User {
     required this.isActive,
     required this.createdAt,
     required this.updatedAt,
+    this.adviserId,
+    this.adviserName,
   });
+
+  /// Builds the signed-in account from `GET /api/auth/me`.
+  factory User.fromMe(Map<String, dynamic> json) {
+    final adviser = json['adviser'] as Map<String, dynamic>?;
+    return User(
+      id: json['id'] as int,
+      username: json['username'] as String,
+      email: json['email'] as String,
+      passwordHash: '',
+      role: json['role'] as String,
+      isActive: json['is_active'] as bool? ?? true,
+      createdAt:
+          DateTime.tryParse(json['created_at'] as String? ?? '') ??
+          DateTime.now(),
+      updatedAt: DateTime.now(),
+      adviserId: (adviser?['id'] as num?)?.toInt(),
+      adviserName: adviser?['name'] as String?,
+    );
+  }
 
   factory User.fromJson(Map<String, dynamic> json) {
     final created = _parseDate(json['created_at']);
@@ -448,6 +492,8 @@ class User {
       updatedAt: json['updated_at'] == null
           ? created
           : _parseDate(json['updated_at']),
+      adviserId: json['adviser_id'] as int?,
+      adviserName: json['adviser_name'] as String?,
     );
   }
 
@@ -460,6 +506,8 @@ class User {
     'is_active': isActive,
     'created_at': createdAt.toIso8601String(),
     'updated_at': updatedAt.toIso8601String(),
+    if (adviserId != null) 'adviser_id': adviserId,
+    if (adviserName != null) 'adviser_name': adviserName,
   };
 }
 

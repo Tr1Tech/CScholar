@@ -11,8 +11,8 @@ import 'package:frontend/presentation/widgets/material/neumorph_field.dart';
 import 'package:frontend/presentation/widgets/material/neumorph_controls.dart';
 import 'package:frontend/presentation/widgets/material/neumorph_select.dart';
 import 'package:frontend/presentation/widgets/material/clay_progress.dart';
-import 'package:frontend/presentation/widgets/material/clay_objects.dart';
 import 'package:frontend/presentation/widgets/material/glass_panel.dart';
+import 'package:frontend/presentation/widgets/common/selection_dialog.dart';
 import 'package:frontend/services/api_service.dart';
 import 'package:frontend/models/thesis.dart';
 import 'package:frontend/presentation/widgets/common/app_shell.dart';
@@ -44,7 +44,7 @@ class _AdminAddEditThesisScreenState
   AcademicYear? _year;
   String? _researchType;
   Adviser? _adviser;
-  Category? _category;
+  final Set<int> _categoryIds = {};
   final Set<int> _authorIds = {};
   bool _isSubmitting = false;
   bool _isUploadingPdf = false;
@@ -75,7 +75,7 @@ class _AdminAddEditThesisScreenState
       _year != null ||
       _researchType != null ||
       _adviser != null ||
-      _category != null ||
+      _categoryIds.isNotEmpty ||
       _authorIds.isNotEmpty ||
       _pdfUrl != null;
 
@@ -106,9 +106,9 @@ class _AdminAddEditThesisScreenState
         _adviser = thesis.advisers?.isNotEmpty == true
             ? thesis.advisers!.first
             : null;
-        _category = thesis.categories?.isNotEmpty == true
-            ? thesis.categories!.first
-            : null;
+        _categoryIds
+          ..clear()
+          ..addAll((thesis.categories ?? []).map((c) => c.id));
         _authorIds.clear();
         if (thesis.authors != null) {
           _authorIds.addAll(thesis.authors!.map((a) => a.id));
@@ -139,10 +139,11 @@ class _AdminAddEditThesisScreenState
     if (_program == null ||
         _year == null ||
         _researchType == null ||
-        _category == null ||
+        _adviser == null ||
+        _categoryIds.isEmpty ||
         _authorIds.isEmpty) {
       setState(
-        () => _submitError = 'Please select a program, academic year, research type, category, and at least one author.',
+        () => _submitError = 'Please select a program, academic year, research type, adviser, at least one category, and at least one author.',
       );
       return;
     }
@@ -162,7 +163,7 @@ class _AdminAddEditThesisScreenState
           researchType: _researchType!,
           authorIds: _authorIds.toList(),
           adviserId: _adviser?.id,
-          categoryIds: [_category!.id],
+          categoryIds: _categoryIds.toList(),
           keywordTerms: _keywordsCtrl.text
               .split(RegExp(r'[,;]'))
               .map((e) => e.trim())
@@ -231,9 +232,7 @@ class _AdminAddEditThesisScreenState
       decoration: BoxDecoration(
         color: CScholarColors.errorLight,
         borderRadius: BorderRadius.circular(CScholarRadius.md),
-        border: Border.all(
-          color: CScholarColors.error.withValues(alpha: 0.3),
-        ),
+        border: Border.all(color: CScholarColors.error.withValues(alpha: 0.3)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -303,7 +302,8 @@ class _AdminAddEditThesisScreenState
               NeumorphField(
                 controller: reasonCtrl,
                 label: 'Reason *',
-                hintText: 'Why must this record cease to exist? (10+ characters)',
+                hintText:
+                    'Why must this record cease to exist? (10+ characters)',
                 minLines: 2,
                 maxLines: 3,
                 errorText: reasonError,
@@ -329,7 +329,8 @@ class _AdminAddEditThesisScreenState
                 final typed = confirmCtrl.text.trim();
                 if (reason.length < 10) {
                   setDialog(
-                    () => reasonError = 'Give a reason of at least 10 characters',
+                    () =>
+                        reasonError = 'Give a reason of at least 10 characters',
                   );
                   return;
                 }
@@ -368,8 +369,7 @@ class _AdminAddEditThesisScreenState
           content: Text(
             userFacingError(
               e,
-              fallback:
-                  "The record wasn't purged. Check your connection and try again.",
+              fallback: "The record wasn't purged. Check your connection and try again.",
             ),
           ),
         ),
@@ -607,36 +607,30 @@ class _AdminAddEditThesisScreenState
 
                     const SizedBox(height: 20),
 
-                    // Grid 2: Research Type & Adviser (options from the database)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _fieldLabel('RESEARCH TYPE', isRequired: true),
-                              const SizedBox(height: 6),
-                              _researchTypeDropdown(),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 18),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _fieldLabel('ADVISER', isRequired: false),
-                              const SizedBox(height: 6),
-                              _adviserDropdown(),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                    // Research type is a classification, like program and year.
+                    _fieldLabel('RESEARCH TYPE', isRequired: true),
+                    const SizedBox(height: 6),
+                    _researchTypeDropdown(),
 
                     const SizedBox(height: 20),
 
-                    // Authors (selected from the database)
+                    // Categories: more than one, for every role.
+                    _fieldLabel('CATEGORIES', isRequired: true),
+                    const SizedBox(height: 6),
+                    _categoriesField(),
+
+                    const SizedBox(height: 20),
+
+                    _fieldLabel('KEYWORDS / TAGS', isRequired: false),
+                    const SizedBox(height: 6),
+                    NeumorphField(
+                      controller: _keywordsCtrl,
+                      hintText: 'comma or semicolon; separated, keywords',
+                    ),
+
+                    const SizedBox(height: 24),
+
+                    // People: authors first, then the adviser.
                     Row(
                       children: [
                         Expanded(
@@ -665,42 +659,18 @@ class _AdminAddEditThesisScreenState
                       ],
                     ),
                     const SizedBox(height: 6),
-                    _authorsPicker(),
+                    _authorsField(),
 
                     const SizedBox(height: 20),
 
-                    // Primary Category & Keywords
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _fieldLabel('PRIMARY CATEGORY', isRequired: true),
-                              const SizedBox(height: 6),
-                              _categoryDropdown(),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 18),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              _fieldLabel('KEYWORDS / TAGS', isRequired: false),
-                              const SizedBox(height: 6),
-                              NeumorphField(
-                                controller: _keywordsCtrl,
-                                hintText:
-                                    'comma or semicolon; separated, keywords',
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
+                    _fieldLabel('ADVISER', isRequired: true),
+                    const SizedBox(height: 6),
+                    _adviserField(),
 
-                    // PDF Upload Section
+                    const SizedBox(height: 24),
+
+                    // The manuscript is deliberately the last field, after the
+                    // people it belongs to.
                     _fieldLabel('PDF MANUSCRIPT', isRequired: false),
                     const SizedBox(height: 6),
                     _pdfUploadSection(),
@@ -1091,25 +1061,40 @@ class _AdminAddEditThesisScreenState
     );
   }
 
-  Widget _adviserDropdown() {
+  Widget _adviserField() {
     return Consumer(
       builder: (context, ref, _) {
         final advisersAsync = ref.watch(advisersProvider);
         return advisersAsync.when(
           data: (advisers) {
-            if (advisers.isEmpty) return const Text('No advisers available');
-            return NeumorphSelect<Adviser>(
-              initialValue:
-                  _adviser != null && advisers.any((a) => a.id == _adviser!.id)
-                  ? advisers.firstWhere((a) => a.id == _adviser!.id)
-                  : null,
-              items: advisers
-                  .map(
-                    (a) => DropdownMenuItem(value: a, child: Text(a.fullName)),
-                  )
-                  .toList(),
-              onChanged: (v) => setState(() => _adviser = v),
-              hintText: 'Select adviser (optional)',
+            Adviser? selected;
+            for (final adviser in advisers) {
+              if (_adviser != null && adviser.id == _adviser!.id) {
+                selected = adviser;
+                break;
+              }
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                AdviserField(
+                  name: selected?.fullName,
+                  subtitle: selected == null
+                      ? 'Required on every record'
+                      : 'Advises ${selected.thesisCount} '
+                            '${selected.thesisCount == 1 ? 'study' : 'studies'}',
+                  onTap: () => _openAdviserDialog(advisers),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Required on every thesis record. Advisers can be changed here.',
+                  style: CScholarTextStyles.body(
+                    11.5,
+                    FontWeight.w400,
+                    CScholarColors.textHint,
+                  ),
+                ),
+              ],
             );
           },
           loading: _formLoading,
@@ -1125,27 +1110,57 @@ class _AdminAddEditThesisScreenState
     );
   }
 
-  Widget _categoryDropdown() {
+  Future<void> _openAdviserDialog(List<Adviser> advisers) async {
+    final result = await showSelectionDialog(
+      context,
+      title: 'Select adviser',
+      searchHint: 'Search advisers by name',
+      options: [
+        for (final adviser in advisers)
+          SelectionOption(
+            id: adviser.id,
+            label: adviser.fullName,
+            subtitle:
+                'Advises ${adviser.thesisCount} '
+                '${adviser.thesisCount == 1 ? 'study' : 'studies'}',
+          ),
+      ],
+      selected: {if (_adviser != null) _adviser!.id},
+      multiSelect: false,
+      maxWidth: 520,
+      applyNoun: 'adviser',
+      emptyTitle: 'No adviser matches',
+    );
+    if (result == null || result.isEmpty || !mounted) return;
+    final id = result.first;
+    for (final adviser in advisers) {
+      if (adviser.id == id) {
+        setState(() => _adviser = adviser);
+        return;
+      }
+    }
+  }
+
+  Widget _categoriesField() {
     return Consumer(
       builder: (context, ref, _) {
         final categoriesAsync = ref.watch(categoriesProvider);
         return categoriesAsync.when(
           data: (categories) {
-            if (categories.isEmpty) {
-              return const Text('No categories available');
-            }
-            return NeumorphSelect<Category>(
-              initialValue:
-                  _category != null &&
-                      categories.any((c) => c.id == _category!.id)
-                  ? categories.firstWhere((c) => c.id == _category!.id)
-                  : null,
-              items: categories
-                  .map((c) => DropdownMenuItem(value: c, child: Text(c.name)))
-                  .toList(),
-              onChanged: (v) => setState(() => _category = v),
-              validator: (v) => v == null ? 'Select a category' : null,
-              hintText: 'Select category',
+            final byId = {for (final c in categories) c.id: c};
+            final selected = [
+              for (final id in _categoryIds)
+                if (byId[id] != null) byId[id]!.name,
+            ];
+            return SelectionField(
+              values: selected,
+              emptyLabel: 'Choose categories',
+              subtitle: 'Choose all that apply',
+              icon: Icons.category_outlined,
+              onTap: () => _openCategoryDialog(categories),
+              onRemove: (name) => setState(
+                () => _categoryIds.removeWhere((id) => byId[id]?.name == name),
+              ),
             );
           },
           loading: _formLoading,
@@ -1161,6 +1176,34 @@ class _AdminAddEditThesisScreenState
     );
   }
 
+  Future<void> _openCategoryDialog(List<Category> categories) async {
+    final result = await showSelectionDialog(
+      context,
+      title: 'Select categories',
+      searchHint: 'Search categories',
+      options: [
+        for (final category in categories)
+          SelectionOption(
+            id: category.id,
+            label: category.name,
+            subtitle:
+                '${category.thesisCount} '
+                '${category.thesisCount == 1 ? 'study' : 'studies'}',
+          ),
+      ],
+      selected: _categoryIds,
+      maxWidth: 460,
+      applyNoun: 'category',
+      emptyTitle: 'No category matches',
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _categoryIds
+        ..clear()
+        ..addAll(result);
+    });
+  }
+
   Future<void> _addAuthor() async {
     final author = await showNewAuthorDialog(context);
     if (author == null || !mounted) return;
@@ -1169,14 +1212,28 @@ class _AdminAddEditThesisScreenState
     setState(() => _authorIds.add(author.id));
   }
 
-  Widget _authorsPicker() {
+  Widget _authorsField() {
     return Consumer(
       builder: (context, ref, _) {
         final authorsAsync = ref.watch(authorsProvider);
         return authorsAsync.when(
           data: (authors) {
-            if (authors.isEmpty) return const Text('No authors available');
-            return _authorChips(authors);
+            final byId = {for (final a in authors) a.id: a};
+            final selected = [
+              for (final id in _authorIds)
+                if (byId[id] != null) byId[id]!.fullName,
+            ];
+            return SelectionField(
+              values: selected,
+              emptyLabel: 'Search or select authors',
+              subtitle: 'Filter by program',
+              icon: Icons.people_outline,
+              onTap: () => _openAuthorDialog(authors),
+              onRemove: (name) => setState(
+                () =>
+                    _authorIds.removeWhere((id) => byId[id]?.fullName == name),
+              ),
+            );
           },
           loading: _formLoading,
           error: (err, _) => InlineRetry(
@@ -1191,41 +1248,33 @@ class _AdminAddEditThesisScreenState
     );
   }
 
-  Widget _authorChips(List<Author> authors) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: authors.map((a) {
-            final selected = _authorIds.contains(a.id);
-            return ClayChip(
-              label: a.fullName,
-              selected: selected,
-              onTap: () => setState(() {
-                if (selected) {
-                  _authorIds.remove(a.id);
-                } else {
-                  _authorIds.add(a.id);
-                }
-              }),
-            );
-          }).toList(),
-        ),
-        if (_authorIds.isEmpty)
-          Padding(
-            padding: const EdgeInsets.only(top: 6),
-            child: Text(
-              'No authors selected yet',
-              style: CScholarTextStyles.body(
-                12,
-                FontWeight.w500,
-                CScholarColors.textMuted,
-              ),
-            ),
+  Future<void> _openAuthorDialog(List<Author> authors) async {
+    final result = await showSelectionDialog(
+      context,
+      title: 'Select authors',
+      searchHint: 'Search authors by name',
+      options: [
+        for (final author in authors)
+          SelectionOption(
+            id: author.id,
+            label: author.fullName,
+            subtitle:
+                '${author.programs.isEmpty ? '' : '${author.programs.join(', ')} · '}'
+                '${author.thesisCount} '
+                '${author.thesisCount == 1 ? 'study' : 'studies'}',
+            groups: author.programs,
           ),
       ],
+      selected: _authorIds,
+      maxWidth: 560,
+      applyNoun: 'author',
+      emptyTitle: 'No author matches',
     );
+    if (result == null || !mounted) return;
+    setState(() {
+      _authorIds
+        ..clear()
+        ..addAll(result);
+    });
   }
 }

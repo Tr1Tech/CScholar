@@ -378,7 +378,7 @@ def update_user_active(user_id: int, data: UpdateUserActiveRequest = Body(defaul
 @router.get("/api/auth/me", dependencies=[Depends(login_required)], tags=["Auth"])
 def me(request: Request):
     user = request.state.current_user
-    return {
+    payload = {
         "id": user["id"],
         "username": user["username"],
         "email": user["email"],
@@ -387,6 +387,19 @@ def me(request: Request):
         "created_at": user["created_at"].isoformat() if user["created_at"] else None,
         "updated_at": user["updated_at"].isoformat() if user["updated_at"] else None,
     }
+    # A faculty submission is always advised by the signed-in account, so the
+    # form shows that adviser read-only. Read-only lookup: submitting is what
+    # provisions the row.
+    if user["role"] == "faculty":
+        adviser = db.find_adviser_by_email(user["email"])
+        if adviser:
+            name = " ".join(
+                part for part in (
+                    adviser["first_name"], adviser["middle_name"], adviser["last_name"]
+                ) if part
+            ).strip()
+            payload["adviser"] = {"id": adviser["id"], "name": name}
+    return payload
 
 
 @router.get("/api/theses/{thesis_id}/pdf", tags=["Theses"])

@@ -1022,13 +1022,26 @@ def list_authors(include_email=True):
     name list. Student addresses are personal data and used to be served to
     anonymous visitors; ``include_email`` keeps them for the admin screens
     that actually edit them.
+
+    ``programs`` and ``thesis_count`` are derived from the studies each author
+    is credited on, so the selection dialog can filter by program without an
+    ``authors.program`` column. They are read-only.
     """
     conn = get_conn()
     try:
         with conn.cursor() as cur:
             cur.execute(
-                "SELECT id, first_name, middle_name, last_name, email, created_at "
-                "FROM authors ORDER BY last_name, first_name"
+                "SELECT a.id, a.first_name, a.middle_name, a.last_name, a.email, "
+                "       a.created_at, "
+                "       COUNT(DISTINCT ta.thesis_id) AS thesis_count, "
+                "       COALESCE(array_agg(DISTINCT p.code) "
+                "                FILTER (WHERE p.code IS NOT NULL), '{}') AS programs "
+                "FROM authors a "
+                "LEFT JOIN thesis_authors ta ON ta.author_id = a.id "
+                "LEFT JOIN theses t ON t.id = ta.thesis_id "
+                "LEFT JOIN programs p ON p.id = t.program_id "
+                "GROUP BY a.id "
+                "ORDER BY a.last_name, a.first_name"
             )
             rows = []
             for r in cur.fetchall():
@@ -1038,11 +1051,41 @@ def list_authors(include_email=True):
                     "middle_name": r[2],
                     "last_name": r[3],
                     "created_at": r[5].isoformat() if r[5] else None,
+                    "thesis_count": r[6] or 0,
+                    "programs": sorted(r[7] or []),
                 }
                 if include_email:
                     row["email"] = r[4]
                 rows.append(row)
             return rows
+    finally:
+        put_conn(conn)
+
+
+def find_adviser_by_email(email):
+    """Return the adviser row linked to this faculty email, without creating.
+
+    ``ensure_adviser_for_email`` provisions a row when a faculty member first
+    submits. This read-only twin lets ``/api/auth/me`` show the name that will
+    be recorded, without a GET having a side effect.
+    """
+    conn = get_conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT id, first_name, middle_name, last_name FROM advisers "
+                "WHERE LOWER(email) = LOWER(%s) ORDER BY id LIMIT 1",
+                (email,),
+            )
+            row = cur.fetchone()
+            if not row:
+                return None
+            return {
+                "id": row[0],
+                "first_name": row[1],
+                "middle_name": row[2],
+                "last_name": row[3],
+            }
     finally:
         put_conn(conn)
 

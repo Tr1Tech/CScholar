@@ -23,8 +23,12 @@ class GlassDialog extends StatelessWidget {
     this.title,
     required this.content,
     this.actions = const [],
-    this.insetPadding = const EdgeInsets.symmetric(horizontal: 40, vertical: 24),
+    this.insetPadding = const EdgeInsets.symmetric(
+      horizontal: 40,
+      vertical: 24,
+    ),
     this.radius = CScholarRadius.softSheet,
+    this.maxWidth = 520,
     this.fill,
     this.shadows,
     this.borderColor,
@@ -38,6 +42,10 @@ class GlassDialog extends StatelessWidget {
   /// without every desktop dialog inheriting that geometry.
   final EdgeInsets insetPadding;
   final double radius;
+
+  /// Reading width cap. 520 is the default; a list dialog that carries a
+  /// search box and a filter row may ask for a little more.
+  final double maxWidth;
   final Color? fill;
   final List<BoxShadow>? shadows;
   final Color? borderColor;
@@ -52,7 +60,7 @@ class GlassDialog extends StatelessWidget {
       // width then stretches every form dialog edge to edge. Cap the surface
       // at a comfortable reading width (AlertDialog's own 560 is close).
       child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 520),
+        constraints: BoxConstraints(maxWidth: maxWidth),
         child: GlassPanel(
           radius: radius,
           fill: fill ?? CScholarMaterial.glassChrome,
@@ -144,7 +152,9 @@ class GlassPanel extends StatelessWidget {
 
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: flat ? CScholarMaterial.clay : (fill ?? CScholarMaterial.glassChrome),
+        color: flat
+            ? CScholarMaterial.clay
+            : (fill ?? CScholarMaterial.glassChrome),
         borderRadius: borderRadius,
         border: Border.all(
           color: flat

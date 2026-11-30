@@ -56,18 +56,7 @@ class AuthNotifier extends Notifier<AsyncValue<User?>> {
       ref.read(apiServiceProvider).setToken(token);
       // Get user profile
       final userData = await _authApi.me();
-      final user = User(
-        id: userData['id'] as int,
-        username: userData['username'] as String,
-        email: userData['email'] as String,
-        passwordHash: '',
-        role: userData['role'] as String,
-        isActive: userData['is_active'] as bool? ?? true,
-        createdAt:
-            DateTime.tryParse(userData['created_at'] as String? ?? '') ??
-            DateTime.now(),
-        updatedAt: DateTime.now(),
-      );
+      final user = User.fromMe(userData);
       // Merge this device's pre-account bookmarks/history before the account
       // scope flips, so the first server read already sees them.
       await runLegacyAccountStateImport(
@@ -148,18 +137,7 @@ class AuthNotifier extends Notifier<AsyncValue<User?>> {
       ref.read(apiServiceProvider).setToken(token);
       try {
         final userData = await _authApi.me();
-        final user = User(
-          id: userData['id'] as int,
-          username: userData['username'] as String,
-          email: userData['email'] as String,
-          passwordHash: '',
-          role: userData['role'] as String,
-          isActive: userData['is_active'] as bool? ?? true,
-          createdAt:
-              DateTime.tryParse(userData['created_at'] as String? ?? '') ??
-              DateTime.now(),
-          updatedAt: DateTime.now(),
-        );
+        final user = User.fromMe(userData);
         // Restoring a session is the other moment the account scope flips, so
         // the legacy device lists get their one-time merge here too.
         await runLegacyAccountStateImport(

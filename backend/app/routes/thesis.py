@@ -449,6 +449,16 @@ def create_thesis(request: Request, data: ThesisCreateRequest = Body(default=Non
         if not data.get(field):
             raise HTTPException(status_code=400, detail=f"{field} is required")
 
+    # A study is credited to at least one author and tagged with at least one
+    # category. These are N:N links, so "required" means a non-empty list, not
+    # a nullable column.
+    if not data.get("author_ids"):
+        raise HTTPException(status_code=400, detail="author_ids must list at least one author")
+    if not data.get("category_ids"):
+        raise HTTPException(
+            status_code=400, detail="category_ids must list at least one category"
+        )
+
     # Validate foreign keys before insert. Without this, a missing program or
     # academic year (easy to hit on a fresh database with empty dropdowns)
     # surfaces as a ForeignKeyViolation and a 500 instead of a usable error.
@@ -470,13 +480,15 @@ def create_thesis(request: Request, data: ThesisCreateRequest = Body(default=Non
         if status not in ("draft", "approved", "published", "archived"):
             raise HTTPException(status_code=400, detail="Invalid status")
         data_adviser_id = data.get("adviser_id")
-        if data_adviser_id is not None:
-            try:
-                data_adviser_id = int(data_adviser_id)
-            except (TypeError, ValueError):
-                raise HTTPException(status_code=400, detail="adviser_id must be an integer")
-            if not db.get_adviser_by_id(data_adviser_id):
-                raise HTTPException(status_code=404, detail="Adviser not found")
+        if data_adviser_id is None:
+            # Every record has an adviser. Faculty auto-assign, admin chooses.
+            raise HTTPException(status_code=400, detail="adviser_id is required")
+        try:
+            data_adviser_id = int(data_adviser_id)
+        except (TypeError, ValueError):
+            raise HTTPException(status_code=400, detail="adviser_id must be an integer")
+        if not db.get_adviser_by_id(data_adviser_id):
+            raise HTTPException(status_code=404, detail="Adviser not found")
 
     faculty_pdf_url = None
     if role == "faculty" and data.get("pdf_url"):
@@ -583,15 +595,16 @@ def update_thesis(id: int, request: Request, data: ThesisUpdateRequest = Body(de
         if "adviser_id" in data:
             primary = data.pop("adviser_id")
             if primary is None:
-                data["adviser_id"] = None
-            else:
-                try:
-                    primary = int(primary)
-                except (TypeError, ValueError):
-                    raise HTTPException(status_code=400, detail="adviser_id must be an integer")
-                if not db.get_adviser_by_id(primary):
-                    raise HTTPException(status_code=404, detail="Adviser not found")
-                data["adviser_id"] = primary
+                # Clearing the adviser would leave a record with none, which
+                # the create path no longer allows either.
+                raise HTTPException(status_code=400, detail="adviser_id is required")
+            try:
+                primary = int(primary)
+            except (TypeError, ValueError):
+                raise HTTPException(status_code=400, detail="adviser_id must be an integer")
+            if not db.get_adviser_by_id(primary):
+                raise HTTPException(status_code=404, detail="Adviser not found")
+            data["adviser_id"] = primary
 
         # Status changes are admin decisions: stamp who released it and record
         # the decision in the review trail. The DB layer sets approved_at and
@@ -605,6 +618,13 @@ def update_thesis(id: int, request: Request, data: ThesisUpdateRequest = Body(de
         "draft", "approved", "published", "archived"
     ):
         raise HTTPException(status_code=400, detail="Invalid status")
+
+    if "author_ids" in data and not data["author_ids"]:
+        raise HTTPException(status_code=400, detail="author_ids must list at least one author")
+    if "category_ids" in data and not data["category_ids"]:
+        raise HTTPException(
+            status_code=400, detail="category_ids must list at least one category"
+        )
 
     try:
         db.update_thesis(id, **data)

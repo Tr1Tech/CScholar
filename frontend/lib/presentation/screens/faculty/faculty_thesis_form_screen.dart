@@ -15,7 +15,7 @@ import 'package:frontend/models/thesis.dart';
 import 'package:frontend/services/api_service.dart';
 import 'package:frontend/presentation/widgets/common/app_shell.dart';
 import 'package:frontend/presentation/widgets/common/cscholar_card.dart';
-import 'package:frontend/presentation/widgets/material/glass_panel.dart';
+import 'package:frontend/presentation/widgets/common/selection_dialog.dart';
 import 'package:frontend/presentation/widgets/common/page_header.dart';
 import 'package:frontend/presentation/widgets/common/empty_state.dart';
 import 'package:frontend/presentation/widgets/common/motion.dart';
@@ -170,10 +170,8 @@ class _FacultyThesisFormScreenState
                     const SizedBox(height: 16),
                     _yearField(),
                     const SizedBox(height: 16),
-                    _adviserField(),
-                    const SizedBox(height: 16),
-                    _authorsField(),
-                    const SizedBox(height: 16),
+                    // Classification first: categories and keywords describe
+                    // the study before its people do.
                     _categoriesField(),
                     const SizedBox(height: 16),
                     _label('Keywords (comma or semicolon separated)'),
@@ -182,6 +180,11 @@ class _FacultyThesisFormScreenState
                       hintText: 'e.g. machine learning; OCR, summarization',
                     ),
                     const SizedBox(height: 16),
+                    _authorsField(),
+                    const SizedBox(height: 16),
+                    _adviserField(),
+                    const SizedBox(height: 16),
+                    // The manuscript is deliberately the last field.
                     _label('Manuscript (PDF, optional)'),
                     _manuscriptRow(),
                     const SizedBox(height: 24),
@@ -343,58 +346,26 @@ class _FacultyThesisFormScreenState
 
   Widget _adviserField() {
     final me = ref.watch(currentUserProvider);
+    // Always the signed-in faculty member: the API records this account's
+    // adviser row and ignores any adviser the client sends. Read-only here so
+    // the form cannot imply a choice that does not exist.
+    final name = me?.adviserName ?? me?.username ?? 'You';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _label('Adviser'),
-        // Fixed: the submitter is always recorded as the adviser.
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
-          decoration: BoxDecoration(
-            color: CScholarColors.primaryGreen.withValues(alpha: 0.08),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(
-              color: CScholarColors.primaryGreen.withValues(alpha: 0.3),
-            ),
-          ),
-          child: Row(
-            children: [
-              Icon(
-                Icons.person_outline,
-                size: 20,
-                color: CScholarColors.primaryGreen,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      me?.username ?? 'You',
-                      style: CScholarTextStyles.body(
-                        13,
-                        FontWeight.w600,
-                        CScholarColors.textPrimary,
-                      ),
-                    ),
-                    Text(
-                      'Adviser (you)',
-                      style: CScholarTextStyles.body(
-                        11.5,
-                        FontWeight.w400,
-                        CScholarColors.textMuted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Icon(
-                Icons.lock_outline,
-                size: 16,
-                color: CScholarColors.textMuted,
-              ),
-            ],
+        _label('Adviser *'),
+        AdviserField(
+          name: name,
+          subtitle: 'You are the adviser on this record',
+          locked: true,
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'Set automatically to your faculty account. It cannot be changed here.',
+          style: CScholarTextStyles.body(
+            11.5,
+            FontWeight.w400,
+            CScholarColors.textMuted,
           ),
         ),
       ],
@@ -414,7 +385,9 @@ class _FacultyThesisFormScreenState
       children: [
         Row(
           children: [
-            Expanded(child: _label('Authors (${_authorIds.length} selected)')),
+            Expanded(
+              child: _label('Authors * (${_authorIds.length} selected)'),
+            ),
             Flexible(
               child: TextButton.icon(
                 style: TextButton.styleFrom(
@@ -434,18 +407,24 @@ class _FacultyThesisFormScreenState
           ],
         ),
         authors.when(
-          data: (list) => NeumorphButton(
-            onPressed: () => _pickMany(
-              title: 'Select Authors',
-              items: {for (final a in list) a.id: a.fullName},
-              selected: _authorIds,
-            ),
-            icon: Icons.people_outline,
-            gel: false,
-            label: _authorIds.isEmpty
-                ? 'Choose authors'
-                : '${_authorIds.length} chosen',
-          ),
+          data: (list) {
+            final byId = {for (final a in list) a.id: a};
+            final selected = [
+              for (final id in _authorIds)
+                if (byId[id] != null) byId[id]!.fullName,
+            ];
+            return SelectionField(
+              values: selected,
+              emptyLabel: 'Search or select authors',
+              subtitle: 'Filter by program',
+              icon: Icons.people_outline,
+              onTap: () => _openAuthorDialog(list),
+              onRemove: (name) => setState(
+                () =>
+                    _authorIds.removeWhere((id) => byId[id]?.fullName == name),
+              ),
+            );
+          },
           loading: () => const ClayLoader(height: 8),
           error: (e, _) => InlineRetry(
             message: userFacingError(
@@ -459,25 +438,60 @@ class _FacultyThesisFormScreenState
     );
   }
 
+  Future<void> _openAuthorDialog(List<Author> authors) async {
+    final result = await showSelectionDialog(
+      context,
+      title: 'Select authors',
+      searchHint: 'Search authors by name',
+      options: [
+        for (final author in authors)
+          SelectionOption(
+            id: author.id,
+            label: author.fullName,
+            subtitle:
+                '${author.programs.isEmpty ? '' : '${author.programs.join(', ')} · '}'
+                '${author.thesisCount} '
+                '${author.thesisCount == 1 ? 'study' : 'studies'}',
+            groups: author.programs,
+          ),
+      ],
+      selected: _authorIds,
+      maxWidth: 560,
+      applyNoun: 'author',
+      emptyTitle: 'No author matches',
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _authorIds
+        ..clear()
+        ..addAll(result);
+    });
+  }
+
   Widget _categoriesField() {
     final categories = ref.watch(categoriesProvider);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _label('Categories (${_categoryIds.length} selected)'),
+        _label('Categories * (${_categoryIds.length} selected)'),
         categories.when(
-          data: (list) => NeumorphButton(
-            onPressed: () => _pickMany(
-              title: 'Select Categories',
-              items: {for (final c in list) c.id: c.name},
-              selected: _categoryIds,
-            ),
-            icon: Icons.category_outlined,
-            gel: false,
-            label: _categoryIds.isEmpty
-                ? 'Choose categories'
-                : '${_categoryIds.length} chosen',
-          ),
+          data: (list) {
+            final byId = {for (final c in list) c.id: c};
+            final selected = [
+              for (final id in _categoryIds)
+                if (byId[id] != null) byId[id]!.name,
+            ];
+            return SelectionField(
+              values: selected,
+              emptyLabel: 'Choose categories',
+              subtitle: 'Choose all that apply',
+              icon: Icons.category_outlined,
+              onTap: () => _openCategoryDialog(list),
+              onRemove: (name) => setState(
+                () => _categoryIds.removeWhere((id) => byId[id]?.name == name),
+              ),
+            );
+          },
           loading: () => const ClayLoader(height: 8),
           error: (e, _) => InlineRetry(
             message: userFacingError(
@@ -489,6 +503,34 @@ class _FacultyThesisFormScreenState
         ),
       ],
     );
+  }
+
+  Future<void> _openCategoryDialog(List<Category> categories) async {
+    final result = await showSelectionDialog(
+      context,
+      title: 'Select categories',
+      searchHint: 'Search categories',
+      options: [
+        for (final category in categories)
+          SelectionOption(
+            id: category.id,
+            label: category.name,
+            subtitle:
+                '${category.thesisCount} '
+                '${category.thesisCount == 1 ? 'study' : 'studies'}',
+          ),
+      ],
+      selected: _categoryIds,
+      maxWidth: 460,
+      applyNoun: 'category',
+      emptyTitle: 'No category matches',
+    );
+    if (result == null || !mounted) return;
+    setState(() {
+      _categoryIds
+        ..clear()
+        ..addAll(result);
+    });
   }
 
   Widget _manuscriptRow() {
@@ -623,75 +665,16 @@ class _FacultyThesisFormScreenState
     }
   }
 
-  Future<void> _pickMany({
-    required String title,
-    required Map<int, String> items,
-    required Set<int> selected,
-  }) async {
-    final temp = Set<int>.from(selected);
-    await showClayDialog(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialog) => GlassDialog(
-          title: Text(title, style: const TextStyle(fontSize: 16)),
-          content: SizedBox(
-            width: 380,
-            height: 380,
-            // Every row is a ListTile under the hood and paints its ink on the
-            // nearest Material ancestor. The dialog shell is a DecoratedBox
-            // (GlassPanel), which would swallow that ink — and assert in
-            // debug — so the scroll area seats its own transparent ink
-            // surface, the same contract as the sidebar's Log Out row.
-            child: Material(
-              type: MaterialType.transparency,
-              child: ListView(
-                children: items.entries
-                    // control-exempt: category multi-picker keeps the native
-                    // CheckboxListTile row (accessible checked state); the
-                    // dialog shell itself is GlassDialog.
-                    .map(
-                      (e) => CheckboxListTile(
-                        dense: true,
-                        title: Text(
-                          e.value,
-                          style: const TextStyle(fontSize: 13),
-                        ),
-                        value: temp.contains(e.key),
-                        onChanged: (v) => setDialog(
-                          () =>
-                              v == true ? temp.add(e.key) : temp.remove(e.key),
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
-          ),
-          actions: [
-            NeumorphButton(
-              onPressed: () => Navigator.pop(ctx),
-              label: 'Cancel',
-              gel: false,
-            ),
-            NeumorphButton(
-              onPressed: () {
-                setState(() {
-                  selected
-                    ..clear()
-                    ..addAll(temp);
-                });
-                Navigator.pop(ctx);
-              },
-              label: 'Done',
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
+    if (_authorIds.isEmpty || _categoryIds.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Select at least one author and one category.'),
+        ),
+      );
+      return;
+    }
     if (_uploadingPdf) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Wait for the PDF upload to finish')),
