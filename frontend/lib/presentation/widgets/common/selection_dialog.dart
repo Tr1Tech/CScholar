@@ -883,13 +883,18 @@ class _MoreChip extends StatelessWidget {
           child: Container(
             height: 32,
             padding: const EdgeInsets.symmetric(horizontal: 10),
-            alignment: Alignment.center,
-            child: Text(
-              label,
-              style: CScholarTextStyles.body(
-                11,
-                FontWeight.w700,
-                CScholarColors.textSecondary,
+            // widthFactor 1: the chip hugs its label. Without it the Center
+            // expands to the Wrap's full line, which wraps the chip onto a
+            // line of its own and stretches it edge to edge.
+            child: Center(
+              widthFactor: 1,
+              child: Text(
+                label,
+                style: CScholarTextStyles.body(
+                  11,
+                  FontWeight.w700,
+                  CScholarColors.textSecondary,
+                ),
               ),
             ),
           ),

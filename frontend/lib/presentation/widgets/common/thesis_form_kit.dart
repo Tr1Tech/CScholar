@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:frontend/core/constants/cscholar_constants.dart';
 import 'package:frontend/core/material/material_tokens.dart';
+import 'package:frontend/presentation/widgets/material/neumorph_controls.dart';
 
 /// The thesis form's shared skeleton, used by the admin and faculty screens.
 ///
@@ -167,8 +168,9 @@ class ThesisFormHint extends StatelessWidget {
 }
 
 /// The manuscript row: a coral file tile, the name and size, and one ghost
-/// action. Empty, it reads as a single "Choose PDF" row instead of a large
-/// drop zone.
+/// The manuscript uploader. Empty, it is the full upload box (cloud glyph,
+/// helper copy, one Choose PDF action); with a file, the same panel collapses
+/// to a file row with its size and a remove control.
 class ThesisFileField extends StatelessWidget {
   const ThesisFileField({
     super.key,
@@ -176,92 +178,119 @@ class ThesisFileField extends StatelessWidget {
     this.fileMeta,
     this.uploading = false,
     this.onPick,
-    this.emptyLabel = 'Choose PDF',
-    this.actionLabel = 'Replace',
+    this.onRemove,
   });
 
   final String? fileName;
   final String? fileMeta;
   final bool uploading;
   final VoidCallback? onPick;
-  final String emptyLabel;
-  final String actionLabel;
+
+  /// Null hides the remove control (a faculty edit cannot unlink a PDF).
+  final VoidCallback? onRemove;
 
   @override
   Widget build(BuildContext context) {
     final hasFile = fileName != null && !uploading;
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 11),
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: CScholarMaterial.clayDeep,
         borderRadius: BorderRadius.circular(CScholarRadius.lg),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 34,
-            height: 38,
-            decoration: BoxDecoration(
-              color: CScholarColors.errorLight,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Icon(
-              Icons.description_outlined,
-              size: 17,
-              color: CScholarColors.error,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: hasFile
+          ? Row(
               children: [
-                Text(
-                  uploading
-                      ? 'Uploading PDF…'
-                      : (hasFile ? fileName! : 'No manuscript attached'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: CScholarTextStyles.body(
-                    12,
-                    FontWeight.w700,
-                    CScholarColors.textPrimary,
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: BoxDecoration(
+                    color: CScholarColors.primaryGreenVeryLight,
+                    borderRadius: BorderRadius.circular(CScholarRadius.md),
+                  ),
+                  child: Icon(
+                    Icons.picture_as_pdf,
+                    size: 24,
+                    color: CScholarColors.primaryGreen,
                   ),
                 ),
-                const SizedBox(height: 1),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        fileName!,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: CScholarTextStyles.body(
+                          13,
+                          FontWeight.w600,
+                          CScholarColors.textPrimary,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        fileMeta ?? 'File attached',
+                        style: CScholarTextStyles.body(
+                          11.5,
+                          FontWeight.w400,
+                          CScholarColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (onRemove != null)
+                  NeumorphIconButton(
+                    onPressed: onRemove,
+                    icon: Icons.close,
+                    size: 36,
+                    tooltip: 'Remove PDF',
+                  ),
+              ],
+            )
+          : Column(
+              children: [
+                Icon(
+                  Icons.cloud_upload_outlined,
+                  size: 36,
+                  color: CScholarColors.textHint,
+                ),
+                const SizedBox(height: 8),
                 Text(
-                  uploading
-                      ? 'Please wait'
-                      : (hasFile
-                            ? (fileMeta ?? 'File attached')
-                            : 'PDF up to 50 MB'),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+                  'Upload PDF manuscript (optional)',
                   style: CScholarTextStyles.body(
-                    10.5,
-                    FontWeight.w400,
+                    13,
+                    FontWeight.w500,
                     CScholarColors.textSecondary,
                   ),
                 ),
+                const SizedBox(height: 4),
+                Text(
+                  'Max 50MB. PDF will be stored and linked to this thesis.',
+                  textAlign: TextAlign.center,
+                  style: CScholarTextStyles.body(
+                    11.5,
+                    FontWeight.w400,
+                    CScholarColors.textHint,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (uploading)
+                  const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                else
+                  NeumorphButton(
+                    onPressed: onPick,
+                    icon: Icons.upload_file,
+                    label: 'Choose PDF',
+                  ),
               ],
             ),
-          ),
-          const SizedBox(width: 10),
-          if (uploading)
-            const SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          else
-            Flexible(
-              child: _GhostButton(
-                label: hasFile ? actionLabel : emptyLabel,
-                onPressed: onPick,
-              ),
-            ),
-        ],
-      ),
     );
   }
 }
@@ -424,34 +453,6 @@ class ThesisQuietButton extends StatelessWidget {
         ),
       ),
       child: Text(label),
-    );
-  }
-}
-
-class _GhostButton extends StatelessWidget {
-  const _GhostButton({required this.label, this.onPressed});
-
-  final String label;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return TextButton(
-      onPressed: onPressed,
-      style: TextButton.styleFrom(
-        backgroundColor: CScholarColors.surface,
-        foregroundColor: CScholarColors.textPrimary,
-        minimumSize: const Size(0, 30),
-        padding: const EdgeInsets.symmetric(horizontal: 11),
-        side: BorderSide(color: CScholarMaterial.rim),
-        shape: const StadiumBorder(),
-        textStyle: CScholarTextStyles.body(
-          10.5,
-          FontWeight.w700,
-          CScholarColors.textPrimary,
-        ),
-      ),
-      child: Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
     );
   }
 }

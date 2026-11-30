@@ -267,6 +267,7 @@ class _AdminAddEditThesisScreenState
             label: 'Purge this record',
             icon: Icons.delete_forever_outlined,
             danger: true,
+            compact: true,
             onPressed: () => _confirmPurge(thesis),
           ),
         ],
@@ -497,7 +498,6 @@ class _AdminAddEditThesisScreenState
                             required: true,
                             note: 'choose all that apply',
                           ),
-                          hint: 'Admin and faculty can both select more than one category.',
                           child: _categoriesField(),
                         ),
                       ],
@@ -509,48 +509,48 @@ class _AdminAddEditThesisScreenState
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Row(
+                            // A Wrap, not a Row: "New author" pins to the far
+                            // right, and drops below the label rather than
+                            // overflowing at 200% text.
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 12,
+                              runSpacing: 4,
                               children: [
-                                const Expanded(
-                                  child: ThesisFormLabel(
-                                    text: 'Authors',
-                                    required: true,
-                                  ),
+                                const ThesisFormLabel(
+                                  text: 'Authors',
+                                  required: true,
                                 ),
-                                Flexible(
-                                  child: TextButton.icon(
-                                    style: TextButton.styleFrom(
-                                      foregroundColor:
-                                          CScholarColors.primaryGreen,
-                                      visualDensity: VisualDensity.compact,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                      ),
-                                      textStyle: CScholarTextStyles.body(
-                                        11,
-                                        FontWeight.w700,
+                                TextButton.icon(
+                                  style: TextButton.styleFrom(
+                                    foregroundColor:
                                         CScholarColors.primaryGreen,
-                                      ),
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
                                     ),
-                                    onPressed: _addAuthor,
-                                    icon: const Icon(
-                                      Icons.person_add_alt_1,
-                                      size: 14,
+                                    textStyle: CScholarTextStyles.body(
+                                      11,
+                                      FontWeight.w700,
+                                      CScholarColors.primaryGreen,
                                     ),
-                                    label: const Text(
-                                      'New author',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                                  ),
+                                  onPressed: _addAuthor,
+                                  icon: const Icon(
+                                    Icons.person_add_alt_1,
+                                    size: 14,
+                                  ),
+                                  label: const Text(
+                                    'New author',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 6),
                             _authorsField(),
-                            const ThesisFormHint(
-                              'Search the directory. Only the selected names stay on the form.',
-                            ),
                           ],
                         ),
                         ThesisFormField(
@@ -558,7 +558,6 @@ class _AdminAddEditThesisScreenState
                             text: 'Adviser',
                             required: true,
                           ),
-                          hint: 'Required on every thesis record. Advisers can be changed here.',
                           child: _adviserField(),
                         ),
                       ],
@@ -572,8 +571,6 @@ class _AdminAddEditThesisScreenState
                             text: 'PDF manuscript',
                             note: 'up to 50 MB',
                           ),
-                          hint:
-                              'Attach the final PDF. It can be replaced later.',
                           child: ThesisFileField(
                             fileName: _pdfFileName,
                             fileMeta: _pdfFileSize != null
@@ -581,6 +578,11 @@ class _AdminAddEditThesisScreenState
                                 : null,
                             uploading: _isUploadingPdf,
                             onPick: _pickAndUploadPdf,
+                            onRemove: () => setState(() {
+                              _pdfUrl = null;
+                              _pdfFileName = null;
+                              _pdfFileSize = null;
+                            }),
                           ),
                         ),
                       ],

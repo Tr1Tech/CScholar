@@ -219,7 +219,6 @@ class _FacultyThesisFormScreenState
                             required: true,
                             note: 'choose all that apply',
                           ),
-                          hint: 'Admin and faculty can both select more than one category.',
                           child: _categoriesField(),
                         ),
                         ThesisFormField(
@@ -238,48 +237,48 @@ class _FacultyThesisFormScreenState
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            Row(
+                            // A Wrap, not a Row: "New author" pins to the far
+                            // right, and drops below the label rather than
+                            // overflowing at 200% text.
+                            Wrap(
+                              alignment: WrapAlignment.spaceBetween,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 12,
+                              runSpacing: 4,
                               children: [
-                                const Expanded(
-                                  child: ThesisFormLabel(
-                                    text: 'Authors',
-                                    required: true,
-                                  ),
+                                const ThesisFormLabel(
+                                  text: 'Authors',
+                                  required: true,
                                 ),
-                                Flexible(
-                                  child: TextButton.icon(
-                                    style: TextButton.styleFrom(
-                                      foregroundColor:
-                                          CScholarColors.primaryGreen,
-                                      visualDensity: VisualDensity.compact,
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 8,
-                                      ),
-                                      textStyle: CScholarTextStyles.body(
-                                        11,
-                                        FontWeight.w700,
+                                TextButton.icon(
+                                  style: TextButton.styleFrom(
+                                    foregroundColor:
                                         CScholarColors.primaryGreen,
-                                      ),
+                                    visualDensity: VisualDensity.compact,
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
                                     ),
-                                    onPressed: _addAuthor,
-                                    icon: const Icon(
-                                      Icons.person_add_alt_1,
-                                      size: 14,
+                                    textStyle: CScholarTextStyles.body(
+                                      11,
+                                      FontWeight.w700,
+                                      CScholarColors.primaryGreen,
                                     ),
-                                    label: const Text(
-                                      'New author',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                    ),
+                                  ),
+                                  onPressed: _addAuthor,
+                                  icon: const Icon(
+                                    Icons.person_add_alt_1,
+                                    size: 14,
+                                  ),
+                                  label: const Text(
+                                    'New author',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ],
                             ),
                             const SizedBox(height: 6),
                             _authorsField(),
-                            const ThesisFormHint(
-                              'Search the directory. Only the selected names stay on the form.',
-                            ),
                           ],
                         ),
                         ThesisFormField(
@@ -287,7 +286,6 @@ class _FacultyThesisFormScreenState
                             text: 'Adviser',
                             required: true,
                           ),
-                          hint: 'Set automatically to your faculty account. It cannot be changed here.',
                           child: _adviserField(),
                         ),
                       ],
@@ -301,12 +299,18 @@ class _FacultyThesisFormScreenState
                             text: 'PDF manuscript',
                             note: 'up to 50 MB',
                           ),
-                          hint:
-                              'Attach the final PDF. It can be replaced later.',
                           child: ThesisFileField(
                             fileName: _pdfFileName,
                             uploading: _uploadingPdf,
                             onPick: _pickAndUploadPdf,
+                            // Edit mode: the server already linked the file,
+                            // and a faculty update cannot unlink it.
+                            onRemove: widget.thesisId == null
+                                ? () => setState(() {
+                                    _pdfUrl = null;
+                                    _pdfFileName = null;
+                                  })
+                                : null,
                           ),
                         ),
                       ],
