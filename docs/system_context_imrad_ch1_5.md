@@ -517,15 +517,18 @@ The system implements **20 functional requirements**:
 
 **Schema:** `ceit_repo`
 **Physical tables:** 21 = **18 domain + 3 operational**
-**Foreign keys:** 26
+**Foreign keys:** 27 = **23 domain + 4 operational** (FKs are relationships, not
+tables: 21 tables can carry more than 21 FKs because a table may reference
+several parents)
 **Embedding dimension:** 384
 
-**Domain tables (16)**
+**Domain tables (18)**
 
 `users`, `programs`, `academic_years`, `theses`, `authors`,
 `thesis_authors`, `advisers`, `thesis_advisers`, `categories`,
 `thesis_categories`, `keywords`, `thesis_keywords`, `thesis_files`,
-`thesis_embeddings`, `search_logs`, `recommendation_logs`.
+`thesis_embeddings`, `search_logs`, `recommendation_logs`, `saved_theses`,
+`thesis_views`.
 
 **Operational tables (3)**
 
@@ -1102,7 +1105,7 @@ accuracy.
 |---|---|
 | Physical tables | **21 = 18 domain + 3 operational** |
 | Operational tables | `thesis_reviews`, `import_jobs`, `security_audit_log` |
-| Foreign keys | **26** |
+| Foreign keys | **27** (23 domain + 4 operational) |
 | Domain columns (actual `schema.sql` count) | **96** |
 | Operational columns | **34** (6 + 16 + 12) |
 | API operations | **75** (frozen contract) |
@@ -1134,7 +1137,7 @@ after the account-state release:
 | Web app | GitHub Pages, workflow "Deploy web app" succeeded 14:05 UTC |
 | API | Render, `/api/health` returns `status: ok`; `/api/me/*` live |
 | Database | Neon `production` branch; `saved_theses` + `thesis_views` present |
-| Tables / FKs / operations | 21 (18 + 3) / 26 / 75 |
+| Tables / FKs / operations | 21 (18 + 3) / 27 / 75 |
 | Records | **19, all published**; 19 PDFs |
 | Accounts | 31: 1 admin, 7 faculty, 23 students (includes Lab 5 test accounts) |
 | Corpus metadata | 58 authors, 10 advisers, 462 chunks, 3 programs |
@@ -1207,7 +1210,7 @@ match.
 | 1 | `AGENTS.md` says raw psycopg (v3); `README.md` says psycopg2 | Code uses **psycopg 3.2** with `psycopg_pool` | Say "psycopg 3" |
 | 2 | Older docs say 62, 63 or 64 API operations | `backend/api_contract.json` has **75** (the 11 `/api/me/*` operations were added on 2026-11-29) | Say 75 and cite the contract |
 | 3 | Data dictionary numbered totals vs a raw schema count | **92 labeled domain attributes (+ `accession_no` = 93)**; a direct `schema.sql` count is **96** because `theses` has three approval columns (`approved_by`, `approved_at`, `review_notes`) outside the 11-row section | Use 93, or say "93 numbered attributes plus 3 approval columns" |
-| 4 | ERD FK count and relationship list | **Resolved 2026-12-02**: `db/schema.sql` has **27** FKs (23 domain + 4 operational). ERD v1.5 lists all 27. The two that used to be missing were `theses.approved_by` and `security_audit_log.actor_id` | Say 27 FKs; the ERD now matches `schema.sql` |
+| 4 | ERD FK count and relationship list | **Resolved 2026-12-02**: `db/schema.sql` and the live Neon database both have **27** FKs (23 domain + 4 operational). ERD v1.5 lists all 27. The only FK missing from the earlier count was `theses.approved_by`, present in the schema since 2026-11-13; `security_audit_log.actor_id` was already counted, so the total moved 26 → 27 | Say 27 FKs; tables stay 21 (18 domain + 3 operational), because FKs are relationships, not tables |
 | 5 | `DESIGN.md` says admin Add Thesis is forced to `published` | Current UI sends `status: 'draft'` on create | Say "admin additions start as drafts" |
 | 6 | Old test count 536 | Latest recorded run: **595 passing across 55 test files** | Use 595 as "tests passed" |
 | 7 | Older docs said 19 published while three were mid-review | Live database (2026-11-29): **19 published** after republishing 57–59 through the admin workflow | Say "19 published records" |

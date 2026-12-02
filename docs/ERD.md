@@ -298,6 +298,7 @@ model of the CEIT thesis corpus.
 - Operational tables: **3** (`thesis_reviews`, `import_jobs`, `security_audit_log`)
 - Total physical tables: **21** (18 domain + 3 operational)
 - Foreign keys: **27** (23 domain + 4 operational)
+- The FK count is larger than the table count because one table can reference several parents: `theses` alone carries 4 (`program_id`, `academic_year_id`, `creator_id`, `approved_by`) and `recommendation_logs` carries 3
 - Unique constraints: 7 (domain only)
 - CHECK constraints: 5 (3 domain + 2 operational)
 - Indexes: 13 (8 domain + 5 operational)
@@ -311,4 +312,4 @@ model of the CEIT thesis corpus.
 | 1.2 | 2026-11-21 | Documented the two operational tables (`thesis_reviews`, `import_jobs`); totals now 18 physical = 16 domain + 2 operational |
 | 1.3 | 2026-11-27 | Owner-approved `security_audit_log`; totals now 19 physical = 16 domain + 3 operational, 22 FKs |
 | 1.4 | 2026-11-29 | Owner-approved per-account state (`saved_theses`, `thesis_views`); totals now 21 physical = 18 domain + 3 operational, 26 FKs |
-| 1.5 | 2026-12-02 | Documentation-only reconciliation with `db/schema.sql`: added `theses.approved_by`, `approved_at`, `review_notes` and the `security_audit_log` entity to the Mermaid; relationship summary completed to 27 FKs (23 domain + 4 operational); nullable FKs drawn `\|o` instead of `\|\|` |
+| 1.5 | 2026-12-02 | Documentation-only reconciliation with `db/schema.sql`: added `theses.approved_by`, `approved_at`, `review_notes` and the `security_audit_log` entity to the Mermaid; relationship summary completed to 27 FKs (23 domain + 4 operational) — the only FK missing from the earlier count was `theses.approved_by`, which has been in the schema since 2026-11-13; nullable FKs drawn `\|o` instead of `\|\|` |

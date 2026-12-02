@@ -63,7 +63,7 @@ Atomic attributes (1NF). Single-column surrogate PK `id`; no composite key → 2
 `name` (e.g. "2025-2026") is a UNIQUE alternate key; `start_year`/`end_year` are functionally determined by `name` (and `id`). All determinants are superkeys → BCNF. No partial or transitive dependencies.
 
 ### theses
-Single-column PK `id`; composite-key relations cannot have partial dependencies. `program_id`, `academic_year_id`, `creator_id` are foreign keys (many-to-one), not multi-valued attributes → 1NF preserved. All remaining attributes depend directly on `id` → 3NF. Only determinant is `id`, a superkey → BCNF.
+Single-column PK `id`; composite-key relations cannot have partial dependencies. `program_id`, `academic_year_id`, `creator_id` and the nullable `approved_by` are foreign keys (many-to-one), not multi-valued attributes → 1NF preserved. All remaining attributes depend directly on `id` → 3NF. Only determinant is `id`, a superkey → BCNF.
 
 ### authors
 `id` is the only candidate key. `email` is nullable and **not** UNIQUE (the same person may appear with a shared/blank email), so it is not a determinant and creates no dependency that could violate 3NF/BCNF. All attributes depend on `id`.

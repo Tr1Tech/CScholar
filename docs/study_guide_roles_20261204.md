@@ -408,7 +408,7 @@ Three views:
 |---|---|
 | Physical tables | **21 = 18 domain + 3 operational** |
 | Operational tables | `thesis_reviews`, `import_jobs`, `security_audit_log` |
-| Foreign keys | **26** |
+| Foreign keys | **27** (23 domain + 4 operational; FKs are relationships, not tables) |
 | API operations | **75** (frozen contract) |
 | Published records | **19** (all Capstone) |
 | Authors / advisers / programs | **58 / 10 / 3** |

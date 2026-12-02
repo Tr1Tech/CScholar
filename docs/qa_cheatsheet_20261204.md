@@ -15,6 +15,7 @@ parts to keep exact.
 | Fact | Value |
 |---|---|
 | Physical tables | **21 = 18 domain + 3 operational** |
+| Foreign keys | **27 = 23 domain + 4 operational** (FKs are relationships, not tables) |
 | Operational tables | `thesis_reviews` (lifecycle trail), `import_jobs` (bulk-import state), `security_audit_log` (sign-ins and admin actions) |
 | Records | **19, all published** |
 | Authors / advisers / users | 58 / 10 / 31 (31 accounts include Lab 5 test accounts) |
