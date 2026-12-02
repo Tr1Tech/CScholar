@@ -492,7 +492,7 @@ The system implements **20 functional requirements**:
 ┌───────────────▼───────────────┐   ┌───────────▼──────────────┐
 │ PostgreSQL 18 + pgvector      │   │ Embedding runtime        │
 │ schema: ceit_repo             │   │ all-MiniLM-L6-v2 (384-d) │
-│ 21 tables · 26 FKs · HNSW     │   │ torch or ONNX/fastembed  │
+│ 21 tables · 27 FKs · HNSW     │   │ torch or ONNX/fastembed  │
 └───────────────────────────────┘   └──────────────────────────┘
                 │
 ┌───────────────▼──────────────────────────────────────────────┐
@@ -776,7 +776,7 @@ The system is implemented end to end:
   admin), light/dark mode, responsive layouts.
 - FastAPI backend with **75 documented operations** under a frozen contract.
 - PostgreSQL database with **21 tables** (18 domain + 3 operational),
-  **26 foreign keys**, and an HNSW vector index.
+  **27 foreign keys**, and an HNSW vector index.
 - 19 published records, 462 embedding chunks, 19 PDFs.
 - Bulk import, lifecycle review, audit logging, analytics, and security
   controls.
@@ -836,7 +836,7 @@ The system is implemented end to end:
 ### 4.3 Database Implementation Results
 
 - 21 physical tables; 18 domain, 3 operational.
-- 26 foreign keys.
+- 27 foreign keys (23 domain, 4 operational).
 - 4 junction tables for the many-to-many relationships.
 - 7 unique constraints.
 - HNSW index on `thesis_embeddings.embedding` using `vector_cosine_ops`.
@@ -1009,7 +1009,7 @@ retrieval modes.
 Specifically:
 
 1. **Data model.** A normalized PostgreSQL schema with 18 domain tables and 3
-   operational tables, 26 foreign keys, and four junction tables stores the
+   operational tables, 27 foreign keys, and four junction tables stores the
    corpus without redundancy and with referential integrity. Two of the domain
    tables hold the student's own bookmarks and reading history.
 2. **Role-based workflow.** Students, faculty, and administrators receive
@@ -1207,7 +1207,7 @@ match.
 | 1 | `AGENTS.md` says raw psycopg (v3); `README.md` says psycopg2 | Code uses **psycopg 3.2** with `psycopg_pool` | Say "psycopg 3" |
 | 2 | Older docs say 62, 63 or 64 API operations | `backend/api_contract.json` has **75** (the 11 `/api/me/*` operations were added on 2026-11-29) | Say 75 and cite the contract |
 | 3 | Data dictionary numbered totals vs a raw schema count | **92 labeled domain attributes (+ `accession_no` = 93)**; a direct `schema.sql` count is **96** because `theses` has three approval columns (`approved_by`, `approved_at`, `review_notes`) outside the 11-row section | Use 93, or say "93 numbered attributes plus 3 approval columns" |
-| 4 | ERD says 26 FKs; its relationship list names 25 | The 26th is `security_audit_log.actor_id → users` (operational table, not drawn) | Add the row or the note |
+| 4 | ERD FK count and relationship list | **Resolved 2026-12-02**: `db/schema.sql` has **27** FKs (23 domain + 4 operational). ERD v1.5 lists all 27. The two that used to be missing were `theses.approved_by` and `security_audit_log.actor_id` | Say 27 FKs; the ERD now matches `schema.sql` |
 | 5 | `DESIGN.md` says admin Add Thesis is forced to `published` | Current UI sends `status: 'draft'` on create | Say "admin additions start as drafts" |
 | 6 | Old test count 536 | Latest recorded run: **595 passing across 55 test files** | Use 595 as "tests passed" |
 | 7 | Older docs said 19 published while three were mid-review | Live database (2026-11-29): **19 published** after republishing 57–59 through the admin workflow | Say "19 published records" |

@@ -41,7 +41,7 @@ FastAPI (Python 3.11)
    │  role guards, validation, audit, background jobs
 PostgreSQL 18 + pgvector          Embedding runtime
    schema ceit_repo                all-MiniLM-L6-v2 (384-d)
-   21 tables, 26 FKs, HNSW         torch or ONNX/fastembed
+   21 tables, 27 FKs, HNSW         torch or ONNX/fastembed
    │
 PDF storage: local uploads dir, or S3-compatible object storage in production
 ```

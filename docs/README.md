@@ -47,7 +47,7 @@ Capstone documentation lives here:
 
 | File | Contents | Version |
 |---|---|---|
-| [ERD.md](ERD.md) | Final ERD (18 domain entities + 3 operational tables, 26 FKs, Mermaid + Crow's Foot tables) | 1.4 — 2026-11-29 |
+| [ERD.md](ERD.md) | Final ERD (18 domain entities + 3 operational tables, 27 FKs, Mermaid + Crow's Foot tables) | 1.5 — 2026-12-02 |
 | [normalization.md](normalization.md) | 1NF/2NF/3NF verification + BCNF evaluation for all 18 domain relations (plus 3 operational tables) | 1.3 — 2026-11-29 |
 | [data_dictionary.md](data_dictionary.md) | All 92 domain attributes (+ `accession_no` = 93) across 18 domain tables, plus 3 operational tables (type, key, constraint, description) | 1.3 — 2026-11-29 |
 | [requirements_traceability.md](requirements_traceability.md) | 21 functional requirements mapped to tables and columns | 1.2 — 2026-11-29 |
