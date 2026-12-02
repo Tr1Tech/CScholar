@@ -5,7 +5,7 @@
 | Use | Spoken answers for the 3-minute Q&A (and any mid-demo question) |
 | Build | P0 demo build, frozen 2026-11-29 |
 | Corpus | 19 published CEIT theses/capstones |
-| Last verified | 2026-11-30 (preflight 11/11, 595 tests, deployed web + APK verified) |
+| Last verified | 2026-12-02 (619 tests; preflight 11/11 on the frozen build) |
 
 Say the answers in your own words. The numbers and the "don't say" list are the
 parts to keep exact.
@@ -18,13 +18,13 @@ parts to keep exact.
 | Foreign keys | **27 = 23 domain + 4 operational** (FKs are relationships, not tables) |
 | Operational tables | `thesis_reviews` (lifecycle trail), `import_jobs` (bulk-import state), `security_audit_log` (sign-ins and admin actions) |
 | Records | **19, all published** |
-| Authors / advisers / users | 58 / 10 / 31 (31 accounts include Lab 5 test accounts) |
+| Authors / advisers / users | 58 / 9 / 34 (34 accounts include Lab 5 test accounts and later sign-ups) |
 | Embedding chunks | 462 |
 | Embedding model | `all-MiniLM-L6-v2`, 384 dimensions |
 | Keyword retrieval | hit@1 6/10, hit@3 6/10, MRR 0.60, ~10 ms |
 | Semantic retrieval | hit@1 8/10, hit@3 9/10, MRR 0.85, ~32 ms |
 | Semantic-only wins | 3 of 10 queries; keyword-only wins: 0 |
-| Build status | frozen 2026-11-29; 595 tests; 75 locked operations |
+| Build status | frozen 2026-11-29; 619 tests; 75 locked operations |
 | Branding | CScholar green mortarboard icon on the browser tab, the installed app and the APK; the tab reads "CScholar" |
 
 ## 1. Database and ERD

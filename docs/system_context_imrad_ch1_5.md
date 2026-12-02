@@ -434,7 +434,7 @@ separate increments.
 
 ### 3.2 Requirements
 
-The system implements **20 functional requirements**:
+The system implements **21 functional requirements**:
 
 | ID | Requirement | Phase |
 |---|---|---|
@@ -458,6 +458,7 @@ The system implements **20 functional requirements**:
 | FR-18 | The system supports normal search with filters and logs search activity. | 11 |
 | FR-19 | The system records the creating user and creation/update timestamps. | all |
 | FR-20 | The data model covers CEIT only (no multi-college structure). | scope |
+| FR-21 | The system keeps a student's saved studies and reading history on the account, so the library follows the student to another device. | 15 |
 
 **Non-functional requirements implemented**
 
@@ -847,23 +848,23 @@ The system is implemented end to end:
 - `ceit_repo` schema isolates all objects.
 - Normalization verified at 3NF and BCNF for all domain relations.
 
-**Live database counts (2026-11-28)**
+**Live database counts (2026-12-02)**
 
 | Item | Count |
 |---|---|
 | Theses | 19 (all published) |
 | Authors | 58 |
-| Advisers | 10 |
-| Users | 26 (1 admin, 7 faculty, 18 students; all active) |
+| Advisers | 9 |
+| Users | 34 (1 admin, 7 faculty, 26 students; all active) |
 | Programs | 3 |
 | Academic years | 5 |
 | Categories | 6 |
 | Keywords | 82 |
 | Embedding chunks | 462 |
-| Thesis reviews | 38 |
+| Thesis reviews | 66 |
 | Import jobs | 1 |
-| Search logs | 157 |
-| Recommendation logs | 700 |
+| Search logs | 923 |
+| Recommendation logs | 2616 |
 
 ### 4.4 Retrieval Evaluation Results
 
@@ -909,7 +910,7 @@ does.
 | Check | Result |
 |---|---|
 | Flutter static analysis | Clean |
-| Flutter test suite | **595 passing** across 55 test files (latest recorded run, 2026-11-29) |
+| Flutter test suite | **619 passing** across 58 test files (latest recorded run, 2026-12-02) |
 | Backend compile/import check | Clean |
 | API contract | **PASS — 75 operations**, no drift |
 | Live demo preflight | **11/11 PASS** on the live corpus (including "19 published theses" and three published PDFs opened with a student token) |
@@ -920,7 +921,7 @@ does.
 | Audit writes | Sign-in, deactivation, category delete each leave a row |
 
 > Test-count note: the repository contains 318 top-level test declarations
-> across 55 files; the recorded passing count is 595 because several tests are
+> across 58 files; the recorded passing count is 619 because several tests are
 > parameterized/table-driven. Use the recorded run result, not the declaration
 > count, in the manuscript.
 
@@ -1093,7 +1094,7 @@ accuracy.
    pgvector + `all-MiniLM-L6-v2`; 19-record pilot; 10-query retrieval test;
    ISO 25010 acceptability instrument.
 4. Results: 19 records, 462 chunks; semantic hit@3 9/10 vs keyword 6/10; MRR
-   0.85 vs 0.60; 595 tests passing; 75-operation locked API.
+   0.85 vs 0.60; 619 tests passing; 75-operation locked API.
 5. Conclusion: the system meets its objective at pilot scale; corpus growth and
    blind evaluation are the next steps.
 
@@ -1110,14 +1111,14 @@ accuracy.
 | Operational columns | **34** (6 + 16 + 12) |
 | API operations | **75** (frozen contract) |
 | Records | **19, all published** |
-| Authors / advisers / users | **58 / 10 / 31** (31 accounts include Lab 5 test accounts) |
+| Authors / advisers / users | **58 / 9 / 34** (34 accounts include Lab 5 test accounts and later sign-ups) |
 | Embedding chunks | **462** |
 | Embedding model | `all-MiniLM-L6-v2`, **384 dimensions** |
 | Chunk settings | 200 words, 50 overlap, max 200 chunks |
 | Keyword retrieval | hit@1 6/10, hit@3 6/10, MRR 0.60, ~10 ms |
 | Semantic retrieval | hit@1 8/10, hit@3 9/10, MRR 0.85, ~32 ms |
 | Semantic-only wins | 3/10; keyword-only wins 0/10 |
-| Frontend tests | 595 passing (55 files) |
+| Frontend tests | 619 passing (58 files) |
 | Preflight | 11/11 pass on the live corpus |
 | Restore drill | Counts matched the Nov 21 backup |
 | Lifecycle | `draft → approved → published → archived` |
@@ -1127,7 +1128,7 @@ accuracy.
 | Deployed web app | `https://tr1tech.github.io/CScholar/` |
 | Deployed API | `https://cscholar-api.onrender.com` (`/api/health` ok) |
 
-### 7.1 Live deployment snapshot (2026-11-29)
+### 7.1 Live deployment snapshot (2026-12-02)
 
 Verified read-only against the deployed Neon branch and both public services
 after the account-state release:
@@ -1139,10 +1140,10 @@ after the account-state release:
 | Database | Neon `production` branch; `saved_theses` + `thesis_views` present |
 | Tables / FKs / operations | 21 (18 + 3) / 27 / 75 |
 | Records | **19, all published**; 19 PDFs |
-| Accounts | 31: 1 admin, 7 faculty, 23 students (includes Lab 5 test accounts) |
-| Corpus metadata | 58 authors, 10 advisers, 462 chunks, 3 programs |
-| Account-state rows | 0 bookmarks, 0 views (clean demo state) |
-| Tests | 595 passing; analyze clean; contract 75/75 |
+| Accounts | 34: 1 admin, 7 faculty, 26 students (31 at the 29 November snapshot) |
+| Corpus metadata | 58 authors, 9 advisers, 462 chunks, 3 programs |
+| Account-state rows | 6 bookmarks, 21 views (from student sign-ups after the freeze) |
+| Tests | 619 passing; analyze clean; contract 75/75 |
 | Preflight | **11/11 PASS**, including "19 published theses" (2026-11-29) |
 | Branding | CScholar mortarboard icon (green `#174F3D`) on the web favicon, PWA icons, Android launcher (adaptive + legacy) and iOS AppIcon; browser tab reads **CScholar** |
 
@@ -1212,15 +1213,15 @@ match.
 | 3 | Data dictionary numbered totals vs a raw schema count | **92 labeled domain attributes (+ `accession_no` = 93)**; a direct `schema.sql` count is **96** because `theses` has three approval columns (`approved_by`, `approved_at`, `review_notes`) outside the 11-row section | Use 93, or say "93 numbered attributes plus 3 approval columns" |
 | 4 | ERD FK count and relationship list | **Resolved 2026-12-02**: `db/schema.sql` and the live Neon database both have **27** FKs (23 domain + 4 operational). ERD v1.5 lists all 27. The only FK missing from the earlier count was `theses.approved_by`, present in the schema since 2026-11-13; `security_audit_log.actor_id` was already counted, so the total moved 26 → 27 | Say 27 FKs; tables stay 21 (18 domain + 3 operational), because FKs are relationships, not tables |
 | 5 | `DESIGN.md` says admin Add Thesis is forced to `published` | Current UI sends `status: 'draft'` on create | Say "admin additions start as drafts" |
-| 6 | Old test count 536 | Latest recorded run: **595 passing across 55 test files** | Use 595 as "tests passed" |
+| 6 | Old test count 536 | Latest recorded run: **619 passing across 58 test files** | Use 619 as "tests passed" |
 | 7 | Older docs said 19 published while three were mid-review | Live database (2026-11-29): **19 published** after republishing 57–59 through the admin workflow | Say "19 published records" |
-| 8 | Docs say 23 or 26 users | Live database: **31 accounts** (1 admin, 7 faculty, 23 students), including Lab 5 test accounts | Use 31, or 23 when describing the Nov 21 backup; note the test accounts |
+| 8 | Docs say 23 or 26 users | Live database: **34 accounts** (1 admin, 7 faculty, 26 students); it was 31 at the 29 November snapshot | Use 34, or 23 when describing the Nov 21 backup; note the test accounts |
 | 9 | `DESIGN.md` says recommendations use "most recent record" | Current code uses the **last viewed or saved** account row | Use "last viewed or saved" |
 | 10 | README/docs said 62 operations | Contract is 75 | Update before submission |
 | 11 | `theses` approval columns are outside the data-dictionary numbering | `approved_by`, `approved_at`, `review_notes` | Mention them in Chapter 3 |
 | 12 | Restore drill uses the Nov 21 backup (19 published) | After restoring, the account tables are missing unless re-applied | Run `db/account_state.sql` after a restore, then `demo_preflight.py` |
 | 13 | `demo_preflight.py` requires 19 published | Republished 57–59 through `POST /api/theses/bulk-status` on 2026-11-29; preflight **11/11** | Keep the preflight as-is |
-| 14 | `api_testing_guide.md` had stale ids and counts | Thesis **41–59 all published**; 31 accounts | Use `GET /api/theses` and `GET /api/users` on the day |
+| 14 | `api_testing_guide.md` had stale ids and counts | Thesis **41–59 all published**; 34 accounts | Use `GET /api/theses` and `GET /api/users` on the day |
 | 15 | Recommendation copy "device-local" in old notes | State is on the account since 2026-11-29 | Say "per account, follows the student" |
 | 16 | The web shell and app icons still carried the Flutter template identity | `index.html`/`manifest.json` name CScholar; favicon, PWA, Android and iOS icons all use the `CSUMark` green mortarboard | Describe the app as CScholar with the green mortarboard icon; do not screenshot the old template logo |
 

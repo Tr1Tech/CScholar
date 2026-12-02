@@ -411,7 +411,7 @@ Three views:
 | Foreign keys | **27** (23 domain + 4 operational; FKs are relationships, not tables) |
 | API operations | **75** (frozen contract) |
 | Published records | **19** (all Capstone) |
-| Authors / advisers / programs | **58 / 10 / 3** |
+| Authors / advisers / programs | **58 / 9 / 3** |
 | Embedding chunks | **462** |
 | Model | `all-MiniLM-L6-v2`, **384 dimensions** |
 | Chunking | 200 words, 50 overlap, max 200 chunks |
@@ -420,17 +420,18 @@ Three views:
 | Semantic-only wins | 3 of 10; keyword-only wins 0 |
 | Login throttle | 5 failures / 15 minutes |
 | Similarity floor | 0.35 |
-| Frontend tests | **595 passing across 55 files** (latest recorded run) |
+| Frontend tests | **619 passing across 58 files** (latest recorded run) |
 | Preflight | **11/11 PASS** |
 | Web app / API | `tr1tech.github.io/CScholar` / `cscholar-api.onrender.com` |
 
 > **Account count:** snapshots disagree — 26 (1 admin, 7 faculty, 18 students) on
-> Nov 28, and **31 (1 admin, 7 faculty, 23 students)** on Nov 29 including Lab 5
-> test accounts. Quote 31 for the live database, or re-check `GET /api/users`
-> the day before. Do not guess.
+> Nov 28, **31 (1 admin, 7 faculty, 23 students)** on Nov 29 including Lab 5
+> test accounts, and **34 (1 admin, 7 faculty, 26 students)** on Dec 2 after
+> three students signed up. Quote 34 for the live database, or re-check
+> `GET /api/users` the day before. Do not guess.
 >
-> **Test count:** older notes say 536 or 366. The latest recorded run is **595**
-> across 55 files. Use 595 and say "latest recorded run."
+> **Test count:** older notes say 536 or 366. The latest recorded run is **619**
+> across 58 files. Use 619 and say "latest recorded run."
 
 ---
 

@@ -48,7 +48,7 @@ ids. Current values:
 | Author | `GET /api/authors` | `12`–`17` (and more) |
 | Adviser | `GET /api/advisers` | `14`–`19` |
 | Thesis | `GET /api/theses` | `41`–`59` (all published) |
-| User | `GET /api/users` (admin token) | `5` admin; `17`, `18`, `21`, `23`, `30` faculty; `14`, `19`, `22`, `29` students (31 accounts incl. test accounts) |
+| User | `GET /api/users` (admin token) | `5` admin; `17`, `18`, `21`, `23`, `30` faculty; `14`, `19`, `22`, `29` students (34 accounts incl. test accounts) |
 | Import job | `POST /api/import/preview` response | none right now (past job `7`) |
 
 > If a number no longer exists, copy a fresh one from the list response.
